@@ -43,10 +43,13 @@ export const dashboardProfile: Profile = {
   updated_at: "2026-01-01T00:00:00Z",
 };
 
+type NonNullableFields<T> = { [K in keyof T]: NonNullable<T[K]> };
+
 type YearValues = {
   label: string;
   scores: number[];
-  stats: Pick<
+  // Non-null, so every stat bubble asserts a real number.
+  stats: NonNullableFields<Pick<
     UserStats,
     | "high_score"
     | "low_score"
@@ -62,7 +65,7 @@ type YearValues = {
     | "last_ten_average_score"
     | "total_top_picked_champion_picks"
     | "total_top_picked_conference_picks"
-  >;
+  >>;
   seedUpsetPercentage: number;
 };
 
