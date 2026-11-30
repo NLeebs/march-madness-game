@@ -12,9 +12,11 @@ import { RootState, tournamentPlayersPicksActions } from "@/store";
 import { TournamentMatchupCard } from "@/src/components";
 import {
   ALL_PLAYIN_PLACEHOLDERS,
+  GameDataError,
   ROUND_CONFIG,
   requireTeamStats,
 } from "@/src/functions";
+import { reportCrash } from "@/src/utils/crashReporting";
 import {
   NON_CTA_BUTTON_COLOR,
   TOURAMENT_CHAMPION_RIBBON_HEIGHT,
@@ -44,6 +46,25 @@ export const getNextRoundInfo = (
     if (next) return { nextRoundRegion: next.region, teamIndex: next.teamIndex };
   }
   return { nextRoundRegion: region, teamIndex: index };
+};
+
+interface TeamSelection {
+  team: string;
+  seed: string;
+  opponent: string;
+}
+
+/** The pick a click makes, read from the clicked button and its opponent; null when either lacks its data. */
+export const readTeamSelection = (
+  teamEl: HTMLElement,
+  opponentEl: HTMLElement
+): TeamSelection | null => {
+  const { team, seed } = teamEl.dataset;
+  const opponent = opponentEl.dataset.team;
+  if (team === undefined || seed === undefined || opponent === undefined) {
+    return null;
+  }
+  return { team, seed, opponent };
 };
 
 const getChampionStyles = (
@@ -117,12 +138,19 @@ export const TournamentMatchup: React.FC<TournamentMatchupProps> = ({
 
       if (!opponentEl) return;
 
-      const { team, seed } = teamEl.dataset;
-      const opponent = opponentEl.dataset.team;
+      const selection = readTeamSelection(teamEl, opponentEl);
       // Every rendered team-selection button carries data-team and data-seed.
-      // Thrown in a click handler, so it skips GameErrorBoundary; unreachable today.
-      if (team === undefined || seed === undefined || opponent === undefined) {
-        throw new Error("team-selection button lacks data-team/data-seed");
+      // A throw here would skip GameErrorBoundary, so report it and ignore the click.
+      if (!selection) {
+        reportCrash(
+          new GameDataError("team-selection button lacks data-team/data-seed", {
+            round,
+            region,
+            index,
+          }),
+          { boundary: "game" }
+        );
+        return;
       }
 
       dispatch(
@@ -130,13 +158,11 @@ export const TournamentMatchup: React.FC<TournamentMatchupProps> = ({
           round,
           region: nextRoundRegion,
           roundIndex: teamIndex,
-          team,
-          seed,
-          opponent,
+          ...selection,
         })
       );
     },
-    [dispatch, nextRoundRegion, round, teamIndex]
+    [dispatch, index, nextRoundRegion, region, round, teamIndex]
   );
 
   const matchupElements = matchup.map((teamObj, i) => (
