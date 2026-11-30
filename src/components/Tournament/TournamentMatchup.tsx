@@ -1,7 +1,9 @@
 "use client";
 import React, { useCallback } from "react";
 import { useSelector, useDispatch } from "react-redux";
+import type { ConferenceMap } from "@/models";
 import type {
+  ConferenceArrays,
   TournamentMatchup as TournmentMatchupType,
   TournamentRegion,
   TournamentRound,
@@ -11,7 +13,7 @@ import { TournamentMatchupCard } from "@/src/components";
 import {
   ALL_PLAYIN_PLACEHOLDERS,
   ROUND_CONFIG,
-  findTeamConference,
+  requireTeamStats,
 } from "@/src/functions";
 import {
   NON_CTA_BUTTON_COLOR,
@@ -47,8 +49,8 @@ export const getNextRoundInfo = (
 const getChampionStyles = (
   round: TournamentRound | "playin",
   matchup: TournmentMatchupType,
-  confArrs: any,
-  teamStatsObject: any
+  confArrs: ConferenceArrays,
+  teamStatsObject: ConferenceMap | undefined
 ) => {
   if (round !== "champion" || !matchup[0].team) {
     return {
@@ -64,9 +66,11 @@ const getChampionStyles = (
     };
   }
 
-  const teamConf = findTeamConference(matchup[0].team, confArrs);
-  const championPrimaryColor =
-    teamStatsObject[teamConf][matchup[0].team]["primary-color"];
+  const championPrimaryColor = requireTeamStats(
+    teamStatsObject,
+    confArrs,
+    matchup[0].team
+  )["primary-color"];
 
   return {
     teamBarHeight: TOURAMENT_CHAMPION_RIBBON_HEIGHT,
@@ -113,14 +117,21 @@ export const TournamentMatchup: React.FC<TournamentMatchupProps> = ({
 
       if (!opponentEl) return;
 
+      const { team, seed } = teamEl.dataset;
+      const opponent = opponentEl.dataset.team;
+      // Every rendered team-selection button carries data-team and data-seed.
+      if (team === undefined || seed === undefined || opponent === undefined) {
+        throw new Error("team-selection button lacks data-team/data-seed");
+      }
+
       dispatch(
         tournamentPlayersPicksActions.setPick({
           round,
           region: nextRoundRegion,
           roundIndex: teamIndex,
-          team: teamEl.dataset.team,
-          seed: teamEl.dataset.seed,
-          opponent: opponentEl.dataset.team,
+          team,
+          seed,
+          opponent,
         })
       );
     },

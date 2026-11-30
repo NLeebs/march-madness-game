@@ -55,6 +55,8 @@ export const RoundSelectButton: React.FC<RoundSelectButtonProps> = ({
 
   const roundSelectHandler = () => {
     const roundSelectionBarEl = document.getElementById("roundSelectionBar");
+    // The bar renders with the buttons; a missing bar threw here before too.
+    if (!roundSelectionBarEl) throw new Error("roundSelectionBar element is missing");
     roundSelectionBarEl.scrollLeft = 0;
 
     dispatch(
