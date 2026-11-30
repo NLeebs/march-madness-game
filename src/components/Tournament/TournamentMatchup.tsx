@@ -120,6 +120,7 @@ export const TournamentMatchup: React.FC<TournamentMatchupProps> = ({
       const { team, seed } = teamEl.dataset;
       const opponent = opponentEl.dataset.team;
       // Every rendered team-selection button carries data-team and data-seed.
+      // Thrown in a click handler, so it skips GameErrorBoundary; unreachable today.
       if (team === undefined || seed === undefined || opponent === undefined) {
         throw new Error("team-selection button lacks data-team/data-seed");
       }

@@ -6,7 +6,7 @@ import { useAuth, usePlayTournament } from "@/src/hooks";
 import { getAnonUserId } from "@/src/utils/getAnonUserId";
 import { BasketballSVG } from "@/src/components/Graphics";
 import { PRIMARY_COLOR, SECONDARY_COLOR } from "@/src/constants";
-import { GameDataError } from "@/src/functions/generic";
+import { requireRegionGames } from "@/src/functions";
 import type { RegionPicks, TournamentPlayerPickRound } from "@/types";
 
 export const PlayTournamentButton = () => {
@@ -65,14 +65,7 @@ export const PlayTournamentButton = () => {
     const roundPicks = playerPicksObj[round];
     const regions = Object.keys(roundPicks) as (keyof RegionPicks)[];
     return regions.every((region) => {
-      const matchups = roundPicks[region];
-      // The key is present, so its games are too; a key set to undefined crashed here before.
-      if (!matchups) {
-        throw new GameDataError("PlayTournamentButton: region has no picks", {
-          round,
-          region,
-        });
-      }
+      const matchups = requireRegionGames(roundPicks, region, { round });
       return matchups.every((matchup) => {
         return matchup.every((team) => {
           return team.team !== "";

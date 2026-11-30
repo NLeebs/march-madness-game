@@ -6,10 +6,10 @@ import { motion } from "framer-motion";
 import { TOURNAMENT_BREAK_POINT } from "@/src/constants";
 import {
   getRoundSpacing,
+  requireRegionGames,
   ROUND_STATE_KEYS,
   showsResults,
 } from "@/src/functions/tournament";
-import { GameDataError } from "@/src/functions/generic";
 import type {
   TournamentRound as TournamentRoundType,
   TournamentRegion,
@@ -102,15 +102,11 @@ export const TournamentRound: React.FC<TournamentRoundProps> = ({
       ...tournamentMatchupElementsSixteenSeeds,
     ];
   } else if (region !== "playin" && region in matchupElGenerationArr) {
-    const regionGames = matchupElGenerationArr[region];
-    // The key is present, so the games are too; a key set to undefined crashed here before.
-    if (!regionGames) {
-      throw new GameDataError("TournamentRound: region has no games", {
-        round,
-        region,
-      });
-    }
-    tournamentMatchupElements = regionGames.map(
+    tournamentMatchupElements = requireRegionGames(
+      matchupElGenerationArr,
+      region,
+      { round }
+    ).map(
       (matchup: TournamentMatchupType, i: number) => (
         <TournamentMatchup
           key={`${region}-${matchup[0].team}-${matchup[1]?.team}-index-${i}`}

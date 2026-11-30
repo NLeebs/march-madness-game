@@ -22,3 +22,22 @@ export function requireChampion<T>(champion: { champion?: T[][] }): T {
   }
   return slot;
 }
+
+/**
+ * A region's games in a round (matchups or picks). Callers check the key is
+ * present first, so an entry holding nothing is bad data; it crashed before.
+ */
+export function requireRegionGames<K extends string, T>(
+  round: { [key in K]?: T[] },
+  region: K,
+  details: Record<string, unknown> = {}
+): T[] {
+  const games = round[region];
+  if (!games) {
+    throw new GameDataError("requireRegionGames: region has no games", {
+      ...details,
+      region,
+    });
+  }
+  return games;
+}
