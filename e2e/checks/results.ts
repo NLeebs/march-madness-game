@@ -108,8 +108,12 @@ export async function checkScore(page: Page, expected: number): Promise<void> {
 
 export async function checkRecap(dialog: Locator, page: Page): Promise<void> {
   const state = await readState(page);
-  const champion = state.tournament.champion.champion[0][0];
-  const picked = state.tournamentPlayersPicks.picks.champion.champion[0][0].team;
+  const champions = state.tournament.champion.champion;
+  const pickedChampions = state.tournamentPlayersPicks.picks.champion.champion;
+  expect(champions, "champion in state").toBeDefined();
+  expect(pickedChampions, "picked champion in state").toBeDefined();
+  const champion = champions![0][0];
+  const picked = pickedChampions![0][0].team;
   const stats = Object.values(state.teamStats.teamStats ?? {}).find((conf) => champion.team in conf);
   expect(stats, `champion ${champion.team} found in team stats`).toBeDefined();
   const logo = (stats as unknown as Record<string, { logo: string }>)[champion.team].logo;

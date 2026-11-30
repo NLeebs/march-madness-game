@@ -142,11 +142,11 @@ describe("setRoundOneMatchups", () => {
   });
 
   it("pairs play-in teams [0] v [3] and [1] v [2] with seed 11 / 16", () => {
-    expect(s.roundOneMatchups.playin.elevenSeeds).toEqual([
+    expect(s.roundOneMatchups.playin!.elevenSeeds).toEqual([
       m("p11a", 11, "p11d", 11),
       m("p11b", 11, "p11c", 11),
     ]);
-    expect(s.roundOneMatchups.playin.sixteenSeeds).toEqual([
+    expect(s.roundOneMatchups.playin!.sixteenSeeds).toEqual([
       m("p16a", 16, "p16d", 16),
       m("p16b", 16, "p16c", 16),
     ]);
@@ -168,22 +168,22 @@ describe("setPlayinGameResults", () => {
 
   it("eleven game 0 winner replaces south[4][1].team", () => {
     const s = play("elevenSeeds", 0, "p11d");
-    expect(s.roundOneMatchups.south[4][1]).toEqual({ team: "p11d", seed: 11 });
-    expect(s.roundOneMatchups.midwest[4][1].team).toBe("playinGameSeed11Game2");
-    expect(s.roundOneMatchups.playin.elevenSeeds[0]).toEqual([
+    expect(s.roundOneMatchups.south![4][1]).toEqual({ team: "p11d", seed: 11 });
+    expect(s.roundOneMatchups.midwest![4][1].team).toBe("playinGameSeed11Game2");
+    expect(s.roundOneMatchups.playin!.elevenSeeds[0]).toEqual([
       { team: "p11a", seed: 11, score: 65, win: false },
       { team: "p11d", seed: 11, score: 70, win: true },
     ]);
-    expect(s.roundOneMatchups.playin.elevenSeeds[1]).toEqual(
+    expect(s.roundOneMatchups.playin!.elevenSeeds[1]).toEqual(
       m("p11b", 11, "p11c", 11)
     );
   });
 
   it("eleven game 1 winner replaces midwest[4][1].team", () => {
     const s = play("elevenSeeds", 1, "p11b");
-    expect(s.roundOneMatchups.midwest[4][1]).toEqual({ team: "p11b", seed: 11 });
-    expect(s.roundOneMatchups.south[4][1].team).toBe("playinGameSeed11Game1");
-    expect(s.roundOneMatchups.playin.elevenSeeds[1]).toEqual([
+    expect(s.roundOneMatchups.midwest![4][1]).toEqual({ team: "p11b", seed: 11 });
+    expect(s.roundOneMatchups.south![4][1].team).toBe("playinGameSeed11Game1");
+    expect(s.roundOneMatchups.playin!.elevenSeeds[1]).toEqual([
       { team: "p11b", seed: 11, score: 70, win: true },
       { team: "p11c", seed: 11, score: 65, win: false },
     ]);
@@ -191,9 +191,9 @@ describe("setPlayinGameResults", () => {
 
   it("sixteen game 0 winner replaces west[0][1].team", () => {
     const s = play("sixteenSeeds", 0, "p16a");
-    expect(s.roundOneMatchups.west[0][1]).toEqual({ team: "p16a", seed: 16 });
-    expect(s.roundOneMatchups.east[0][1].team).toBe("playinGameSeed16Game2");
-    expect(s.roundOneMatchups.playin.sixteenSeeds[0]).toEqual([
+    expect(s.roundOneMatchups.west![0][1]).toEqual({ team: "p16a", seed: 16 });
+    expect(s.roundOneMatchups.east![0][1].team).toBe("playinGameSeed16Game2");
+    expect(s.roundOneMatchups.playin!.sixteenSeeds[0]).toEqual([
       { team: "p16a", seed: 16, score: 70, win: true },
       { team: "p16d", seed: 16, score: 65, win: false },
     ]);
@@ -201,9 +201,9 @@ describe("setPlayinGameResults", () => {
 
   it("sixteen game 1 winner replaces east[0][1].team", () => {
     const s = play("sixteenSeeds", 1, "p16c");
-    expect(s.roundOneMatchups.east[0][1]).toEqual({ team: "p16c", seed: 16 });
-    expect(s.roundOneMatchups.west[0][1].team).toBe("playinGameSeed16Game1");
-    expect(s.roundOneMatchups.playin.sixteenSeeds[1]).toEqual([
+    expect(s.roundOneMatchups.east![0][1]).toEqual({ team: "p16c", seed: 16 });
+    expect(s.roundOneMatchups.west![0][1].team).toBe("playinGameSeed16Game1");
+    expect(s.roundOneMatchups.playin!.sixteenSeeds[1]).toEqual([
       { team: "p16b", seed: 16, score: 65, win: false },
       { team: "p16c", seed: 16, score: 70, win: true },
     ]);
@@ -266,20 +266,20 @@ describe("setTournamentGameResults", () => {
       [undefined, { team: "s54", seed: 14 }],
       [],
     ]);
-    expect(s.roundOneMatchups.west[0]).toEqual([
+    expect(s.roundOneMatchups.west![0]).toEqual([
       { team: "s01", seed: 1, score: 90, win: true },
       { team: "playinGameSeed16Game1", seed: 16, score: 50, win: false },
     ]);
-    expect(s.roundOneMatchups.west[1]).toEqual([
+    expect(s.roundOneMatchups.west![1]).toEqual([
       { team: "s32", seed: 8, score: 70, win: false },
       { team: "s33", seed: 9, score: 71, win: true },
     ]);
-    expect(s.roundOneMatchups.west[5]).toEqual([
+    expect(s.roundOneMatchups.west![5]).toEqual([
       { team: "s09", seed: 3, score: 59, win: false },
       { team: "s54", seed: 14, score: 60, win: true },
     ]);
     // an untouched game keeps no score
-    expect(s.roundOneMatchups.west[2]).toEqual(m("s17", 5, "s46", 12));
+    expect(s.roundOneMatchups.west![2]).toEqual(m("s17", 5, "s46", 12));
   });
 
   it("plays a full bracket with top-listed teams winning, through every round key", () => {
@@ -297,7 +297,7 @@ describe("setTournamentGameResults", () => {
       [{ team: "s01", seed: 1 }, { team: "s17", seed: 5 }],
       [{ team: "s24", seed: 6 }, { team: "s25", seed: 7 }],
     ]);
-    expect(s.roundTwoMatchups.west[0]).toEqual([
+    expect(s.roundTwoMatchups.west![0]).toEqual([
       { team: "s01", seed: 1, score: 80, win: true },
       { team: "s32", seed: 8, score: 60, win: false },
     ]);
@@ -318,7 +318,7 @@ describe("setTournamentGameResults", () => {
     expect(s.roundFinalFourMatchups.southMidwest).toEqual([
       [{ team: "s03", seed: 1 }, { team: "s04", seed: 1 }],
     ]);
-    expect(s.roundEliteEightMatchups.west[0]).toEqual([
+    expect(s.roundEliteEightMatchups.west![0]).toEqual([
       { team: "s01", seed: 1, score: 80, win: true },
       { team: "s24", seed: 6, score: 60, win: false },
     ]);
@@ -330,14 +330,14 @@ describe("setTournamentGameResults", () => {
     expect(s.roundFinalsMatchups.championship).toEqual([
       [{ team: "s01", seed: 1 }, { team: "s03", seed: 1 }],
     ]);
-    expect(s.roundFinalFourMatchups.southMidwest[0]).toEqual([
+    expect(s.roundFinalFourMatchups.southMidwest![0]).toEqual([
       { team: "s03", seed: 1, score: 80, win: true },
       { team: "s04", seed: 1, score: 60, win: false },
     ]);
 
     s = playRound(s, "finals", "roundFinalsMatchups", ["championship"]);
-    expect(s.champion.champion[0]).toEqual([{ team: "s01", seed: 1 }]);
-    expect(s.roundFinalsMatchups.championship[0]).toEqual([
+    expect(s.champion.champion![0]).toEqual([{ team: "s01", seed: 1 }]);
+    expect(s.roundFinalsMatchups.championship![0]).toEqual([
       { team: "s01", seed: 1, score: 80, win: true },
       { team: "s03", seed: 1, score: 60, win: false },
     ]);
@@ -408,7 +408,7 @@ describe("recordRoundScore with points", () => {
     );
     expect(next.playerScore).toBe(7);
     // selected marks still come from scoreRound
-    expect((next.champion.champion[0][0] as { selected?: boolean }).selected).toBe(true);
+    expect((next.champion.champion![0][0] as { selected?: boolean }).selected).toBe(true);
   });
 
   it("throws GameDataError naming round and region when the next round lacks a scored region", () => {

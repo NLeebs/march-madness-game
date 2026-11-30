@@ -4,7 +4,7 @@ import {
   replacePlayinPlaceholder,
 } from "@/src/functions/tournament/picks";
 import { deepFreeze } from "./deepFreeze";
-import type { Pick, TournamentPicks, TournamentPlayerPickRound } from "@/types";
+import type { Pick, TournamentPicks, TournamentPlayerPickRound, TournamentRegion } from "@/types";
 
 type Round = 1 | 2 | "sweet sixteen" | "elite eight" | "final four" | "finals";
 type PicksKey = TournamentPlayerPickRound;
@@ -46,7 +46,7 @@ describe("applyPick writes to the right slot", () => {
   const cases: {
     round: Round;
     key: PicksKey;
-    region: string;
+    region: TournamentRegion;
     roundIndex: number;
     row: number;
     col: number;
@@ -65,7 +65,7 @@ describe("applyPick writes to the right slot", () => {
     "round $round index $roundIndex writes $key/$region row $row col $col",
     ({ round, key, region, roundIndex, row, col }) => {
       const next = pick(initialPicks(), { round, region, roundIndex, team: "Duke", seed: "4" });
-      expect(next[key][region][row][col]).toEqual({ team: "Duke", seed: "4" });
+      expect(next[key][region]![row][col]).toEqual({ team: "Duke", seed: "4" });
       const filled = (Object.keys(next) as PicksKey[]).flatMap((k) =>
         teamsIn(next, k).filter((t) => t !== "")
       );
@@ -83,8 +83,8 @@ describe("applyPick writes to the right slot", () => {
     // current behaviour: the empty-team guard only skips the write; the cascade still runs.
     let s = pick(initialPicks(), { round: 2, region: "west", roundIndex: 0, team: "Rival" });
     s = pick(s, { round: 1, region: "west", roundIndex: 0, team: "", opponent: "Rival" });
-    expect(s.roundSweetSixteenPicks.west[0][0]).toEqual({ team: "", seed: "" });
-    expect(s.roundTwoPicks.west[0][0]).toEqual({ team: "", seed: "" });
+    expect(s.roundSweetSixteenPicks.west![0][0]).toEqual({ team: "", seed: "" });
+    expect(s.roundTwoPicks.west![0][0]).toEqual({ team: "", seed: "" });
   });
 });
 
@@ -101,21 +101,21 @@ describe("applyPick cascade", () => {
 
     s = pick(s, { round: 1, region: "west", roundIndex: 0, team: "Winner", seed: "1", opponent: "Rival" });
 
-    expect(s.roundTwoPicks.west[0][0]).toEqual({ team: "Winner", seed: "1" });
-    expect(s.roundTwoPicks.west[0][1]).toEqual({ team: "Rival", seed: "8" });
-    expect(s.roundSweetSixteenPicks.west[0][0]).toEqual({ team: "", seed: "" });
-    expect(s.roundSweetSixteenPicks.east[1][1]).toEqual({ team: "", seed: "" });
-    expect(s.roundEliteEightPicks.south[0][0]).toEqual({ team: "", seed: "" });
-    expect(s.roundFinalFourPicks.eastWest[0][1]).toEqual({ team: "", seed: "" });
-    expect(s.roundFinalsPicks.championship[0][0]).toEqual({ team: "", seed: "" });
-    expect(s.champion.champion[0][0]).toEqual({ team: "", seed: "" });
+    expect(s.roundTwoPicks.west![0][0]).toEqual({ team: "Winner", seed: "1" });
+    expect(s.roundTwoPicks.west![0][1]).toEqual({ team: "Rival", seed: "8" });
+    expect(s.roundSweetSixteenPicks.west![0][0]).toEqual({ team: "", seed: "" });
+    expect(s.roundSweetSixteenPicks.east![1][1]).toEqual({ team: "", seed: "" });
+    expect(s.roundEliteEightPicks.south![0][0]).toEqual({ team: "", seed: "" });
+    expect(s.roundFinalFourPicks.eastWest![0][1]).toEqual({ team: "", seed: "" });
+    expect(s.roundFinalsPicks.championship![0][0]).toEqual({ team: "", seed: "" });
+    expect(s.champion.champion![0][0]).toEqual({ team: "", seed: "" });
   });
 
   it("does not clear earlier rounds", () => {
     let s = initialPicks();
     s = pick(s, { round: 1, region: "west", roundIndex: 0, team: "Rival" });
     s = pick(s, { round: 2, region: "west", roundIndex: 0, team: "Winner", opponent: "Rival" });
-    expect(s.roundTwoPicks.west[0][0].team).toBe("Rival");
+    expect(s.roundTwoPicks.west![0][0].team).toBe("Rival");
   });
 
   it("does not clear other teams, and clears nothing when opponent is empty", () => {
@@ -123,18 +123,18 @@ describe("applyPick cascade", () => {
     s = pick(s, { round: 2, region: "west", roundIndex: 0, team: "Bystander" });
     s = pick(s, { round: 2, region: "east", roundIndex: 0, team: "Rival" });
     s = pick(s, { round: 1, region: "west", roundIndex: 0, team: "Winner", opponent: "" });
-    expect(s.roundSweetSixteenPicks.west[0][0].team).toBe("Bystander");
-    expect(s.roundSweetSixteenPicks.east[0][0].team).toBe("Rival");
+    expect(s.roundSweetSixteenPicks.west![0][0].team).toBe("Bystander");
+    expect(s.roundSweetSixteenPicks.east![0][0].team).toBe("Rival");
     s = pick(s, { round: 1, region: "west", roundIndex: 1, team: "Other", opponent: "Rival" });
-    expect(s.roundSweetSixteenPicks.west[0][0].team).toBe("Bystander");
-    expect(s.roundSweetSixteenPicks.east[0][0].team).toBe("");
+    expect(s.roundSweetSixteenPicks.west![0][0].team).toBe("Bystander");
+    expect(s.roundSweetSixteenPicks.east![0][0].team).toBe("");
   });
 
   it("a finals pick has no later rounds to clear", () => {
     let s = pick(initialPicks(), { round: "final four", region: "championship", roundIndex: 0, team: "Rival" });
     s = pick(s, { round: "finals", region: "champion", roundIndex: 0, team: "Winner", opponent: "Rival" });
-    expect(s.roundFinalsPicks.championship[0][0].team).toBe("Rival");
-    expect(s.champion.champion[0][0].team).toBe("Winner");
+    expect(s.roundFinalsPicks.championship![0][0].team).toBe("Rival");
+    expect(s.champion.champion![0][0].team).toBe("Winner");
   });
 
   it("does not mutate a frozen input", () => {
@@ -142,8 +142,8 @@ describe("applyPick cascade", () => {
     s = pick(s, { round: 2, region: "west", roundIndex: 0, team: "Rival" });
     deepFreeze(s);
     const out = pick(s, { round: 1, region: "west", roundIndex: 0, team: "W", opponent: "Rival" });
-    expect(out.roundSweetSixteenPicks.west[0][0].team).toBe("");
-    expect(s.roundSweetSixteenPicks.west[0][0].team).toBe("Rival");
+    expect(out.roundSweetSixteenPicks.west![0][0].team).toBe("");
+    expect(s.roundSweetSixteenPicks.west![0][0].team).toBe("Rival");
   });
 });
 
@@ -176,8 +176,8 @@ describe("replacePlayinPlaceholder", () => {
         expect(teamsIn(s, k)).toContain("Winner U");
         expect(teamsIn(s, k)).not.toContain(ph);
       });
-      expect(s.roundTwoPicks.midwest[1][1].team).toBe("Winner U");
-      expect(s.champion.champion[0][0].team).toBe("Winner U");
+      expect(s.roundTwoPicks.midwest![1][1].team).toBe("Winner U");
+      expect(s.champion.champion![0][0].team).toBe("Winner U");
     }
   );
 
@@ -185,14 +185,14 @@ describe("replacePlayinPlaceholder", () => {
     let s = pick(initialPicks(), { round: 1, region: "west", roundIndex: 0, team: "playinGameSeed16Game2" });
     s = pick(s, { round: 1, region: "west", roundIndex: 1, team: "playinGameSeed11Game1" });
     s = replacePlayinPlaceholder(s, { seedType: "sixteenSeeds", gameIndex: 0, winningTeam: "Winner U" });
-    expect(s.roundTwoPicks.west[0][0].team).toBe("playinGameSeed16Game2");
-    expect(s.roundTwoPicks.west[0][1].team).toBe("playinGameSeed11Game1");
+    expect(s.roundTwoPicks.west![0][0].team).toBe("playinGameSeed16Game2");
+    expect(s.roundTwoPicks.west![0][1].team).toBe("playinGameSeed11Game1");
   });
 
   it("treats any seedType other than sixteenSeeds as eleven seeds and keeps the seed", () => {
     let s = pick(initialPicks(), { round: 1, region: "west", roundIndex: 0, team: "playinGameSeed11Game2", seed: "11" });
     s = replacePlayinPlaceholder(s, { seedType: "other" as never, gameIndex: 1, winningTeam: "W" });
-    expect(s.roundTwoPicks.west[0][0]).toEqual({ team: "W", seed: "11" });
+    expect(s.roundTwoPicks.west![0][0]).toEqual({ team: "W", seed: "11" });
   });
 
   it("does not mutate a frozen input", () => {
@@ -200,8 +200,8 @@ describe("replacePlayinPlaceholder", () => {
       pick(initialPicks(), { round: 1, region: "west", roundIndex: 0, team: "playinGameSeed16Game1" })
     );
     const out = replacePlayinPlaceholder(s, { seedType: "sixteenSeeds", gameIndex: 0, winningTeam: "W" });
-    expect(out.roundTwoPicks.west[0][0].team).toBe("W");
-    expect(s.roundTwoPicks.west[0][0].team).toBe("playinGameSeed16Game1");
+    expect(out.roundTwoPicks.west![0][0].team).toBe("W");
+    expect(s.roundTwoPicks.west![0][0].team).toBe("playinGameSeed16Game1");
   });
 });
 

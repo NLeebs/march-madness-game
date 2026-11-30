@@ -17,6 +17,7 @@ import type { League } from "@/tests/factories";
 import type { RegularSeasonTeam, TournamentRegion } from "@/types";
 import { ROUND_POINTS } from "@/src/functions/tournament/scoreRound";
 import { simulateTournament } from "@/src/functions/tournament/simulateTournament";
+import { requireConferenceMap } from "@/src/functions/teamStatsData";
 import { renderWithStore } from "./renderWithStore";
 
 const SEASON_WEEKS = 30;
@@ -158,7 +159,7 @@ export async function playTournament(
       playinTeams: state.tournament.playinTeams,
     },
     picks: state.tournamentPlayersPicks.picks,
-    teamStats: state.teamStats.teamStats,
+    teamStats: requireConferenceMap(state.teamStats.teamStats),
     points: ROUND_POINTS,
     rng,
   });

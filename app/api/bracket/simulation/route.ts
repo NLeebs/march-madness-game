@@ -11,7 +11,6 @@ import {
 } from "@/utils/errorHandling";
 import { getAllowedOrigins } from "@/utils/api/allowedOrigins";
 import { getSessionUserId } from "@/utils/api/getSessionUserId";
-import type { TournamentPicks } from "@/types";
 import { SimulationRequestSchema } from "./schema";
 
 const securityMiddleware = combineMiddleware(
@@ -36,9 +35,7 @@ export async function POST(req: NextRequest) {
 
     const result = await playTournament({
       fieldToken: body.fieldToken,
-      // cast: the schema guarantees this shape; zod's inference with
-      // strict: false marks every key optional, so assert it.
-      picks: body.picks as TournamentPicks,
+      picks: body.picks,
       userId,
       anonUserId,
     });

@@ -67,7 +67,7 @@ describe("areRoundPicksComplete", () => {
       ...picks,
       roundFinalsPicks: {
         ...picks.roundFinalsPicks,
-        championship: [[{ team: "", seed: "" }, picks.roundFinalsPicks.championship[0][1]]],
+        championship: [[{ team: "", seed: "" }, picks.roundFinalsPicks.championship![0][1]]],
       },
     };
     expect(areRoundPicksComplete("finals", blanked)).toBe(false);
