@@ -102,11 +102,10 @@ export const TournamentRound: React.FC<TournamentRoundProps> = ({
       ...tournamentMatchupElementsSixteenSeeds,
     ];
   } else if (region !== "playin" && region in matchupElGenerationArr) {
-    tournamentMatchupElements = requireRegionGames(
-      matchupElGenerationArr,
-      region,
-      { round }
-    ).map(
+    tournamentMatchupElements = requireRegionGames<
+      Exclude<TournamentRegion, "playin">,
+      TournamentMatchupType
+    >(matchupElGenerationArr, region, { round }).map(
       (matchup: TournamentMatchupType, i: number) => (
         <TournamentMatchup
           key={`${region}-${matchup[0].team}-${matchup[1]?.team}-index-${i}`}
