@@ -3,8 +3,8 @@ import {
   requireChampion,
   requirePlayinMatchups,
   requireRegionGames,
-} from "@/src/functions/tournament/requireBracketData";
-import { emptyBracket } from "@/src/functions/tournament/emptyState";
+  emptyBracket,
+} from "@/src/functions/tournament";
 import { GameDataError } from "@/src/functions/generic";
 
 describe("requirePlayinMatchups", () => {

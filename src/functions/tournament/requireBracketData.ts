@@ -1,5 +1,5 @@
 import type { PlayinMatchup, TournamentRoundMatchups } from "@/types";
-import { GameDataError } from "@/src/functions/generic/GameDataError";
+import { GameDataError } from "@/src/functions/generic";
 
 /** Round one's play-in games; throws when they are missing. */
 export function requirePlayinMatchups(

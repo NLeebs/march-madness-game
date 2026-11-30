@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   requireConferenceMap,
   requireTeamStats,
-} from "@/src/functions/teamStatsData/requireTeamStats";
+} from "@/src/functions/teamStatsData";
 import { GameDataError } from "@/src/functions/generic";
 import { buildConferenceMap } from "@/tests/factories";
 

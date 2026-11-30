@@ -1,6 +1,6 @@
 import type { ConferenceMap, TeamStats } from "@/models";
 import type { ConferenceArrays } from "@/types";
-import { GameDataError } from "@/src/functions/generic/GameDataError";
+import { GameDataError } from "@/src/functions/generic";
 import { findTeamConference } from "./findTeamConference";
 
 /** The loaded team stats; throws when a phase that needs them runs without them. */
