@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 interface StatBubbleProps {
   statLabel: string;
-  stat: number | string;
+  stat: number | string | null | undefined;
   percentage?: boolean;
   trend?: "up" | "down";
   className?: string;

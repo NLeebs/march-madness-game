@@ -6,8 +6,8 @@ interface StatListProps {
   title: string;
   statLabel: string;
   stats?: {
-    team: string;
-    teamLogoRoute?: string;
+    team?: string;
+    teamLogoRoute?: string | null;
     stat: number | string;
   }[];
 }

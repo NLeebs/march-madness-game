@@ -4,8 +4,8 @@ import Image from "next/image";
 import { useMediaQuery } from "@/src/hooks";
 
 export interface StatListItemProps {
-  team: string;
-  teamLogoRoute?: string;
+  team?: string;
+  teamLogoRoute?: string | null;
   statLabel: string;
   stat: number | string;
 }

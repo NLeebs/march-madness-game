@@ -16,7 +16,8 @@ import { SECONDARY_COLOR } from "@/src/constants";
 
 export const Dashboard = () => {
   const [selectedYearId, setSelectedYearId] = useState<string>("");
-  const { user, isLoading: isLoadingAuth } = useAuth();
+  // The (private) layout renders this page only once auth has loaded.
+  const { user, loading: isLoadingAuth } = useAuth();
 
   const { data: profileData, isLoading: isLoadingProfile } = useProfile(
     user?.id,

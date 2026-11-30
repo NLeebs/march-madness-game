@@ -16,7 +16,7 @@ import {
 import { PRIMARY_COLOR } from "@/src/constants";
 
 interface UserStatsDashboardProps {
-  userId: string;
+  userId: string | undefined;
   yearId: string;
 }
 
@@ -88,7 +88,7 @@ export const UserStatsDashboard: React.FC<UserStatsDashboardProps> = ({
             <div className="w-full flex flex-col gap-4">
               {userBrackets ? (
                 <UserBracketChart
-                  bracketData={userBracketChartData}
+                  bracketData={userBracketChartData ?? []}
                   lineColor={PRIMARY_COLOR}
                 />
               ) : (
@@ -111,14 +111,19 @@ export const UserStatsDashboard: React.FC<UserStatsDashboardProps> = ({
                     statLabel="Last Three Average"
                     stat={lastThreeBracketAverage}
                     trend={
-                      lastThreeBracketAverage >= averageScore ? "up" : "down"
+                      // Number() is the conversion >= applies (null -> 0, undefined -> NaN)
+                      Number(lastThreeBracketAverage) >= Number(averageScore)
+                        ? "up"
+                        : "down"
                     }
                   />
                   <StatBubble
                     statLabel="Last Ten Average"
                     stat={lastTenBracketAverage}
                     trend={
-                      lastTenBracketAverage >= averageScore ? "up" : "down"
+                      Number(lastTenBracketAverage) >= Number(averageScore)
+                        ? "up"
+                        : "down"
                     }
                   />
                 </div>

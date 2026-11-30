@@ -1,7 +1,7 @@
 import type { getUserTotalStatsByYearId } from "@/application/useCases";
 import { useApiQuery, type ResultOf } from "./useApiQuery";
 
-export function useUserStatisticsByYearId(userId: string, yearId: string) {
+export function useUserStatisticsByYearId(userId: string | undefined, yearId: string) {
   const { data, isLoading: isLoadingUserStatisticsByYearId } = useApiQuery<
     ResultOf<typeof getUserTotalStatsByYearId>
   >(
