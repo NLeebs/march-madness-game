@@ -1,0 +1,57 @@
+# Step 13 - RLS-first data access (design)
+
+Date: 2026-11-30. Roadmap step 13, `docs/DIAGNOSIS.md` finding 2.
+
+## Intent
+
+Today every repository reads with the service-role key, which skips Row Level Security, so per-user data is protected only by the hand-written `authorizeUserAccess` check in each route. Goals:
+
+1. **Close finding 2 for user data.** Per-user reads go through the cookie-scoped session client, so the database's own policies (already covered by pgTAP tests 02, 05, 06, 11) protect them as well.
+2. **Remove service-role reads as far as possible.** Service role remains only for genuinely privileged writes: `persist_bracket`.
+3. **Protect the dashboard endpoints on the server.** The dashboard page is gated only in the browser (`app/(private)/layout.tsx` redirects logged-out visitors), and its `/api` endpoints currently answer anyone.
+
+Non-goals: changing what any endpoint returns to a signed-in user; changing the stats jobs; real rate limiting; moving team stats off Firebase.
+
+Anti-goals: a logged-out player can't start or finish a game; a deploy window where the tournament can't be scored.
+
+## Approaches considered
+
+- **A.** Session client everywhere except `persist_bracket` and `getRoundPoints` (round points are readable only by admin/scorer/organizer roles). No migration.
+- **B.** A plus a migration that makes `tournament_round_scoring` publicly readable, so service role is used only for `persist_bracket`.
+- **C (chosen).** B plus a server-side sign-in check on the dashboard-only endpoints.
+
+The player picked C: it cuts service role down to the one write that needs it, and turns the dashboard protection into a real server check instead of a hidden page.
+
+## Design
+
+**Clients**
+- Every repository reads with `createSupabaseServerClient()` (cookie session, public anon key). When there is no session (a logged-out game), it acts as `anon`.
+- `persist_bracket` moves out of `TournamentRepository` into its own service-role repository (my call: it keeps the one privileged client in one obvious place). `supabaseServiceRole.ts` is then imported only there.
+- Repositories are already created per call inside use cases, so `cookies()` is always called within a request.
+
+**What each read relies on** (all policies already exist unless noted):
+- Game, logged out or in: `years`, `teams`, `conferences`, `rounds`, `tournament_scoring_rules` (public select). `tournament_round_scoring` needs the new migration.
+- User data: `user_brackets`, `user_total_stats` (own rows, authenticated), `get_top_picked_teams_for_user_and_year` (security invoker, reads own picks), `profiles` (public select).
+- Dashboards: the `get_*_by_year` RPCs are security invoker and read `global_team_stats` / `global_conference_stats` (authenticated only) and `seed_matchup_stats` (public).
+
+**Migration** (pgTAP test first): add a public select policy on `tournament_round_scoring` for `anon` and `authenticated`, and revoke insert/update/delete from those roles (they currently hold `GRANT ALL`; RLS already blocks writes because there are no write policies, so the revoke is defense in depth, my call). Safe with the deployed code, which reads it with service role. Then regenerate `types/database.ts`.
+
+**Dashboard sign-in check:** new `requireSignedIn()` in `utils/api/` (same session lookup as `authorizeUserAccess`; no user or an Auth error returns 401 `UnauthorizedError`). Called first in the dashboard-only routes: `teams/**` (11 routes), `seeds/first-round/upset-percentage/[yearId]`, `team/[id]`, `conference/[id]`. The four user routes keep `authorizeUserAccess` (clear 401/403 instead of empty results). Game routes (`years`, `team-statistics`, `tournament-scoring-rules`, `season`, `bracket/simulation`) and `rounds` (no caller in the app today) stay open.
+
+**Two PRs, because of deploy ordering.** Migrations (`deploy-migrations.yml`) and Vercel deploy in parallel on merge to `main`. If code that reads round points without service role went live before the migration, every tournament would fail to score for a few minutes. So:
+- **13a:** the migration and its test, plus everything else in this design except the `getRoundPoints` switch (that one read stays on service role for now).
+- **13b** (after 13a's migration is live on production): switch `getRoundPoints` to the session client, so service role is left only in the persistence repository. Also the doc updates for the finished step.
+
+**Tests**
+- pgTAP: anon and authenticated can read `tournament_round_scoring` and cannot insert, update or delete it.
+- Unit: each repository builds the session client, not service role (mock both client modules); the persistence repository uses service role. Update the `tournamentRepository*` tests that mock the service-role module.
+- Integration: each dashboard route returns 401 when `requireSignedIn` rejects and doesn't call its use case; unit tests for `requireSignedIn`.
+- E2E is unaffected (the fake backend routes every `/api` call in the browser); run it anyway before each PR.
+
+**Docs (with the code, no docs-only PR):** finding 2 marked fixed; roadmap row 13; `.claude/rules/database.md` line on clients; the RLS policy notes; CLAUDE.md where it mentions service role.
+
+## Left to the builder
+
+- Exact file and class name of the persistence repository.
+- Whether `requireSignedIn` and `authorizeUserAccess` share a helper.
+- Whether to manually check a signed-in dashboard on a Vercel preview (shares the production database) before merging 13b.
