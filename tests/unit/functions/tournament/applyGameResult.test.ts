@@ -64,20 +64,20 @@ const play = (seedType: "elevenSeeds" | "sixteenSeeds", gameIndex: number, winni
 describe("applyPlayinResult", () => {
   it("eleven game 0 winner replaces south[4][1].team", () => {
     const s = play("elevenSeeds", 0, "p11d");
-    expect(s.south[4][1]).toEqual({ team: "p11d", seed: 11 });
-    expect(s.midwest[4][1].team).toBe("playinGameSeed11Game2");
-    expect(s.playin.elevenSeeds[0]).toEqual([
+    expect(s.south![4][1]).toEqual({ team: "p11d", seed: 11 });
+    expect(s.midwest![4][1].team).toBe("playinGameSeed11Game2");
+    expect(s.playin!.elevenSeeds[0]).toEqual([
       { team: "p11a", seed: 11, score: 65, win: false },
       { team: "p11d", seed: 11, score: 70, win: true },
     ]);
-    expect(s.playin.elevenSeeds[1]).toEqual(game("p11b", 11, "p11c", 11));
+    expect(s.playin!.elevenSeeds[1]).toEqual(game("p11b", 11, "p11c", 11));
   });
 
   it("eleven game 1 winner replaces midwest[4][1].team", () => {
     const s = play("elevenSeeds", 1, "p11b");
-    expect(s.midwest[4][1]).toEqual({ team: "p11b", seed: 11 });
-    expect(s.south[4][1].team).toBe("playinGameSeed11Game1");
-    expect(s.playin.elevenSeeds[1]).toEqual([
+    expect(s.midwest![4][1]).toEqual({ team: "p11b", seed: 11 });
+    expect(s.south![4][1].team).toBe("playinGameSeed11Game1");
+    expect(s.playin!.elevenSeeds[1]).toEqual([
       { team: "p11b", seed: 11, score: 70, win: true },
       { team: "p11c", seed: 11, score: 65, win: false },
     ]);
@@ -85,9 +85,9 @@ describe("applyPlayinResult", () => {
 
   it("sixteen game 0 winner replaces west[0][1].team", () => {
     const s = play("sixteenSeeds", 0, "p16a");
-    expect(s.west[0][1]).toEqual({ team: "p16a", seed: 16 });
-    expect(s.east[0][1].team).toBe("playinGameSeed16Game2");
-    expect(s.playin.sixteenSeeds[0]).toEqual([
+    expect(s.west![0][1]).toEqual({ team: "p16a", seed: 16 });
+    expect(s.east![0][1].team).toBe("playinGameSeed16Game2");
+    expect(s.playin!.sixteenSeeds[0]).toEqual([
       { team: "p16a", seed: 16, score: 70, win: true },
       { team: "p16d", seed: 16, score: 65, win: false },
     ]);
@@ -95,9 +95,9 @@ describe("applyPlayinResult", () => {
 
   it("sixteen game 1 winner replaces east[0][1].team", () => {
     const s = play("sixteenSeeds", 1, "p16c");
-    expect(s.east[0][1]).toEqual({ team: "p16c", seed: 16 });
-    expect(s.west[0][1].team).toBe("playinGameSeed16Game1");
-    expect(s.playin.sixteenSeeds[1]).toEqual([
+    expect(s.east![0][1]).toEqual({ team: "p16c", seed: 16 });
+    expect(s.west![0][1].team).toBe("playinGameSeed16Game1");
+    expect(s.playin!.sixteenSeeds[1]).toEqual([
       { team: "p16b", seed: 16, score: 65, win: false },
       { team: "p16c", seed: 16, score: 70, win: true },
     ]);
@@ -206,11 +206,11 @@ describe("applyGameResult", () => {
       [],
       [],
     ]);
-    expect(b.roundOneMatchups.west[0]).toEqual([
+    expect(b.roundOneMatchups.west![0]).toEqual([
       { team: "s01", seed: 1, score: 90, win: true },
       { team: "playinGameSeed16Game1", seed: 16, score: 50, win: false },
     ]);
-    expect(b.roundOneMatchups.west[1]).toEqual([
+    expect(b.roundOneMatchups.west![1]).toEqual([
       { team: "s32", seed: 8, score: 50, win: false },
       { team: "s33", seed: 9, score: 90, win: true },
     ]);
@@ -220,7 +220,7 @@ describe("applyGameResult", () => {
     let b = bracket();
     b = applyGameResult(b, "elite eight", result("east", 0, "e1", "1"));
     b = applyGameResult(b, "elite eight", result("west", 0, "w1", "1"));
-    expect(b.roundFinalFourMatchups.eastWest[0]).toEqual([
+    expect(b.roundFinalFourMatchups.eastWest![0]).toEqual([
       { team: "w1", seed: "1" },
       { team: "e1", seed: "1" },
     ]);
@@ -230,7 +230,7 @@ describe("applyGameResult", () => {
     let b = bracket();
     b = applyGameResult(b, 1, result("west", 1, "s33", "9"));
     b = applyGameResult(b, 1, result("west", 0, "s01", "1"));
-    expect(b.roundTwoMatchups.west[0]).toEqual([
+    expect(b.roundTwoMatchups.west![0]).toEqual([
       { team: "s01", seed: "1" },
       { team: "s33", seed: "9" },
     ]);
@@ -240,7 +240,7 @@ describe("applyGameResult", () => {
     let b = bracket();
     b = applyGameResult(b, 1, result("west", 0, "s01", "1"));
     b = applyGameResult(b, 1, result("west", 0, "s01", "1"));
-    expect(b.roundTwoMatchups.west[0]).toEqual([{ team: "s01", seed: "1" }]);
+    expect(b.roundTwoMatchups.west![0]).toEqual([{ team: "s01", seed: "1" }]);
   });
 
   it("throws a GameDataError when the result has no seed", () => {
@@ -276,20 +276,20 @@ describe("applyGameResult", () => {
       southMidwest: [[]],
     } as never;
     b = applyGameResult(b, "final four", result("eastWest", 0, "a", "1"));
-    expect(b.roundFinalsMatchups.championship[0]).toEqual([
+    expect(b.roundFinalsMatchups.championship![0]).toEqual([
       { team: "a", seed: "1" },
     ]);
     b.roundFinalsMatchups = { championship: [game("a", 1, "c", 3)] } as never;
     b = applyGameResult(b, "finals", result("championship", 0, "a", "1"));
-    expect(b.champion.champion[0]).toEqual([{ team: "a", seed: "1" }]);
+    expect(b.champion.champion![0]).toEqual([{ team: "a", seed: "1" }]);
   });
 
   it("does not mutate a frozen input and shares untouched parts", () => {
     const input = deepFreeze(bracket());
     const out = applyGameResult(input, 1, result("west", 0, "s01", "1"));
     expect(out).not.toBe(input);
-    expect(out.roundTwoMatchups.west[0]).toHaveLength(1);
-    expect(input.roundTwoMatchups.west[0]).toHaveLength(0);
+    expect(out.roundTwoMatchups.west![0]).toHaveLength(1);
+    expect(input.roundTwoMatchups.west![0]).toHaveLength(0);
     expect(out.roundEliteEightMatchups).toBe(input.roundEliteEightMatchups);
     expect(out.roundOneMatchups.east).toBe(input.roundOneMatchups.east);
   });

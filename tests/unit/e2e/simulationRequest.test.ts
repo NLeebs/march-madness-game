@@ -44,7 +44,7 @@ describe("checkSimulationRequest (e2e fake backend)", () => {
 
   it("answers a schema failure like handleApiError does for the route", () => {
     const bad = body();
-    const firstGame = (bad.picks as TournamentPicks).roundTwoPicks.east[0];
+    const firstGame = (bad.picks as TournamentPicks).roundTwoPicks.east![0];
     (firstGame[0] as unknown as Record<string, unknown>).extra = 1;
 
     const result = checkSimulationRequest(bad, served);
@@ -67,7 +67,7 @@ describe("checkSimulationRequest (e2e fake backend)", () => {
 
   it("rejects a numeric seed", () => {
     const bad = body();
-    const slot = (bad.picks as TournamentPicks).roundTwoPicks.east[0][0] as unknown as Record<string, unknown>;
+    const slot = (bad.picks as TournamentPicks).roundTwoPicks.east![0][0] as unknown as Record<string, unknown>;
     slot.seed = Number(slot.seed);
 
     const result = checkSimulationRequest(bad, served);
@@ -79,8 +79,8 @@ describe("checkSimulationRequest (e2e fake backend)", () => {
     const bad = body();
     const later = bad.picks as TournamentPicks;
     // The sweet sixteen pick names a team the player did not pick in round two.
-    const slot = later.roundSweetSixteenPicks.east[0][0];
-    const notPicked = later.roundTwoPicks.west[0][0];
+    const slot = later.roundSweetSixteenPicks.east![0][0];
+    const notPicked = later.roundTwoPicks.west![0][0];
     slot.team = notPicked.team;
     slot.seed = notPicked.seed;
 

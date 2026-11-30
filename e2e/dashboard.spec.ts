@@ -29,7 +29,7 @@ async function expectYourStats(page: Page, yearId: DashboardYearId, otherYearId:
   // One chart point per saved bracket: 3 for 2025, 2 for 2024.
   await expect(page.locator(".recharts-line-dots circle")).toHaveCount(scores.length);
 
-  const bubbles: [string, number][] = [
+  const bubbles: [string, number | null][] = [
     ["High Score", stats.high_score],
     ["Low Score", stats.low_score],
     ["Average Score", stats.average_score],
