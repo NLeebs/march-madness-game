@@ -17,7 +17,7 @@
  * Update the snapshot only for an intended visual change.
  */
 import React from "react";
-import { describe, it, expect, afterEach, beforeAll, vi } from "vitest";
+import { describe, it, expect, afterEach, beforeAll, beforeEach, vi } from "vitest";
 import { act, cleanup } from "@testing-library/react";
 import { appStateActions, tournamentActions, uiStateActions } from "@/store";
 import type { AppStore } from "@/store";
@@ -253,6 +253,87 @@ describe("Tournament narrow actions", () => {
     const hidden = name === "replay";
     expect(buttons.classList.contains("invisible")).toBe(hidden);
     expect(buttons.getAttribute("aria-hidden")).toBe(hidden ? "true" : null);
+  });
+
+  // On narrow screens the grid clips its off-screen rounds sideways, and a clip box can't scroll
+  // to a focused element: See Recap and Play Again are inert unless fully inside the grid.
+  describe("off-screen recap buttons", () => {
+    type Observed = { callback: IntersectionObserverCallback; options?: IntersectionObserverInit };
+    let observers: Observed[];
+
+    beforeEach(() => {
+      observers = [];
+      vi.stubGlobal(
+        "IntersectionObserver",
+        class {
+          constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+            observers.push({ callback, options });
+          }
+          observe() {}
+          unobserve() {}
+          disconnect() {}
+          takeRecords() {
+            return [];
+          }
+        },
+      );
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    async function renderRecap(w: number) {
+      const store = storeFrom(base.recap);
+      setView(store, w, 1);
+      let container!: HTMLElement;
+      await act(async () => {
+        ({ container } = renderWithStore(<Tournament />, store));
+      });
+      const actions = container.querySelector('[data-testid="tournament-actions"]')!;
+      const buttons = actions.querySelector('[data-stub="RestartGameButton"]')!.parentElement!;
+      return { container, buttons };
+    }
+
+    function report(ratio: number) {
+      const { callback } = observers[observers.length - 1];
+      act(() => {
+        callback(
+          [{ intersectionRatio: ratio, isIntersecting: ratio > 0 } as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        );
+      });
+    }
+
+    it("narrow: watches the buttons against the clipped grid", async () => {
+      const { container } = await renderRecap(1440);
+      const grid = container.querySelector('[data-testid="bracket-scroll"]')!.firstElementChild;
+      expect(observers).not.toHaveLength(0);
+      expect(observers[observers.length - 1].options?.root).toBe(grid);
+    });
+
+    it.each([
+      [0, true],
+      [0.5, true],
+      [1, false],
+    ])("narrow: visible ratio %s -> inert %s", async (ratio, inert) => {
+      const { buttons } = await renderRecap(1440);
+      report(ratio);
+      expect(buttons.hasAttribute("inert")).toBe(inert);
+    });
+
+    it("narrow: becomes focusable again once the buttons scroll into view", async () => {
+      const { buttons } = await renderRecap(1440);
+      report(0);
+      report(1);
+      expect(buttons.hasAttribute("inert")).toBe(false);
+    });
+
+    it("wide: never inert, nothing observed", async () => {
+      const { buttons } = await renderRecap(2400);
+      expect(observers).toHaveLength(0);
+      expect(buttons.hasAttribute("inert")).toBe(false);
+    });
   });
 });
 

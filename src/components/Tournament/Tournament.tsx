@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState, tournamentActions, uiStateActions } from "@/store";
 import {
@@ -40,9 +40,11 @@ export const Tournament = () => {
   const layout = getRoundLayout(selectedRound, screenWidth);
   const wide = screenWidth > TOURNAMENT_BREAK_POINT;
   const roundOneSize = layout[1].expanded ? "max-content" : 0;
+  const gridRef = useRef<HTMLDivElement>(null);
 
   const grid = (
     <div
+      ref={gridRef}
       className={`relative grid ${wide ? "grid-flow-col" : `${styles.tournamentGrid} overflow-x-clip`}`}
     >
       {BRACKET_ROUNDS.map((round) => (
@@ -83,8 +85,9 @@ export const Tournament = () => {
         </div>
         {appState.tournamentSelection && <PlayTournamentButton />}
         {/* Score, See Recap and Play Again sit under the champion in both layouts. On narrow
-            screens they are off screen while an early round is selected; that's intended. */}
-        <TournamentActions />
+            screens they are off screen while an early round is selected; that's intended, and
+            they are inert then, so Tab doesn't land on them. */}
+        <TournamentActions clipRoot={wide ? undefined : gridRef} />
       </div>
 
       {BOTTOM_ROUNDS.map((round) => (
