@@ -84,6 +84,11 @@ The user picked 1.
 
 Fix `src/components/**` (107, including `RegularSeason/__tests__/ConferenceGroups.test.tsx`, which lives under components) and add `src/` as a whole (or `src/components/`, `src/utils/` etc. individually) to the list. Typical fixes: `useState<T | undefined>` / guarded render, typed props, and fixtures built with `tests/factories/` in place of `{}` casts. Render snapshot and e2e unchanged.
 
+**12b decisions (2026-11-30, re-measured: still 107; `UserStatsDashboard.tsx` 29, `ConferenceGroups.test.tsx` 25, `TeamBar.tsx` 18, 35 across 13 other files):**
+- Where a value can really be missing, what renders today is kept: for example the stat cards' value prop widens to accept `null`/`undefined` and renders as it does now, with no new fallback text.
+- `ConferenceGroups.test.tsx` builds teams with `tests/factories/` in place of `{}`.
+- Once clean, the separate `src/*` entries in `strictPaths.json` collapse into one `src/` entry, so new folders under `src/` are covered automatically.
+
 ### 12c - tests, e2e, flip
 
 - Fix `tests/` (113) and `e2e/` (3). Prefer the existing factories over inline partial objects; add factory fields where needed.
