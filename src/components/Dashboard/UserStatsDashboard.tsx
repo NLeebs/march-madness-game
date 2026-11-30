@@ -12,6 +12,7 @@ import {
   StatBubble,
   StatList,
   UserBracketChart,
+  statTrend,
 } from "@/src/components";
 import { PRIMARY_COLOR } from "@/src/constants";
 
@@ -110,21 +111,12 @@ export const UserStatsDashboard: React.FC<UserStatsDashboardProps> = ({
                   <StatBubble
                     statLabel="Last Three Average"
                     stat={lastThreeBracketAverage}
-                    trend={
-                      // Number() is the conversion >= applies (null -> 0, undefined -> NaN)
-                      Number(lastThreeBracketAverage) >= Number(averageScore)
-                        ? "up"
-                        : "down"
-                    }
+                    trend={statTrend(lastThreeBracketAverage, averageScore)}
                   />
                   <StatBubble
                     statLabel="Last Ten Average"
                     stat={lastTenBracketAverage}
-                    trend={
-                      Number(lastTenBracketAverage) >= Number(averageScore)
-                        ? "up"
-                        : "down"
-                    }
+                    trend={statTrend(lastTenBracketAverage, averageScore)}
                   />
                 </div>
                 <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-blue-50 rounded-md">
