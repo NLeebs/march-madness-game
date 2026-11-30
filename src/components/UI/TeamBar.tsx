@@ -8,7 +8,8 @@ import { PingNotification } from "@/src/components";
 import {
   ALL_PLAYIN_PLACEHOLDERS,
   PLAYIN_PLACEHOLDERS,
-  findTeamConference,
+  requirePlayinMatchups,
+  requireTeamStats,
 } from "@/src/functions";
 import { NON_CTA_BUTTON_COLOR } from "@/src/constants/CONSTANTS";
 
@@ -38,23 +39,25 @@ export const TeamBar: React.FC<TeamBarProps> = ({
   const tournamentTeamsArr = useSelector(
     (state: RootState) => state.tournament.tournamentTeams
   );
-  const playinTeamMatchups = useSelector(
-    (state: RootState) => state.tournament.roundOneMatchups.playin
+  const roundOneMatchups = useSelector(
+    (state: RootState) => state.tournament.roundOneMatchups
   );
   const playinTeamsObj = useSelector(
     (state: RootState) => state.tournament.playinTeams
   );
 
-  const teamConf = findTeamConference(team, confArrs);
-
   let isPlayin;
-  let teamLogoPath;
+  let teamLogoPath: string | undefined;
   if (ALL_PLAYIN_PLACEHOLDERS.includes(team)) {
     isPlayin = true;
   } else if (team !== "") {
     isPlayin = false;
-    teamLogoPath = teamStats[teamConf][team].logo;
+    teamLogoPath = requireTeamStats(teamStats, confArrs, team).logo;
   }
+  // Set exactly when the team is a play-in placeholder.
+  const playinTeamMatchups = isPlayin
+    ? requirePlayinMatchups(roundOneMatchups)
+    : null;
 
   let teamBarClasses,
     teamBarNameClasses = "";
@@ -103,7 +106,7 @@ export const TeamBar: React.FC<TeamBarProps> = ({
       >
         {/* Team Logo */}
         {isPlayin ||
-          (team !== "" && (
+          (team !== "" && teamLogoPath !== undefined && (
             <div className="">
               <Image
                 src={teamLogoPath}
@@ -122,36 +125,36 @@ export const TeamBar: React.FC<TeamBarProps> = ({
         >
           {isPlayin || team}
 
-          {isPlayin &&
+          {playinTeamMatchups &&
             team === PLAYIN_PLACEHOLDERS.elevenSeeds[0] &&
             round !== "champion" &&
             `${playinTeamMatchups.elevenSeeds[0][0].team}/${playinTeamMatchups.elevenSeeds[0][1].team}`}
-          {isPlayin &&
+          {playinTeamMatchups &&
             team === PLAYIN_PLACEHOLDERS.elevenSeeds[1] &&
             round !== "champion" &&
             `${playinTeamMatchups.elevenSeeds[1][0].team}/${playinTeamMatchups.elevenSeeds[1][1].team}`}
-          {isPlayin &&
+          {playinTeamMatchups &&
             team === PLAYIN_PLACEHOLDERS.sixteenSeeds[0] &&
             round !== "champion" &&
             `${playinTeamMatchups.sixteenSeeds[0][0].team}/${playinTeamMatchups.sixteenSeeds[0][1].team}`}
-          {isPlayin &&
+          {playinTeamMatchups &&
             team === PLAYIN_PLACEHOLDERS.sixteenSeeds[1] &&
             round !== "champion" &&
             `${playinTeamMatchups.sixteenSeeds[1][0].team}/${playinTeamMatchups.sixteenSeeds[1][1].team}`}
 
-          {isPlayin &&
+          {playinTeamMatchups &&
             team === PLAYIN_PLACEHOLDERS.elevenSeeds[0] &&
             round === "champion" &&
             `${playinTeamMatchups.elevenSeeds[0][0].team}`}
-          {isPlayin &&
+          {playinTeamMatchups &&
             team === PLAYIN_PLACEHOLDERS.elevenSeeds[1] &&
             round === "champion" &&
             `${playinTeamMatchups.elevenSeeds[1][0].team}`}
-          {isPlayin &&
+          {playinTeamMatchups &&
             team === PLAYIN_PLACEHOLDERS.sixteenSeeds[0] &&
             round === "champion" &&
             `${playinTeamMatchups.sixteenSeeds[0][0].team}`}
-          {isPlayin &&
+          {playinTeamMatchups &&
             team === PLAYIN_PLACEHOLDERS.sixteenSeeds[1] &&
             round === "champion" &&
             `${playinTeamMatchups.sixteenSeeds[1][0].team}`}
@@ -160,19 +163,19 @@ export const TeamBar: React.FC<TeamBarProps> = ({
           {isPlayin && round === "champion" && "OR"}
           {isPlayin && round === "champion" && <br />}
 
-          {isPlayin &&
+          {playinTeamMatchups &&
             team === PLAYIN_PLACEHOLDERS.elevenSeeds[1] &&
             round === "champion" &&
             `${playinTeamMatchups.elevenSeeds[1][1].team}`}
-          {isPlayin &&
+          {playinTeamMatchups &&
             team === PLAYIN_PLACEHOLDERS.elevenSeeds[0] &&
             round === "champion" &&
             `${playinTeamMatchups.elevenSeeds[0][1].team}`}
-          {isPlayin &&
+          {playinTeamMatchups &&
             team === PLAYIN_PLACEHOLDERS.sixteenSeeds[0] &&
             round === "champion" &&
             `${playinTeamMatchups.sixteenSeeds[0][1].team}`}
-          {isPlayin &&
+          {playinTeamMatchups &&
             team === PLAYIN_PLACEHOLDERS.sixteenSeeds[1] &&
             round === "champion" &&
             `${playinTeamMatchups.sixteenSeeds[1][1].team}`}

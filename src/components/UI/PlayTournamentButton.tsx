@@ -6,6 +6,8 @@ import { useAuth, usePlayTournament } from "@/src/hooks";
 import { getAnonUserId } from "@/src/utils/getAnonUserId";
 import { BasketballSVG } from "@/src/components/Graphics";
 import { PRIMARY_COLOR, SECONDARY_COLOR } from "@/src/constants";
+import { requireRegionGames } from "@/src/functions";
+import type { RegionPicks, TournamentPlayerPickRound } from "@/types";
 
 export const PlayTournamentButton = () => {
   const dispatch = useDispatch();
@@ -58,9 +60,13 @@ export const PlayTournamentButton = () => {
     );
   };
 
-  const isAllPicksSelected = Object.keys(playerPicksObj).every((round) => {
-    return Object.keys(playerPicksObj[round]).every((region) => {
-      return playerPicksObj[round][region].every((matchup) => {
+  const rounds = Object.keys(playerPicksObj) as TournamentPlayerPickRound[];
+  const isAllPicksSelected = rounds.every((round) => {
+    const roundPicks = playerPicksObj[round];
+    const regions = Object.keys(roundPicks) as (keyof RegionPicks)[];
+    return regions.every((region) => {
+      const matchups = requireRegionGames(roundPicks, region, { round });
+      return matchups.every((matchup) => {
         return matchup.every((team) => {
           return team.team !== "";
         });

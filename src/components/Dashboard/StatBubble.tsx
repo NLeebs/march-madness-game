@@ -4,10 +4,19 @@ import { cn } from "@/lib/utils";
 
 interface StatBubbleProps {
   statLabel: string;
-  stat: number | string;
+  stat: number | string | null | undefined;
   percentage?: boolean;
   trend?: "up" | "down";
   className?: string;
+}
+
+/** Up when `recent` is at or above `average`; no trend when either is missing. */
+export function statTrend(
+  recent: number | null | undefined,
+  average: number | null | undefined
+): "up" | "down" | undefined {
+  if (recent == null || average == null) return undefined;
+  return recent >= average ? "up" : "down";
 }
 
 export const StatBubble: React.FC<StatBubbleProps> = ({
@@ -17,7 +26,9 @@ export const StatBubble: React.FC<StatBubbleProps> = ({
   trend,
   className,
 }) => {
-  const shownStat = stat
+  // 0 is a real stat; only null/undefined mean no data.
+  const shownStat =
+    stat != null
     ? percentage
       ? `${stat}%`
       : stat

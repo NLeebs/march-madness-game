@@ -10,7 +10,6 @@ import {
   appStateActions,
 } from "@/store";
 import {
-  useAuth,
   useYears,
   useTeamStatistics,
   useTournamentScoringRules,
@@ -24,7 +23,6 @@ export const StartScreen = () => {
     (state: RootState) => state.appState.loading
   );
   const dispatch = useDispatch();
-  const { authLoading } = useAuth();
 
   const tournamentYearId = useSelector(
     (state: RootState) => state.tournament.yearId
@@ -116,13 +114,13 @@ export const StartScreen = () => {
       <StartButton
         yearId={selectedYearId}
         tournamentScoringRuleId={
-          tournamentScoringRuleData?.tournamentScoringRuleId
+          // "" is the store's own "not set" value
+          tournamentScoringRuleData?.tournamentScoringRuleId ?? ""
         }
         isLoading={
           isLoadingYears ||
           isLoadingTournamentScoringRuleId ||
           isLoadingTeamStats ||
-          authLoading ||
           isAppLoading 
         }
       />

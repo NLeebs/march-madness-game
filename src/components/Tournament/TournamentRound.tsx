@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { TOURNAMENT_BREAK_POINT } from "@/src/constants";
 import {
   getRoundSpacing,
+  requireRegionGames,
   ROUND_STATE_KEYS,
   showsResults,
 } from "@/src/functions/tournament";
@@ -101,7 +102,10 @@ export const TournamentRound: React.FC<TournamentRoundProps> = ({
       ...tournamentMatchupElementsSixteenSeeds,
     ];
   } else if (region !== "playin" && region in matchupElGenerationArr) {
-    tournamentMatchupElements = matchupElGenerationArr[region].map(
+    tournamentMatchupElements = requireRegionGames<
+      Exclude<TournamentRegion, "playin">,
+      TournamentMatchupType
+    >(matchupElGenerationArr, region, { round }).map(
       (matchup: TournamentMatchupType, i: number) => (
         <TournamentMatchup
           key={`${region}-${matchup[0].team}-${matchup[1]?.team}-index-${i}`}

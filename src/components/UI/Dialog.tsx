@@ -28,6 +28,10 @@ export const Dialog: React.FC<DialogProps> = ({
 }) => {
   if (!isOpen) return null;
 
+  // app/layout renders #modal-root; createPortal threw on null before too.
+  const modalRoot = document.getElementById("modal-root");
+  if (!modalRoot) throw new Error("modal-root element is missing");
+
   return ReactDOM.createPortal(
     <>
       <motion.div
@@ -81,6 +85,6 @@ export const Dialog: React.FC<DialogProps> = ({
         style={{ backgroundColor: ACCENT_COLOR }}
       ></motion.div>
     </>,
-    document.getElementById("modal-root")
+    modalRoot
   );
 };

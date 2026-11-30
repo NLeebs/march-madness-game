@@ -1,7 +1,9 @@
 "use client";
 import React, { useCallback } from "react";
 import { useSelector, useDispatch } from "react-redux";
+import type { ConferenceMap } from "@/models";
 import type {
+  ConferenceArrays,
   TournamentMatchup as TournmentMatchupType,
   TournamentRegion,
   TournamentRound,
@@ -10,9 +12,11 @@ import { RootState, tournamentPlayersPicksActions } from "@/store";
 import { TournamentMatchupCard } from "@/src/components";
 import {
   ALL_PLAYIN_PLACEHOLDERS,
+  GameDataError,
   ROUND_CONFIG,
-  findTeamConference,
+  requireTeamStats,
 } from "@/src/functions";
+import { reportCrash } from "@/src/utils/crashReporting";
 import {
   NON_CTA_BUTTON_COLOR,
   TOURAMENT_CHAMPION_RIBBON_HEIGHT,
@@ -44,11 +48,30 @@ export const getNextRoundInfo = (
   return { nextRoundRegion: region, teamIndex: index };
 };
 
+interface TeamSelection {
+  team: string;
+  seed: string;
+  opponent: string;
+}
+
+/** The pick a click makes, read from the clicked button and its opponent; null when either lacks its data. */
+export const readTeamSelection = (
+  teamEl: HTMLElement,
+  opponentEl: HTMLElement
+): TeamSelection | null => {
+  const { team, seed } = teamEl.dataset;
+  const opponent = opponentEl.dataset.team;
+  if (team === undefined || seed === undefined || opponent === undefined) {
+    return null;
+  }
+  return { team, seed, opponent };
+};
+
 const getChampionStyles = (
   round: TournamentRound | "playin",
   matchup: TournmentMatchupType,
-  confArrs: any,
-  teamStatsObject: any
+  confArrs: ConferenceArrays,
+  teamStatsObject: ConferenceMap | undefined
 ) => {
   if (round !== "champion" || !matchup[0].team) {
     return {
@@ -64,9 +87,11 @@ const getChampionStyles = (
     };
   }
 
-  const teamConf = findTeamConference(matchup[0].team, confArrs);
-  const championPrimaryColor =
-    teamStatsObject[teamConf][matchup[0].team]["primary-color"];
+  const championPrimaryColor = requireTeamStats(
+    teamStatsObject,
+    confArrs,
+    matchup[0].team
+  )["primary-color"];
 
   return {
     teamBarHeight: TOURAMENT_CHAMPION_RIBBON_HEIGHT,
@@ -113,18 +138,31 @@ export const TournamentMatchup: React.FC<TournamentMatchupProps> = ({
 
       if (!opponentEl) return;
 
+      const selection = readTeamSelection(teamEl, opponentEl);
+      // Every rendered team-selection button carries data-team and data-seed.
+      // A throw here would skip GameErrorBoundary, so report it and ignore the click.
+      if (!selection) {
+        reportCrash(
+          new GameDataError("team-selection button lacks data-team/data-seed", {
+            round,
+            region,
+            index,
+          }),
+          { boundary: "game" }
+        );
+        return;
+      }
+
       dispatch(
         tournamentPlayersPicksActions.setPick({
           round,
           region: nextRoundRegion,
           roundIndex: teamIndex,
-          team: teamEl.dataset.team,
-          seed: teamEl.dataset.seed,
-          opponent: opponentEl.dataset.team,
+          ...selection,
         })
       );
     },
-    [dispatch, nextRoundRegion, round, teamIndex]
+    [dispatch, index, nextRoundRegion, region, round, teamIndex]
   );
 
   const matchupElements = matchup.map((teamObj, i) => (

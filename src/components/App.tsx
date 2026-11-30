@@ -11,6 +11,7 @@ import {
   TournamentRecapDialog,
 } from "@/src/components";
 import { useRethrowPlaySeasonError } from "@/src/hooks";
+import { requireConferenceMap } from "@/src/functions";
 
 // 6. Slow down tourny playing
 // 7. Add Banner announcing new stats for year
@@ -47,7 +48,9 @@ function App() {
       {appState.startScreen && <StartScreen />}
       <AnimatePresence>
         {appState.regularSeason && (
-          <RegularSeason teamStats={teamStatsObject.teamStats} />
+          <RegularSeason
+            teamStats={requireConferenceMap(teamStatsObject.teamStats)}
+          />
         )}
         {appState.tournament && <Tournament />}
       </AnimatePresence>

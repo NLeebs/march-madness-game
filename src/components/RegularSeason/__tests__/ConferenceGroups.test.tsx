@@ -5,6 +5,7 @@ import { render } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { configureStore } from "@reduxjs/toolkit";
 import { ConferenceGroups } from "../ConferenceGroups";
+import { buildTeamMap } from "@/tests/factories";
 
 vi.mock("@/src/components", () => ({
   TeamBar: ({ team }: { team: string }) => (
@@ -72,7 +73,7 @@ describe("ConferenceGroups", () => {
   it("renders the conference groups with multiple teams", () => {
     const { getByTestId } = renderWithProvider(
       <ConferenceGroups
-        conferenceTeams={{ "1": {}, "2": {}, "3": {}, "4": {} }}
+        conferenceTeams={buildTeamMap({ "1": {}, "2": {}, "3": {}, "4": {} })}
         isPowerConf="false"
       />
     );
@@ -84,14 +85,14 @@ describe("ConferenceGroups", () => {
 
   it("renders with single team", () => {
     const { getByTestId } = renderWithProvider(
-      <ConferenceGroups conferenceTeams={{ "1": {} }} isPowerConf="false" />
+      <ConferenceGroups conferenceTeams={buildTeamMap({ "1": {} })} isPowerConf="false" />
     );
     expect(getByTestId("team-1")).toBeInTheDocument();
   });
 
   it("renders with empty conference teams", () => {
     const { container } = renderWithProvider(
-      <ConferenceGroups conferenceTeams={{}} isPowerConf="false" />
+      <ConferenceGroups conferenceTeams={buildTeamMap({})} isPowerConf="false" />
     );
     expect(container.firstChild).toBeInTheDocument();
     expect(
@@ -102,7 +103,7 @@ describe("ConferenceGroups", () => {
   it("sorts teams by wins in descending order", () => {
     const { getAllByTestId } = renderWithProvider(
       <ConferenceGroups
-        conferenceTeams={{ "1": {}, "2": {}, "3": {}, "4": {} }}
+        conferenceTeams={buildTeamMap({ "1": {}, "2": {}, "3": {}, "4": {} })}
         isPowerConf="false"
       />
     );
@@ -117,7 +118,7 @@ describe("ConferenceGroups", () => {
   it("maintains stable order for teams with equal wins", () => {
     const { getAllByTestId } = renderWithProvider(
       <ConferenceGroups
-        conferenceTeams={{ "2": {}, "4": {} }}
+        conferenceTeams={buildTeamMap({ "2": {}, "4": {} })}
         isPowerConf="false"
       />
     );
@@ -132,7 +133,7 @@ describe("ConferenceGroups", () => {
   it("shows power conference on all screen sizes", () => {
     const { container } = renderWithProvider(
       <ConferenceGroups
-        conferenceTeams={{ "1": {}, "2": {} }}
+        conferenceTeams={buildTeamMap({ "1": {}, "2": {} })}
         isPowerConf="true"
       />
     );
@@ -144,7 +145,7 @@ describe("ConferenceGroups", () => {
   it("hides non-power conference on large screens", () => {
     const { container } = renderWithProvider(
       <ConferenceGroups
-        conferenceTeams={{ "1": {}, "2": {} }}
+        conferenceTeams={buildTeamMap({ "1": {}, "2": {} })}
         isPowerConf="false"
       />
     );
@@ -156,7 +157,7 @@ describe("ConferenceGroups", () => {
   it("shows when transition is false and selectionSunday is false", () => {
     const { container } = renderWithProvider(
       <ConferenceGroups
-        conferenceTeams={{ "1": {}, "2": {} }}
+        conferenceTeams={buildTeamMap({ "1": {}, "2": {} })}
         isPowerConf="false"
       />
     );
@@ -173,7 +174,7 @@ describe("ConferenceGroups", () => {
     const { container } = render(
       <Provider store={mockStoreWithSelectionSunday}>
         <ConferenceGroups
-          conferenceTeams={{ "1": {}, "2": {} }}
+          conferenceTeams={buildTeamMap({ "1": {}, "2": {} })}
           isPowerConf="false"
         />
       </Provider>
@@ -191,7 +192,7 @@ describe("ConferenceGroups", () => {
     const { container } = render(
       <Provider store={mockStoreWithTransition}>
         <ConferenceGroups
-          conferenceTeams={{ "1": {}, "2": {} }}
+          conferenceTeams={buildTeamMap({ "1": {}, "2": {} })}
           isPowerConf="false"
         />
       </Provider>
@@ -212,7 +213,7 @@ describe("ConferenceGroups", () => {
     const { container } = render(
       <Provider store={mockStoreWithEmptyRecords}>
         <ConferenceGroups
-          conferenceTeams={{ "1": {}, "2": {} }}
+          conferenceTeams={buildTeamMap({ "1": {}, "2": {} })}
           isPowerConf="false"
         />
       </Provider>
@@ -224,7 +225,7 @@ describe("ConferenceGroups", () => {
   it("applies correct base classes", () => {
     const { container } = renderWithProvider(
       <ConferenceGroups
-        conferenceTeams={{ "1": {}, "2": {} }}
+        conferenceTeams={buildTeamMap({ "1": {}, "2": {} })}
         isPowerConf="false"
       />
     );

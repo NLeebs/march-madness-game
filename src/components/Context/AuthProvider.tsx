@@ -1,11 +1,14 @@
 "use client";
 import { createContext, useState, useEffect } from "react";
+import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/infrastructure/db/supabaseClient";
 
-const AuthContext = createContext(null);
+export type AuthContextValue = { user: User | null; loading: boolean };
+
+const AuthContext = createContext<AuthContextValue | null>(null);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

@@ -12,7 +12,7 @@ import {
 
 export type BracketData = {
   score: number;
-  created_at: string;
+  created_at: string | null;
 };
 
 interface UserBracketChartProps {

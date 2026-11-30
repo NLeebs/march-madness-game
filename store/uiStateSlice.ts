@@ -13,13 +13,16 @@ interface SelectRoundPayload {
 interface UiState {
   isRecapDialogOpen: boolean;
   selectedRound: TournamentRound;
-  screenWidth?: number;
-  screenHeight?: number;
+  /** 0 until App's mount effect reports the window size; only the start screen renders before that. */
+  screenWidth: number;
+  screenHeight: number;
 }
 
 const initalState: UiState = {
   isRecapDialogOpen: false,
   selectedRound: 1,
+  screenWidth: 0,
+  screenHeight: 0,
 };
 
 const uiStateSlice = createSlice({
