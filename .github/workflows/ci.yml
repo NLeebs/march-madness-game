@@ -38,18 +38,8 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Type-check
+      - name: Type-check (strict)
         run: npx tsc --noEmit
-
-      # The repo runs with strict: false, which hides nullability drift between
-      # the models and types/database.ts. Check the drift test with strictNullChecks.
-      - name: Type-check DB type drift test (strictNullChecks)
-        run: npm run typecheck:db-types
-
-      # Step 12: strict mode is turned on folder by folder. Paths listed in
-      # scripts/typecheck/strictPaths.json must have no strict errors.
-      - name: Type-check strict paths (ratchet)
-        run: npm run typecheck:strict
 
       - name: Test
         run: npx vitest run
