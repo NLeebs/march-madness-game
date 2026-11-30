@@ -116,7 +116,8 @@ export const StartScreen = () => {
       <StartButton
         yearId={selectedYearId}
         tournamentScoringRuleId={
-          tournamentScoringRuleData?.tournamentScoringRuleId
+          // "" is the store's own "not set" value
+          tournamentScoringRuleData?.tournamentScoringRuleId ?? ""
         }
         isLoading={
           isLoadingYears ||

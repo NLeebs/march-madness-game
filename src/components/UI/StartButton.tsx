@@ -3,10 +3,9 @@ import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState, appStateActions, tournamentActions } from "@/store";
-import { delay } from "@/src/functions";
+import { delay, requireConferenceMap } from "@/src/functions";
 import { usePlaySeason } from "@/src/hooks";
 import { storeSeason } from "@/src/utils";
-import type { ConferenceMap } from "@/models";
 import { BasketballSVG } from "@/src/components/Graphics";
 import {
   SMALL_BREAK_POINT,
@@ -29,23 +28,24 @@ export const StartButton = ({
 }: StartButtonProps) => {
   const dispatch = useDispatch();
 
-  const screenWidth = useSelector<RootState, number>(
-    (state) => state.uiState.screenWidth
+  const screenWidth = useSelector(
+    (state: RootState) => state.uiState.screenWidth
   );
 
   const [elRotation, setElRotation] = useState("");
 
-  const isTranstion = useSelector<RootState, boolean>(
-    (state) => state.appState.transition
+  const isTranstion = useSelector(
+    (state: RootState) => state.appState.transition
   );
 
-  const teamStats = useSelector<RootState, ConferenceMap>(
-    (state) => state.teamStats.teamStats
+  const teamStats = useSelector(
+    (state: RootState) => state.teamStats.teamStats
   );
   // Stored from the mutation's own onSuccess: the start screen is gone a
   // second after Start, before a slow response arrives.
   const { mutate } = usePlaySeason({
-    onSuccess: (result) => storeSeason(dispatch, result, teamStats),
+    onSuccess: (result) =>
+      storeSeason(dispatch, result, requireConferenceMap(teamStats)),
   });
   // The season request goes once per game; a second click does nothing.
   const startedRef = useRef(false);
@@ -54,7 +54,7 @@ export const StartButton = ({
   if (submitError) throw submitError;
 
   useEffect(() => {
-    const handleMouseMove = (e) => {
+    const handleMouseMove = (e: MouseEvent) => {
       const centerX = window.innerWidth / 2;
       const centerY = window.innerHeight / 2;
       const elAngleRadians = Math.atan2(
@@ -126,7 +126,7 @@ export const StartButton = ({
       </div>
       <div
         className={`${isLoading && "motion-safe:animate-spin"}`}
-        style={{ transform: !isLoading && `rotate(${elRotation}deg)` }}
+        style={{ transform: !isLoading ? `rotate(${elRotation}deg)` : undefined }}
       >
         <BasketballSVG
           size={screenWidth >= SMALL_BREAK_POINT ? 400 : 300}
