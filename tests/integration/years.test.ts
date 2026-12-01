@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
-import { GET } from "@/app/api/years/route";
+import { GET, dynamic } from "@/app/api/years/route";
 import { buildYear } from "@/tests/factories";
 
 const mockGetYears = vi.fn();
@@ -20,6 +20,10 @@ async function parseResponse(response: Response) {
 }
 
 describe("GET /api/years", () => {
+  it("is never prerendered at build time (it reads the session cookie)", () => {
+    expect(dynamic).toBe("force-dynamic");
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
   });
