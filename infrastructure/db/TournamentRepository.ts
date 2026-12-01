@@ -138,7 +138,11 @@ export class TournamentRepository {
     return bracketsData;
   }
 
-  /** The player's stats for the year, or null if they have no bracket in it yet. */
+  /**
+   * The player's stats for the year, or null when they have no stats row yet:
+   * no bracket in the year, or the 30-minute refresh_user_stats job has not
+   * counted their brackets yet. null does not mean "no brackets".
+   */
   async getUserTotalStatsByYearId(
     userId: string,
     yearId: string,

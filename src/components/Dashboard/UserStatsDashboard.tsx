@@ -25,8 +25,11 @@ export const UserStatsDashboard: React.FC<UserStatsDashboardProps> = ({
   userId,
   yearId,
 }) => {
-  const { data: userBrackets, isLoading: isLoadingUserBracketsByYearId } =
-    useUserBracketsByYearId(userId, yearId);
+  const {
+    data: userBrackets,
+    isLoading: isLoadingUserBracketsByYearId,
+    isError: isUserBracketsError,
+  } = useUserBracketsByYearId(userId, yearId);
 
   const userBracketChartData = useMemo(() => {
     return userBrackets?.map((bracket) => ({
@@ -38,6 +41,7 @@ export const UserStatsDashboard: React.FC<UserStatsDashboardProps> = ({
   const {
     isLoadingUserStatisticsByYearId,
     noStatsForYear,
+    isUserStatisticsError,
     highScore,
     lowScore,
     averageScore,
@@ -88,7 +92,11 @@ export const UserStatsDashboard: React.FC<UserStatsDashboardProps> = ({
         <>
           <div className="w-full flex sm:flex-row flex-col gap-4">
             <div className="w-full flex flex-col gap-4">
-              {userBrackets ? (
+              {isUserBracketsError ? (
+                <div className="w-full h-full flex justify-center items-center">
+                  <p>Couldn&apos;t load your brackets. Please try again later.</p>
+                </div>
+              ) : userBrackets ? (
                 <UserBracketChart
                   bracketData={userBracketChartData ?? []}
                   lineColor={PRIMARY_COLOR}
@@ -98,13 +106,20 @@ export const UserStatsDashboard: React.FC<UserStatsDashboardProps> = ({
                   <p>Play some games!</p>
                 </div>
               )}
-              {noStatsForYear ? (
+              {isUserStatisticsError ? (
                 <div className="w-full flex justify-center items-center p-8 bg-blue-50 rounded-md">
-                  {/* user_total_stats refreshes every 30 minutes, so a new bracket has no stats at first. */}
+                  <p>Couldn&apos;t load your stats. Please try again later.</p>
+                </div>
+              ) : noStatsForYear ? (
+                <div className="w-full flex justify-center items-center p-8 bg-blue-50 rounded-md">
+                  {/* user_total_stats refreshes every 30 minutes, so a new bracket has no stats at first.
+                      If the brackets query failed we can't tell which case this is. */}
                   <p>
-                    {userBrackets?.length
-                      ? "Your stats for this year will show up within 30 minutes"
-                      : "No brackets for this year yet"}
+                    {isUserBracketsError
+                      ? "No stats for this year yet"
+                      : userBrackets?.length
+                        ? "Your stats for this year will show up within 30 minutes"
+                        : "No brackets for this year yet"}
                   </p>
                 </div>
               ) : (
@@ -208,7 +223,7 @@ export const UserStatsDashboard: React.FC<UserStatsDashboardProps> = ({
                   stat: team.pick_count,
                 }))}
               />
-              {!noStatsForYear && (
+              {!noStatsForYear && !isUserStatisticsError && (
                 <>
                   <StatList
                     title="Top Picked Champion"

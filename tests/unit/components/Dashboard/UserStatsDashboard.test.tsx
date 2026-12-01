@@ -21,6 +21,9 @@ vi.mock("@/src/components", () => ({
   statTrend: () => undefined,
 }));
 
+const BRACKETS_ERROR = "Couldn't load your brackets. Please try again later.";
+const STATS_ERROR = "Couldn't load your stats. Please try again later.";
+
 type UserStatistics = ReturnType<typeof useUserStatisticsByYearId>;
 
 function mockUserStatistics(overrides: Partial<UserStatistics>) {
@@ -28,15 +31,26 @@ function mockUserStatistics(overrides: Partial<UserStatistics>) {
   vi.mocked(useUserStatisticsByYearId).mockReturnValue({
     isLoadingUserStatisticsByYearId: false,
     noStatsForYear: false,
+    isUserStatisticsError: false,
     ...overrides,
   } as UserStatistics);
 }
 
 function mockUserBrackets(brackets: { score: number; created_at: string }[]) {
-  // cast: the dashboard reads only data and isLoading from this query
+  // cast: the dashboard reads only data, isLoading and isError from this query
   vi.mocked(useUserBracketsByYearId).mockReturnValue({
     data: brackets,
     isLoading: false,
+    isError: false,
+  } as unknown as ReturnType<typeof useUserBracketsByYearId>);
+}
+
+function mockUserBracketsFailed() {
+  // cast: a failed query has no data
+  vi.mocked(useUserBracketsByYearId).mockReturnValue({
+    data: undefined,
+    isLoading: false,
+    isError: true,
   } as unknown as ReturnType<typeof useUserBracketsByYearId>);
 }
 
@@ -76,5 +90,35 @@ describe("UserStatsDashboard", () => {
     expect(screen.getByText("High Score")).toBeInTheDocument();
     expect(screen.getByText("Top Picked Champion")).toBeInTheDocument();
     expect(screen.queryByText("No brackets for this year yet")).not.toBeInTheDocument();
+  });
+
+  it("does not say 'no brackets' when the brackets query failed (the player may have some)", () => {
+    mockUserBracketsFailed();
+    mockUserStatistics({ noStatsForYear: true });
+
+    render(<UserStatsDashboard userId="u1" yearId="y1" />);
+
+    expect(screen.getByText("No stats for this year yet")).toBeInTheDocument();
+    expect(screen.queryByText("No brackets for this year yet")).not.toBeInTheDocument();
+  });
+
+  it("says the brackets could not load instead of 'Play some games!' when the brackets query failed", () => {
+    mockUserBracketsFailed();
+    mockUserStatistics({ noStatsForYear: false, highScore: 120 });
+
+    render(<UserStatsDashboard userId="u1" yearId="y1" />);
+
+    expect(screen.getByText(BRACKETS_ERROR)).toBeInTheDocument();
+    expect(screen.queryByText("Play some games!")).not.toBeInTheDocument();
+  });
+
+  it("says the stats could not load instead of showing zeroed stats when the stats query failed", () => {
+    mockUserStatistics({ isUserStatisticsError: true });
+
+    render(<UserStatsDashboard userId="u1" yearId="y1" />);
+
+    expect(screen.getByText(STATS_ERROR)).toBeInTheDocument();
+    expect(screen.queryByText("High Score")).not.toBeInTheDocument();
+    expect(screen.queryByText("Top Picked Champion")).not.toBeInTheDocument();
   });
 });

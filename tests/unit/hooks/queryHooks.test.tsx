@@ -104,5 +104,29 @@ describe("query hooks", () => {
     expect(queryClient.getQueryData(["userStatisticsByYearId", "u1", "y1"])).toEqual(stats);
     expect(result.current.highScore).toBe(120);
     expect(result.current.totalBrackets).toBe(3);
+    expect(result.current.noStatsForYear).toBe(false);
+    expect(result.current.isUserStatisticsError).toBe(false);
+  });
+
+  it("useUserStatisticsByYearId reports no stats for the year when the route answers null", async () => {
+    fetchMock.mockImplementation(async () => jsonResponse(200, null));
+
+    const { result } = renderQueryHook(() => useUserStatisticsByYearId("u1", "y1"));
+
+    await waitFor(() => expect(result.current.isLoadingUserStatisticsByYearId).toBe(false));
+    expect(result.current.noStatsForYear).toBe(true);
+    expect(result.current.isUserStatisticsError).toBe(false);
+  });
+
+  it("useUserStatisticsByYearId reports an error, not 'no stats', when the query fails", async () => {
+    fetchMock.mockImplementation(async () =>
+      jsonResponse(500, { error: { message: "boom", code: "INTERNAL_ERROR" } }),
+    );
+
+    const { result } = renderQueryHook(() => useUserStatisticsByYearId("u1", "y1"));
+
+    await waitFor(() => expect(result.current.isLoadingUserStatisticsByYearId).toBe(false));
+    expect(result.current.isUserStatisticsError).toBe(true);
+    expect(result.current.noStatsForYear).toBe(false);
   });
 });

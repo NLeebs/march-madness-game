@@ -2,7 +2,11 @@ import type { getUserTotalStatsByYearId } from "@/application/useCases";
 import { useApiQuery, type ResultOf } from "./useApiQuery";
 
 export function useUserStatisticsByYearId(userId: string | undefined, yearId: string) {
-  const { data, isLoading: isLoadingUserStatisticsByYearId } = useApiQuery<
+  const {
+    data,
+    isLoading: isLoadingUserStatisticsByYearId,
+    isError: isUserStatisticsError,
+  } = useApiQuery<
     ResultOf<typeof getUserTotalStatsByYearId>
   >(
     ["userStatisticsByYearId", userId, yearId],
@@ -35,12 +39,15 @@ export function useUserStatisticsByYearId(userId: string | undefined, yearId: st
   const topPickedConferenceId = data?.top_picked_conference_id;
   const totalTopPickedConferencePicks = data?.total_top_picked_conference_picks;
 
-  // The route answers null when the player has no bracket in the year yet.
+  // The route answers null when the player has no stats row for the year yet:
+  // no bracket in it, or user_total_stats (refreshed every 30 minutes) has not
+  // counted their brackets yet. A failed query is isUserStatisticsError, not this.
   const noStatsForYear = data === null;
 
   return {
     isLoadingUserStatisticsByYearId,
     noStatsForYear,
+    isUserStatisticsError,
     highScore,
     lowScore,
     averageScore,
