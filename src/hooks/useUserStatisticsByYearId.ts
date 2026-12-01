@@ -35,8 +35,12 @@ export function useUserStatisticsByYearId(userId: string | undefined, yearId: st
   const topPickedConferenceId = data?.top_picked_conference_id;
   const totalTopPickedConferencePicks = data?.total_top_picked_conference_picks;
 
+  // The route answers null when the player has no bracket in the year yet.
+  const noStatsForYear = data === null;
+
   return {
     isLoadingUserStatisticsByYearId,
+    noStatsForYear,
     highScore,
     lowScore,
     averageScore,

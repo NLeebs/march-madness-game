@@ -166,7 +166,7 @@ select results_eq('select user_id from public.user_total_stats', $$values ((sele
   'user A sees only their own user_total_stats row');
 select is(
   (select count(*) from public.user_total_stats where user_id = (select id from fx where name = 'user_a') and year_id = (select id from fx where name = 'ya')),
-  1::bigint, 'user A gets exactly one own stats row for the year (the app reads it with .single())');
+  1::bigint, 'user A gets exactly one own stats row for the year (the app reads it with .maybeSingle())');
 select is(
   (select username::text from public.profiles where id = (select id from fx where name = 'user_a')),
   'rls-user_a', 'user A reads their own profile');

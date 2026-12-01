@@ -138,25 +138,20 @@ export class TournamentRepository {
     return bracketsData;
   }
 
+  /** The player's stats for the year, or null if they have no bracket in it yet. */
   async getUserTotalStatsByYearId(
     userId: string,
     yearId: string,
-  ): Promise<UserTotalStatsSupabase> {
+  ): Promise<UserTotalStatsSupabase | null> {
     const { data: userTotalStatsData, error } = await this.supabase
       .from("user_total_stats")
       .select("*")
       .eq("user_id", userId)
       .eq("year_id", yearId)
-      .single();
+      .maybeSingle();
 
     if (error) {
       throw new Error(`Failed to fetch user total stats: ${error.message}`);
-    }
-
-    if (!userTotalStatsData) {
-      throw new Error(
-        `No user total stats found for user_id: ${userId} and year_id: ${yearId}`,
-      );
     }
 
     return userTotalStatsData;

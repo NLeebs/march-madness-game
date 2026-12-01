@@ -48,6 +48,18 @@ describe("GET /api/user-statistics/[userId]/[yearId]", () => {
       expect(json).toEqual(mockStats);
     });
 
+    it("returns 200 with null when the player has no stats for the year", async () => {
+      mockGetUserTotalStatsByYearId.mockResolvedValue(null);
+
+      const response = await GET(
+        createRequest("user-uuid-123", "year-uuid-1"),
+        { params: { userId: "user-uuid-123", yearId: "year-uuid-1" } }
+      );
+
+      expect(response.status).toBe(200);
+      expect(await parseResponse(response)).toBeNull();
+    });
+
     it("should pass both userId and yearId params to the use case", async () => {
       mockGetUserTotalStatsByYearId.mockResolvedValue(buildUserTotalStats());
 

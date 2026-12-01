@@ -37,6 +37,7 @@ export const UserStatsDashboard: React.FC<UserStatsDashboardProps> = ({
 
   const {
     isLoadingUserStatisticsByYearId,
+    noStatsForYear,
     highScore,
     lowScore,
     averageScore,
@@ -97,94 +98,100 @@ export const UserStatsDashboard: React.FC<UserStatsDashboardProps> = ({
                   <p>Play some games!</p>
                 </div>
               )}
-              <div className="w-full flex flex-col gap-4">
-                <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-blue-50 rounded-md">
-                  <StatBubble statLabel="High Score" stat={highScore} />
-                  <StatBubble statLabel="Low Score" stat={lowScore} />
-                  <StatBubble statLabel="Average Score" stat={averageScore} />
+              {noStatsForYear ? (
+                <div className="w-full flex justify-center items-center p-8 bg-blue-50 rounded-md">
+                  <p>No brackets for this year yet</p>
                 </div>
-                <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-blue-50 rounded-md">
-                  <StatBubble
-                    statLabel="Number of Brackets"
-                    stat={totalBrackets}
-                  />
-                  <StatBubble
-                    statLabel="Last Three Average"
-                    stat={lastThreeBracketAverage}
-                    trend={statTrend(lastThreeBracketAverage, averageScore)}
-                  />
-                  <StatBubble
-                    statLabel="Last Ten Average"
-                    stat={lastTenBracketAverage}
-                    trend={statTrend(lastTenBracketAverage, averageScore)}
-                  />
+              ) : (
+                <div className="w-full flex flex-col gap-4">
+                  <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-blue-50 rounded-md">
+                    <StatBubble statLabel="High Score" stat={highScore} />
+                    <StatBubble statLabel="Low Score" stat={lowScore} />
+                    <StatBubble statLabel="Average Score" stat={averageScore} />
+                  </div>
+                  <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-blue-50 rounded-md">
+                    <StatBubble
+                      statLabel="Number of Brackets"
+                      stat={totalBrackets}
+                    />
+                    <StatBubble
+                      statLabel="Last Three Average"
+                      stat={lastThreeBracketAverage}
+                      trend={statTrend(lastThreeBracketAverage, averageScore)}
+                    />
+                    <StatBubble
+                      statLabel="Last Ten Average"
+                      stat={lastTenBracketAverage}
+                      trend={statTrend(lastTenBracketAverage, averageScore)}
+                    />
+                  </div>
+                  <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-blue-50 rounded-md">
+                    <StatBubble statLabel="Total Picks" stat={totalPicks} />
+                    <StatBubble
+                      statLabel="Correct Picks"
+                      stat={totalCorrectPicks}
+                    />
+                    <StatBubble
+                      statLabel="Correct Pick %"
+                      stat={correctPickPercentage}
+                      percentage
+                    />
+                  </div>
+                  <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-blue-50 rounded-md">
+                    <StatBubble
+                      statLabel="Picked 1st Round Upsets"
+                      stat={totalFirstRoundUpsetsPicked}
+                    />
+                    <StatBubble
+                      statLabel="Correct 1st Round Upsets"
+                      stat={totalFirstRoundUpsetsCorrect}
+                    />
+                    <StatBubble
+                      statLabel="Correct Upset %"
+                      stat={firstRoundUpsetsCorrectPercentage}
+                      percentage
+                    />
+                  </div>
+                  <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-blue-50 rounded-md">
+                    <StatBubble
+                      statLabel="Champion Pick %"
+                      stat={championCorrectPercentage}
+                      percentage
+                      className="hidden sm:flex"
+                    />
+                    <StatBubble
+                      statLabel="Final Four Pick %"
+                      stat={finalFourCorrectPercentage}
+                      percentage
+                      className="hidden sm:flex"
+                    />
+                    <StatBubble
+                      statLabel="Elite Eight Pick %"
+                      stat={eliteEightCorrectPercentage}
+                      percentage
+                      className="hidden sm:flex"
+                    />
+                    <StatBubble
+                      statLabel="Sweet Sixteen Pick %"
+                      stat={sweetSixteenCorrectPercentage}
+                      percentage
+                      className="hidden sm:flex"
+                    />
+                    <StatBubble
+                      statLabel="Round Two Pick %"
+                      stat={roundTwoCorrectPercentage}
+                      percentage
+                      className="hidden sm:flex"
+                    />
+                    <StatBubble
+                      statLabel="Round One Pick %"
+                      stat={roundOneCorrectPercentage}
+                      percentage
+                      className="hidden sm:flex"
+                    />
+                  </div>
                 </div>
-                <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-blue-50 rounded-md">
-                  <StatBubble statLabel="Total Picks" stat={totalPicks} />
-                  <StatBubble
-                    statLabel="Correct Picks"
-                    stat={totalCorrectPicks}
-                  />
-                  <StatBubble
-                    statLabel="Correct Pick %"
-                    stat={correctPickPercentage}
-                    percentage
-                  />
-                </div>
-                <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-blue-50 rounded-md">
-                  <StatBubble
-                    statLabel="Picked 1st Round Upsets"
-                    stat={totalFirstRoundUpsetsPicked}
-                  />
-                  <StatBubble
-                    statLabel="Correct 1st Round Upsets"
-                    stat={totalFirstRoundUpsetsCorrect}
-                  />
-                  <StatBubble
-                    statLabel="Correct Upset %"
-                    stat={firstRoundUpsetsCorrectPercentage}
-                    percentage
-                  />
-                </div>
-                <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 bg-blue-50 rounded-md">
-                  <StatBubble
-                    statLabel="Champion Pick %"
-                    stat={championCorrectPercentage}
-                    percentage
-                    className="hidden sm:flex"
-                  />
-                  <StatBubble
-                    statLabel="Final Four Pick %"
-                    stat={finalFourCorrectPercentage}
-                    percentage
-                    className="hidden sm:flex"
-                  />
-                  <StatBubble
-                    statLabel="Elite Eight Pick %"
-                    stat={eliteEightCorrectPercentage}
-                    percentage
-                    className="hidden sm:flex"
-                  />
-                  <StatBubble
-                    statLabel="Sweet Sixteen Pick %"
-                    stat={sweetSixteenCorrectPercentage}
-                    percentage
-                    className="hidden sm:flex"
-                  />
-                  <StatBubble
-                    statLabel="Round Two Pick %"
-                    stat={roundTwoCorrectPercentage}
-                    percentage
-                    className="hidden sm:flex"
-                  />
-                  <StatBubble
-                    statLabel="Round One Pick %"
-                    stat={roundOneCorrectPercentage}
-                    percentage
-                    className="hidden sm:flex"
-                  />
-                </div>
-              </div>
+              )}
             </div>
             <div className="flex flex-col gap-4">
               <StatList
@@ -196,28 +203,32 @@ export const UserStatsDashboard: React.FC<UserStatsDashboardProps> = ({
                   stat: team.pick_count,
                 }))}
               />
-              <StatList
-                title="Top Picked Champion"
-                statLabel="Picks"
-                stats={[
-                  {
-                    team: topPickedChampion?.name,
-                    teamLogoRoute: topPickedChampion?.team_logo,
-                    stat: totalTopPickedChampionPicks ?? 0,
-                  },
-                ]}
-              />
-              <StatList
-                title="Top Picked Conference"
-                statLabel="Picks"
-                stats={[
-                  {
-                    team: topPickedConference?.conference,
-                    teamLogoRoute: topPickedConference?.conference_logo,
-                    stat: totalTopPickedConferencePicks ?? 0,
-                  },
-                ]}
-              />
+              {!noStatsForYear && (
+                <>
+                  <StatList
+                    title="Top Picked Champion"
+                    statLabel="Picks"
+                    stats={[
+                      {
+                        team: topPickedChampion?.name,
+                        teamLogoRoute: topPickedChampion?.team_logo,
+                        stat: totalTopPickedChampionPicks ?? 0,
+                      },
+                    ]}
+                  />
+                  <StatList
+                    title="Top Picked Conference"
+                    statLabel="Picks"
+                    stats={[
+                      {
+                        team: topPickedConference?.conference,
+                        teamLogoRoute: topPickedConference?.conference_logo,
+                        stat: totalTopPickedConferencePicks ?? 0,
+                      },
+                    ]}
+                  />
+                </>
+              )}
             </div>
           </div>
         </>

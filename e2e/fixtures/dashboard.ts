@@ -24,7 +24,8 @@ export function isDashboardYearId(id: string): id is DashboardYearId {
 
 type Profile = Awaited<ReturnType<typeof getUserProfile>>;
 type Brackets = Awaited<ReturnType<typeof getUserBracketsByYearId>>;
-type UserStats = Awaited<ReturnType<typeof getUserTotalStatsByYearId>>;
+// The fake backend always has stats for the player; null (no stats) is the real route's other answer.
+type UserStats = NonNullable<Awaited<ReturnType<typeof getUserTotalStatsByYearId>>>;
 type UserPicks = Awaited<ReturnType<typeof getTopPickedTeamsByUserIdAndYearId>>;
 type Team = Awaited<ReturnType<typeof getTeamById>>;
 type Conference = Awaited<ReturnType<typeof getConferenceById>>;

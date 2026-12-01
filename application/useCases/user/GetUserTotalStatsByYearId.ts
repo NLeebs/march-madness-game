@@ -4,7 +4,7 @@ import { UserTotalStatsSupabase } from "@/models/appStatsData/UserTotalStatsSupa
 export async function getUserTotalStatsByYearId(
   userId: string,
   yearId: string,
-): Promise<UserTotalStatsSupabase> {
+): Promise<UserTotalStatsSupabase | null> {
   const tournamentRepository = new TournamentRepository();
   const userTotalStats = await tournamentRepository.getUserTotalStatsByYearId(
     userId,
