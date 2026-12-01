@@ -1,3 +1,4 @@
+import { createSupabaseServerClient } from "@/infrastructure/db/supabaseServer";
 import { createSupabaseServiceRoleClient } from "@/infrastructure/db/supabaseServiceRole";
 import {
   BracketSupabase,
@@ -18,7 +19,7 @@ export class TournamentRepository {
   private supabase: SupabaseClient<Database>;
 
   constructor() {
-    this.supabase = createSupabaseServiceRoleClient();
+    this.supabase = createSupabaseServerClient();
   }
 
   async getYears(): Promise<Pick<YearSupabase, "id" | "year">[]> {
@@ -167,7 +168,8 @@ export class TournamentRepository {
    * has no points.
    */
   async getRoundPoints(): Promise<RoundPoints> {
-    const { data, error } = await this.supabase
+    // Step 13b: switch to this.supabase once migration 20261130120000 is live in production.
+    const { data, error } = await createSupabaseServiceRoleClient()
       .from("tournament_round_scoring")
       .select("score, created_at, rounds(round_name)")
       .order("created_at", { ascending: false });

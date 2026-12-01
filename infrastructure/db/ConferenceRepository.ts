@@ -1,4 +1,4 @@
-import { createSupabaseServiceRoleClient } from "@/infrastructure/db/supabaseServiceRole";
+import { createSupabaseServerClient } from "@/infrastructure/db/supabaseServer";
 import {
   ConferenceSupabase,
   ConferencePerformanceSupabase,
@@ -10,7 +10,7 @@ export class ConferenceRepository {
   private supabase: SupabaseClient<Database>;
 
   constructor() {
-    this.supabase = createSupabaseServiceRoleClient();
+    this.supabase = createSupabaseServerClient();
   }
 
   async getConferenceById(id: string): Promise<ConferenceSupabase> {
