@@ -55,3 +55,12 @@ The player picked C: it cuts service role down to the one write that needs it, a
 - Exact file and class name of the persistence repository.
 - Whether `requireSignedIn` and `authorizeUserAccess` share a helper. (They do since the PR #32 review: `signedInUserIdOrAuthUnavailable`.)
 - Whether to manually check a signed-in dashboard on a Vercel preview (shares the production database) before merging 13b.
+
+## Step 13b decisions (2026-12-01)
+
+Scope grew in the PR #32 review to include DIAGNOSIS findings 65 and 66. The user approved these calls:
+
+- **Round points:** `getRoundPoints` reads with the session client (`this.supabase`). A pgTAP check proves `anon` can run its exact query (`score, created_at, rounds(round_name)`), the join included. After this, `BracketPersistenceRepository` is the only service-role user.
+- **Finding 65 (no stats that year):** `getUserTotalStatsByYearId` uses `.maybeSingle()` and returns `null` when there is no row; the route answers 200 with `null`. The dashboard shows "No brackets for this year yet" in place of the stat grids. Considered: 404 (makes "no stats" look like an error to the client and to `apiGet`). Rejected.
+- **Finding 66 (session ended on the server):** when a query fails with 401 `SIGN_IN_REQUIRED` or `UNAUTHORIZED_USER_ACCESS` (the codes `requireSignedIn` and `authorizeUserAccess` send), the browser signs out locally (`supabase.auth.signOut({ scope: "local" })`). The `AuthProvider` listener clears the user, so the private layout sends the player to `/`. One info toast says "Your session ended. Please log in again." The dashboard fires about 15 queries, so the toast has a fixed id and shows only once. This needs a mounted `Toaster` (none is mounted today). Considered: keeping the player on the dashboard with a sign-in prompt. That's more UI, and the page is useless without a session. Rejected.
+- **Preview check:** before merging 13b, play a logged-out game and open the signed-in dashboards on the Vercel preview.
