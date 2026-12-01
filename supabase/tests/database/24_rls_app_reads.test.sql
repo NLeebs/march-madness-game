@@ -1,5 +1,5 @@
 begin;
-select plan(40);
+select plan(49);
 
 -- Step 13 reads with the caller's session (anon key + cookie) instead of service role.
 -- Every dashboard RPC must give a signed-in user the same rows as service role,
@@ -173,6 +173,20 @@ select is(
 select is(
   (select count(*) from public.profiles where id in (select id from fx where name in ('user_a', 'user_b'))),
   2::bigint, 'profiles stay publicly readable (profiles_select_public)');
+
+-- The app reads these tables with select("*"), so a column-level revoke must fail here too.
+select lives_ok('select * from public.user_brackets', 'user A can select * from user_brackets (getBracketsByUserIdAndYearId)');
+select lives_ok('select * from public.user_total_stats', 'user A can select * from user_total_stats (getUserTotalStatsByYearId)');
+select lives_ok('select * from public.profiles', 'user A can select * from profiles (getProfileByUserId)');
+select lives_ok('select * from public.years', 'user A can select * from years (getYearById)');
+select lives_ok('select * from public.conferences', 'user A can select * from conferences (getConferenceById)');
+select lives_ok('select * from public.teams', 'user A can select * from teams (getTeamById)');
+select lives_ok('select * from public.tournament_scoring_rules', 'user A can select * from tournament_scoring_rules');
+
+-- /api/years and /api/rounds read with the cookie-less anon client so they can be cached.
+select tests.authenticate_as_anon();
+select lives_ok('select id, year from public.years', 'anon can read the years columns getYears selects');
+select lives_ok('select id, round_name from public.rounds', 'anon can read the rounds columns getRounds selects');
 
 select * from finish();
 rollback;
