@@ -100,7 +100,12 @@ export const UserStatsDashboard: React.FC<UserStatsDashboardProps> = ({
               )}
               {noStatsForYear ? (
                 <div className="w-full flex justify-center items-center p-8 bg-blue-50 rounded-md">
-                  <p>No brackets for this year yet</p>
+                  {/* user_total_stats refreshes every 30 minutes, so a new bracket has no stats at first. */}
+                  <p>
+                    {userBrackets?.length
+                      ? "Your stats for this year will show up within 30 minutes"
+                      : "No brackets for this year yet"}
+                  </p>
                 </div>
               ) : (
                 <div className="w-full flex flex-col gap-4">
