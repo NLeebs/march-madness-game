@@ -1,5 +1,5 @@
 begin;
-select plan(32);
+select plan(30);
 
 select tests.clear_authentication();
 create temp table fx (name text primary key, id uuid);
@@ -59,20 +59,18 @@ select throws_ok($$insert into public.teams (name, year_id) values ('x', (select
 select throws_ok($$insert into public.conferences (conference) values ('x')$$, '42501', null, 'anon cannot insert conferences');
 select throws_ok($$insert into public.rounds (round_name) values ('x')$$, '42501', null, 'anon cannot insert rounds');
 
--- tournament_round_scoring: role-claim based select
-select is((select count(*) from public.tournament_round_scoring), 0::bigint, 'anon sees no tournament_round_scoring');
+-- tournament_round_scoring: readable by everyone (the server scores with it), writable by no client
+select is((select count(*) from public.tournament_round_scoring), 1::bigint, 'anon sees tournament_round_scoring');
 
 select tests.authenticate_as((select id from fx where name = 'user_a'));
-select is((select count(*) from public.tournament_round_scoring), 0::bigint, 'authenticated without user_role sees no tournament_round_scoring');
+select is((select count(*) from public.tournament_round_scoring), 1::bigint, 'authenticated without user_role sees tournament_round_scoring');
 
 select tests.authenticate_as((select id from fx where name = 'user_a'), '{"user_role":"admin"}');
 select is((select count(*) from public.tournament_round_scoring), 1::bigint, 'user_role admin sees tournament_round_scoring');
-select tests.authenticate_as((select id from fx where name = 'user_a'), '{"user_role":"scorer"}');
-select is((select count(*) from public.tournament_round_scoring), 1::bigint, 'user_role scorer sees tournament_round_scoring');
-select tests.authenticate_as((select id from fx where name = 'user_a'), '{"user_role":"organizer"}');
-select is((select count(*) from public.tournament_round_scoring), 1::bigint, 'user_role organizer sees tournament_round_scoring');
-select tests.authenticate_as((select id from fx where name = 'user_a'), '{"user_role":"player"}');
-select is((select count(*) from public.tournament_round_scoring), 0::bigint, 'user_role player sees no tournament_round_scoring');
+
+select is((select count(*) from (values ('anon'), ('authenticated')) r (role), (values ('INSERT'), ('UPDATE'), ('DELETE')) p (priv)
+           where has_table_privilege(r.role, 'public.tournament_round_scoring', p.priv)), 0::bigint,
+  'anon and authenticated have no write privilege on tournament_round_scoring');
 
 select * from finish();
 rollback;
