@@ -2,7 +2,6 @@ import { createSupabaseServiceRoleClient } from "@/infrastructure/db/supabaseSer
 import {
   BracketSupabase,
   BracketScoringRuleSupabase,
-  PersistBracketPayload,
   YearSupabase,
   TeamSupabase,
   RoundSupabase,
@@ -195,18 +194,5 @@ export class TournamentRepository {
     }
 
     return points as RoundPoints; // cast: every scored round checked above
-  }
-
-  /** Saves a bracket, its 67 games and 63 picks in one transaction; returns the bracket id. */
-  async persistBracket(payload: PersistBracketPayload): Promise<string> {
-    const { data, error } = await this.supabase.rpc("persist_bracket", {
-      payload,
-    });
-
-    if (error) {
-      throw new Error("Failed to persist bracket: " + error.message);
-    }
-
-    return data;
   }
 }
