@@ -42,6 +42,7 @@ describe("getSessionUserId", () => {
 
   it.each([
     ["an Auth server error", authError(503)],
+    ["rate limiting", authError(429)],
     ["a network error", authError(0)],
     ["an error without a status", authError(undefined)],
   ])("falls back to logged out on %s and reports it", async (_case, error) => {

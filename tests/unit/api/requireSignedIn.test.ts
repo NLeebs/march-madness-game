@@ -68,6 +68,19 @@ describe("requireSignedIn", () => {
     expect(mockCaptureException).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["rate limiting", 429],
+    ["a proxy or WAF refusal", 404],
+  ])("reports %s (a 4xx that is not logged out) and throws 503", async (_case, status) => {
+    const authError = { status, message: "not a session answer" };
+    mockGetUser.mockResolvedValue({ data: { user: null }, error: authError });
+
+    expectAuthUnavailable(await rejection());
+    expect(mockCaptureException).toHaveBeenCalledWith(authError, {
+      tags: { source: "requireSignedIn" },
+    });
+  });
+
   it("reports an Auth outage and throws 503 AUTH_UNAVAILABLE", async () => {
     const authError = { status: 500, message: "down" };
     mockGetUser.mockResolvedValue({ data: { user: null }, error: authError });
