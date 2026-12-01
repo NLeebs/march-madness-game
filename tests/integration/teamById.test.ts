@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
+import { UnauthorizedError } from "@/utils/errorHandling";
 import { GET } from "@/app/api/team/[id]/route";
 import { buildTeam } from "@/tests/factories";
 
@@ -7,6 +8,12 @@ const mockGetTeamById = vi.fn();
 
 vi.mock("@/application/useCases", () => ({
   getTeamById: (...args: unknown[]) => mockGetTeamById(...args),
+}));
+
+const mockRequireSignedIn = vi.fn();
+
+vi.mock("@/utils/api/requireSignedIn", () => ({
+  requireSignedIn: (...args: unknown[]) => mockRequireSignedIn(...args),
 }));
 
 function createRequest(id: string): NextRequest {
@@ -22,6 +29,7 @@ async function parseResponse(response: Response) {
 describe("GET /api/team/[id]", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockRequireSignedIn.mockResolvedValue("user-1");
   });
 
   describe("successful requests", () => {
@@ -141,6 +149,23 @@ describe("GET /api/team/[id]", () => {
       });
 
       expect(response.headers.get("content-type")).toContain("application/json");
+    });
+  });
+
+  describe("sign-in", () => {
+    it("returns 401 and does not call the use case when not signed in", async () => {
+      mockRequireSignedIn.mockRejectedValue(
+        new UnauthorizedError("Sign in to view the dashboards", "SIGN_IN_REQUIRED"),
+      );
+
+      const response = await GET(createRequest("signed-out-id"), {
+        params: { id: "signed-out-id" },
+      });
+
+      expect(response.status).toBe(401);
+      const json = await parseResponse(response);
+      expect(json.error.message).toBe("Sign in to view the dashboards");
+      expect(mockGetTeamById).not.toHaveBeenCalled();
     });
   });
 });

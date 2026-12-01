@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { UnauthorizedError } from "@/utils/errorHandling";
 import { GET } from "@/app/api/seeds/first-round/upset-percentage/[yearId]/route";
 import { buildSeedPerformance } from "@/tests/factories";
 
@@ -8,6 +9,12 @@ const mockGetFirstRoundSeedMatchupUpsetPercentageByYearId = vi.fn();
 vi.mock("@/application/useCases", () => ({
   getFirstRoundSeedMatchupUpsetPercentageByYearId: (...args: unknown[]) =>
     mockGetFirstRoundSeedMatchupUpsetPercentageByYearId(...args),
+}));
+
+const mockRequireSignedIn = vi.fn();
+
+vi.mock("@/utils/api/requireSignedIn", () => ({
+  requireSignedIn: (...args: unknown[]) => mockRequireSignedIn(...args),
 }));
 
 function createRequest(yearId: string): NextRequest {
@@ -24,6 +31,7 @@ async function parseResponse(response: Response) {
 describe("GET /api/seeds/first-round/upset-percentage/[yearId]", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockRequireSignedIn.mockResolvedValue("user-1");
   });
 
   describe("successful requests", () => {
@@ -144,6 +152,23 @@ describe("GET /api/seeds/first-round/upset-percentage/[yearId]", () => {
       });
 
       expect(response.headers.get("content-type")).toContain("application/json");
+    });
+  });
+
+  describe("sign-in", () => {
+    it("returns 401 and does not call the use case when not signed in", async () => {
+      mockRequireSignedIn.mockRejectedValue(
+        new UnauthorizedError("Sign in to view the dashboards", "SIGN_IN_REQUIRED"),
+      );
+
+      const response = await GET(createRequest("signed-out-id"), {
+        params: { yearId: "signed-out-id" },
+      });
+
+      expect(response.status).toBe(401);
+      const json = await parseResponse(response);
+      expect(json.error.message).toBe("Sign in to view the dashboards");
+      expect(mockGetFirstRoundSeedMatchupUpsetPercentageByYearId).not.toHaveBeenCalled();
     });
   });
 });
