@@ -26,7 +26,8 @@ afterEach(() => {
 
 /** Runs one query on the app's QueryClient and waits for it to fail. */
 async function failQuery(status: number, code: string) {
-  fetchMock.mockResolvedValue(jsonResponse(status, { error: { message: "m", code } }));
+  // A fresh Response per attempt: a body can be read only once.
+  fetchMock.mockImplementation(async () => jsonResponse(status, { error: { message: "m", code } }));
   const queryClient = createQueryClient();
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -54,7 +55,7 @@ describe("createQueryClient session handling", () => {
   it("keeps the session on a 503 AUTH_UNAVAILABLE (an Auth outage is not a sign-out)", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      fetchMock.mockResolvedValue(
+      fetchMock.mockImplementation(async () =>
         jsonResponse(503, { error: { message: "m", code: "AUTH_UNAVAILABLE" } }),
       );
       const queryClient = createQueryClient();
@@ -68,6 +69,8 @@ describe("createQueryClient session handling", () => {
       // A 503 is retried with backoff; run the retries out.
       await vi.runAllTimersAsync();
       await waitFor(() => expect(result.current.isError).toBe(true));
+      // The error that reaches QueryCache.onError must carry the code under test.
+      expect(result.current.error).toMatchObject({ statusCode: 503, code: "AUTH_UNAVAILABLE" });
     } finally {
       vi.useRealTimers();
     }

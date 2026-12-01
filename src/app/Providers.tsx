@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createQueryClient } from "./createQueryClient";
 import { AuthProvider } from "@/src/components/Context/AuthProvider";
-import { Toaster } from "@/src/components/UI/shadComponents/sonner";
+import { Toaster } from "@/src/components/UI/shadComponents";
 
 export const Providers = ({ children }: { children: React.ReactNode }) => {
   const [queryClient] = useState(createQueryClient);
