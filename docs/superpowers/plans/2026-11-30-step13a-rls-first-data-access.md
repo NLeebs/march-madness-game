@@ -26,7 +26,7 @@
 2. **A signed-in player's dashboards show the same numbers as before.** The 16 dashboard RPCs are tested only as service role today; Task 1 adds tests that each returns the same rows as `authenticated`.
 3. **A signed-in player's own data still loads.** `user_brackets` `select("*")` and `get_top_picked_teams_for_user_and_year` for one's own id, as `authenticated`. Task 1 tests both.
 4. **A logged-out or expired-session caller of a dashboard endpoint** gets 401 and the use case is never called (Task 4, one test per route).
-5. **An Auth outage on a dashboard request** gives 401, not 500 or a crash (Task 4, `requireSignedIn` unit test).
+5. **An Auth outage on a dashboard request** gives 503 `AUTH_UNAVAILABLE` and is reported to Sentry, not 401, 500 or a crash (Task 4, `requireSignedIn` unit test). Only Auth's 400/401/403 mean logged out (401). (Changed during the build and the PR #32 review; this plan first said 401.)
 
 ---
 
@@ -194,13 +194,14 @@ git commit -m "refactor: read through the session client so RLS applies (step 13
 (The route list is 15 entries: the spec's "14" undercounted `teams/**`, which has 12 routes.)
 
 **Interfaces:**
-- Produces: `export async function requireSignedIn(): Promise<string>`. It returns the user id and throws `new UnauthorizedError("Sign in to view the dashboards", "SIGN_IN_REQUIRED")` when `createSupabaseServerClient().auth.getUser()` returns an error or no user, or throws. `utils/api` has no barrel; import by path like `authorizeUserAccess`.
+- Produces: `export async function requireSignedIn(): Promise<string>`. It returns the user id and throws `new UnauthorizedError("Sign in to view the dashboards", "SIGN_IN_REQUIRED")` when `createSupabaseServerClient().auth.getUser()` returns no user or a logged-out error (400/401/403). Any other error, or `getUser` throwing, is reported to Sentry and throws 503 `AUTH_UNAVAILABLE`. `utils/api` has no barrel; import by path like `authorizeUserAccess`.
 
 - [ ] **Step 1: Write `requireSignedIn.test.ts`** (mock `@/infrastructure/db/supabaseServer`, as `tests/unit/api/getSessionUserId.test.ts` does):
 - `returns the user id when signed in`: resolves `"user-1"`.
 - `throws 401 SIGN_IN_REQUIRED when there is no user`: `getUser` → `{ data: { user: null }, error: null }`; rejects with an `UnauthorizedError` whose `statusCode` is 401 and `code` is `"SIGN_IN_REQUIRED"`.
-- `throws 401 when Auth returns an error`: `getUser` → `{ data: { user: null }, error: { status: 500, message: "down" } }`.
-- `throws 401 when getUser throws`: `getUser` rejects. Assert the error is `UnauthorizedError`.
+- `throws 401 without reporting` for Auth errors with status 400, 401, 403.
+- `reports an Auth outage and throws 503 AUTH_UNAVAILABLE`: `getUser` → `{ data: { user: null }, error: { status: 500, message: "down" } }` (also 429 and other 4xx).
+- `reports a thrown error and throws 503 AUTH_UNAVAILABLE`: `getUser` rejects.
 
 - [ ] **Step 2: Add to each dashboard integration test** a `vi.mock("@/utils/api/requireSignedIn", () => ({ requireSignedIn: (...a: unknown[]) => mockRequireSignedIn(...a) }))`, default `mockRequireSignedIn.mockResolvedValue("user-1")` in `beforeEach`, and one test:
 - `returns 401 and does not call the use case when not signed in`: `mockRequireSignedIn.mockRejectedValue(new UnauthorizedError("Sign in to view the dashboards", "SIGN_IN_REQUIRED"))`; status 401, `json.error.message` equals that text, use-case mock not called.
