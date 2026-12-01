@@ -32,9 +32,6 @@ vi.mock("@/infrastructure/db/supabaseServiceRole", () => ({
   createSupabaseServiceRoleClient: vi.fn(() => stubClient()),
 }));
 
-/** Service-role calls allowed outside BracketPersistenceRepository (getRoundPoints moves to RLS in step 13b). */
-const SERVICE_ROLE_METHODS = new Set(["TournamentRepository.getRoundPoints"]);
-
 const READ_REPOSITORIES: Array<[string, () => object]> = [
   ["ConferenceRepository", () => new ConferenceRepository()],
   ["PickRepository", () => new PickRepository()],
@@ -91,7 +88,7 @@ describe("repository clients (step 13: reads go through RLS)", () => {
           usedServiceRole.push(`${name}.${method}`);
       }
 
-      expect(usedServiceRole.filter((m) => !SERVICE_ROLE_METHODS.has(m))).toEqual([]);
+      expect(usedServiceRole).toEqual([]);
     },
   );
 });

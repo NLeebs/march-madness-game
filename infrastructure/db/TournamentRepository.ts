@@ -1,5 +1,4 @@
 import { createSupabaseServerClient } from "@/infrastructure/db/supabaseServer";
-import { createSupabaseServiceRoleClient } from "@/infrastructure/db/supabaseServiceRole";
 import {
   BracketSupabase,
   BracketScoringRuleSupabase,
@@ -169,8 +168,7 @@ export class TournamentRepository {
    * has no points.
    */
   async getRoundPoints(): Promise<RoundPoints> {
-    // Step 13b: switch to this.supabase once migration 20261130120000 is live in production.
-    const { data, error } = await createSupabaseServiceRoleClient()
+    const { data, error } = await this.supabase
       .from("tournament_round_scoring")
       .select("score, created_at, rounds(round_name)")
       .order("created_at", { ascending: false });

@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TournamentRepository } from "@/infrastructure/db/TournamentRepository";
+import { createSupabaseServerClient } from "@/infrastructure/db/supabaseServer";
 import { createSupabaseServiceRoleClient } from "@/infrastructure/db/supabaseServiceRole";
 
+// Round points are public reference data (migration 20261130120000), read with
+// the session client like every other read.
+vi.mock("@/infrastructure/db/supabaseServer", () => ({
+  createSupabaseServerClient: vi.fn(),
+}));
 vi.mock("@/infrastructure/db/supabaseServiceRole", () => ({
   createSupabaseServiceRoleClient: vi.fn(),
-}));
-// The constructor builds the session client; round points still read with
-// service role until step 13b.
-vi.mock("@/infrastructure/db/supabaseServer", () => ({
-  createSupabaseServerClient: vi.fn(() => ({})),
 }));
 
 type RoundPointsRow = {
@@ -28,8 +29,8 @@ function mockQuery(result: QueryResult) {
   select.mockReturnValue({ order });
   from.mockReturnValue({ select });
   // cast: only the from().select().order() chain is faked
-  vi.mocked(createSupabaseServiceRoleClient).mockReturnValue(
-    { from } as unknown as ReturnType<typeof createSupabaseServiceRoleClient>
+  vi.mocked(createSupabaseServerClient).mockReturnValue(
+    { from } as unknown as ReturnType<typeof createSupabaseServerClient>
   );
 }
 
@@ -57,6 +58,15 @@ describe("TournamentRepository.getRoundPoints", () => {
     expect(from).toHaveBeenCalledWith("tournament_round_scoring");
     expect(select).toHaveBeenCalledWith("score, created_at, rounds(round_name)");
     expect(order).toHaveBeenCalledWith("created_at", { ascending: false });
+  });
+
+  it("reads round points with the session client, never service role", async () => {
+    mockQuery({ data: rows(() => 1, "2026-01-01"), error: null });
+
+    await new TournamentRepository().getRoundPoints();
+
+    expect(from).toHaveBeenCalledWith("tournament_round_scoring");
+    expect(createSupabaseServiceRoleClient).not.toHaveBeenCalled();
   });
 
   it("keeps the latest (first) row per round", async () => {
