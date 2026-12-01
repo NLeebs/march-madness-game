@@ -1,9 +1,9 @@
 begin;
-select plan(37);
+select plan(40);
 
 -- Step 13 reads with the caller's session (anon key + cookie) instead of service role.
 -- Every dashboard RPC must give a signed-in user the same rows as service role,
--- and a signed-in user must still read their own brackets, picks and stats.
+-- and a signed-in user must read their own brackets, picks and stats, and only theirs.
 
 select tests.clear_authentication();
 create temp table fx (name text primary key, id uuid);
@@ -12,6 +12,7 @@ insert into fx values
   ('ya', tests.create_year(2095)),
   ('r1', tests.create_round('1')),
   ('user_a', tests.create_user('rls-reads-a@test.dev')),
+  ('user_b', tests.create_user('rls-reads-b@test.dev')),
   ('Power', tests.create_conference('rls-Power', true, 'logo-Power')),
   ('Mid', tests.create_conference('rls-Mid', false, 'logo-Mid'));
 insert into fx values
@@ -38,6 +39,16 @@ insert into public.seed_matchup_stats (year_id, round_id, higher_seed, lower_see
 insert into fx values ('game', tests.create_game((select id from fx where name = 'ya'), (select id from fx where name = 'r1')));
 insert into fx values ('bracket', tests.create_bracket((select id from fx where name = 'user_a'), (select id from fx where name = 'ya')));
 select tests.create_pick((select id from fx where name = 'bracket'), (select id from fx where name = 'game'), (select id from fx where name = 'T1'), 1);
+-- user_b: one bracket with one pick of T2, which user A must never see
+insert into fx values ('bracket_b', tests.create_bracket((select id from fx where name = 'user_b'), (select id from fx where name = 'ya')));
+select tests.create_pick((select id from fx where name = 'bracket_b'), (select id from fx where name = 'game'), (select id from fx where name = 'T2'), 2);
+-- one stats row and one profile per user
+insert into public.user_total_stats (user_id, year_id, total_brackets, total_picks, high_score, low_score, average_score, champions_guessed_correctly)
+select (select id from fx where name = u), (select id from fx where name = 'ya'), 1, 1, 10, 10, 10, 0
+from unnest(array['user_a', 'user_b']) as u;
+insert into public.profiles (id, username)
+select (select id from fx where name = u), 'rls-' || u
+from unnest(array['user_a', 'user_b']) as u;
 
 create temp table expected_0 as select * from public.get_most_upset_teams_by_year((select id from fx where name = 'ya')) with no data;
 grant all on expected_0 to authenticated, service_role;
@@ -140,14 +151,28 @@ select isnt_empty('select * from expected_15', 'get_seed_matchup_upset_percentag
 select results_eq($$select * from public.get_seed_matchup_upset_percentages_by_year_and_round((select id from fx where name = 'ya'), '1')$$, 'select * from expected_15',
   'authenticated gets the same get_seed_matchup_upset_percentages_by_year_and_round rows as service_role');
 
-select lives_ok('select * from public.user_brackets', 'authenticated can select * from own user_brackets');
-select is((select count(*) from public.user_brackets), 1::bigint, 'user A sees exactly their one bracket');
+select results_eq('select user_id from public.user_brackets', $$values ((select id from fx where name = 'user_a'))$$,
+  'user A sees only their own bracket');
+select results_eq('select bracket_id from public.user_picks', $$values ((select id from fx where name = 'bracket'))$$,
+  'user A sees only their own picks');
 select results_eq(
   $$select team_id, pick_count from public.get_top_picked_teams_for_user_and_year((select id from fx where name = 'user_a'), (select id from fx where name = 'ya'))$$,
   $$values ((select id from fx where name = 'T1'), 1::bigint)$$,
   'user A gets own top picked teams');
-select lives_ok('select * from public.user_total_stats', 'authenticated can select * from user_total_stats');
-select lives_ok('select * from public.profiles', 'authenticated can select * from profiles');
+select is_empty(
+  $$select * from public.get_top_picked_teams_for_user_and_year((select id from fx where name = 'user_b'), (select id from fx where name = 'ya'))$$,
+  'user A gets nothing from user B''s top picked teams');
+select results_eq('select user_id from public.user_total_stats', $$values ((select id from fx where name = 'user_a'))$$,
+  'user A sees only their own user_total_stats row');
+select is(
+  (select count(*) from public.user_total_stats where user_id = (select id from fx where name = 'user_a') and year_id = (select id from fx where name = 'ya')),
+  1::bigint, 'user A gets exactly one own stats row for the year (the app reads it with .single())');
+select is(
+  (select username::text from public.profiles where id = (select id from fx where name = 'user_a')),
+  'rls-user_a', 'user A reads their own profile');
+select is(
+  (select count(*) from public.profiles where id in (select id from fx where name in ('user_a', 'user_b'))),
+  2::bigint, 'profiles stay publicly readable (profiles_select_public)');
 
 select * from finish();
 rollback;
