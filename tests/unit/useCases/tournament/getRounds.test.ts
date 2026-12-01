@@ -1,3 +1,4 @@
+import { TournamentRepository } from "@/infrastructure/db/TournamentRepository";
 import { describe, it, expect, expectTypeOf, vi, beforeEach } from "vitest";
 import { getRounds } from "@/application/useCases";
 import type { RoundSupabase } from "@/models/appStatsData";
@@ -8,6 +9,12 @@ const buildSelectedRound = ({ id, round_name }: RoundSupabase = buildRound()) =>
 
 const mockGetRounds = vi.fn();
 
+const anonClient = vi.hoisted(() => ({ anon: true }));
+
+vi.mock("@/infrastructure/db/supabaseAnon", () => ({
+  createSupabaseAnonClient: () => anonClient,
+}));
+
 vi.mock("@/infrastructure/db/TournamentRepository", () => ({
   TournamentRepository: vi.fn().mockImplementation(() => ({
     getRounds: mockGetRounds,
@@ -17,6 +24,14 @@ vi.mock("@/infrastructure/db/TournamentRepository", () => ({
 describe("getRounds", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("reads with the cookie-less anon client, so the result can be cached", async () => {
+    mockGetRounds.mockResolvedValue([]);
+
+    await getRounds();
+
+    expect(TournamentRepository).toHaveBeenCalledWith(anonClient);
   });
 
   it("returns only the selected columns in its type", () => {

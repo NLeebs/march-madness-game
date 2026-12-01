@@ -51,4 +51,17 @@ describe("TournamentRepository.getYears", () => {
       "Failed to fetch years: connection refused"
     );
   });
+
+  it("reads with the client it is given instead of the session client", async () => {
+    order.mockResolvedValue({ data: [], error: null });
+    select.mockReturnValue({ order });
+    from.mockReturnValue({ select });
+    // cast: only the from().select().order() chain is faked
+    const client = { from } as unknown as ConstructorParameters<typeof TournamentRepository>[0];
+
+    await new TournamentRepository(client).getYears();
+
+    expect(createSupabaseServerClient).not.toHaveBeenCalled();
+    expect(from).toHaveBeenCalledWith("years");
+  });
 });

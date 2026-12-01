@@ -9,6 +9,16 @@ vi.mock("@/application/useCases", () => ({
   getRounds: (...args: unknown[]) => mockGetRounds(...args),
 }));
 
+const cacheCalls = vi.hoisted(() => [] as Array<{ keyParts: unknown; options: unknown }>);
+
+// Pass-through unstable_cache that records how the route caches.
+vi.mock("next/cache", () => ({
+  unstable_cache: <A extends unknown[], R>(fn: (...args: A) => R, keyParts: unknown, options: unknown) => {
+    cacheCalls.push({ keyParts, options });
+    return fn;
+  },
+}));
+
 function createRequest(): NextRequest {
   return new NextRequest("http://localhost:3000/api/rounds", {
     method: "GET",
@@ -20,8 +30,30 @@ async function parseResponse(response: Response) {
 }
 
 describe("GET /api/rounds", () => {
-  it("is never prerendered at build time (it reads the session cookie)", () => {
+  it("is never prerendered, so a build never fetches data", () => {
     expect(dynamic).toBe("force-dynamic");
+  });
+
+  it("caches the rounds server-side for an hour", () => {
+    expect(cacheCalls).toEqual([{ keyParts: ["rounds"], options: { revalidate: 3600 } }]);
+  });
+
+  it("lets the CDN cache a successful answer", async () => {
+    mockGetRounds.mockResolvedValue([]);
+
+    const response = await GET(createRequest());
+
+    expect(response.headers.get("cache-control")).toBe(
+      "public, s-maxage=3600, stale-while-revalidate=86400"
+    );
+  });
+
+  it("does not let the CDN cache a failure", async () => {
+    mockGetRounds.mockRejectedValue(new Error("down"));
+
+    const response = await GET(createRequest());
+
+    expect(response.headers.get("cache-control") ?? "").not.toContain("s-maxage");
   });
 
   beforeEach(() => {

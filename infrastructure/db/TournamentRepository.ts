@@ -18,8 +18,9 @@ import { scoredRoundByName } from "@/infrastructure/db/roundNames";
 export class TournamentRepository {
   private supabase: SupabaseClient<Database>;
 
-  constructor() {
-    this.supabase = createSupabaseServerClient();
+  /** Reads with the caller's session unless given another client (e.g. the cookie-less anon client for cached public data). */
+  constructor(client: SupabaseClient<Database> = createSupabaseServerClient()) {
+    this.supabase = client;
   }
 
   async getYears(): Promise<Pick<YearSupabase, "id" | "year">[]> {
