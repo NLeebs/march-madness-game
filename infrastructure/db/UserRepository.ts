@@ -1,4 +1,4 @@
-import { createSupabaseServiceRoleClient } from "@/infrastructure/db/supabaseServiceRole";
+import { createSupabaseServerClient } from "@/infrastructure/db/supabaseServer";
 import { ProfileSupabase } from "@/models/appStatsData";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
@@ -7,7 +7,7 @@ export class UserRepository {
   private supabase: SupabaseClient<Database>;
 
   constructor() {
-    this.supabase = createSupabaseServiceRoleClient();
+    this.supabase = createSupabaseServerClient();
   }
 
   async getProfileByUserId(userId: string): Promise<ProfileSupabase> {

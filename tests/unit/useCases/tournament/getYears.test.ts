@@ -1,9 +1,16 @@
+import { TournamentRepository } from "@/infrastructure/db/TournamentRepository";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { getYears } from "@/application/useCases";
 import { buildYear } from "@/tests/factories";
 
 const mockGetYears = vi.fn();
 const mockGetTeamStatsYears = vi.fn();
+
+const anonClient = vi.hoisted(() => ({ anon: true }));
+
+vi.mock("@/infrastructure/db/supabaseAnon", () => ({
+  createSupabaseAnonClient: () => anonClient,
+}));
 
 vi.mock("@/infrastructure/db/TournamentRepository", () => ({
   TournamentRepository: vi.fn().mockImplementation(() => ({
@@ -20,6 +27,14 @@ vi.mock("@/infrastructure/db/TeamStatsRepository", () => ({
 describe("getYears", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("reads with the cookie-less anon client, so the result can be cached", async () => {
+    mockGetYears.mockResolvedValue([]);
+
+    await getYears();
+
+    expect(TournamentRepository).toHaveBeenCalledWith(anonClient);
   });
 
   it("should return only years that exist in both repositories", async () => {

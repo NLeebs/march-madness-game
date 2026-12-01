@@ -1,0 +1,97 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createSupabaseServerClient } from "@/infrastructure/db/supabaseServer";
+import { createSupabaseServiceRoleClient } from "@/infrastructure/db/supabaseServiceRole";
+import { BracketPersistenceRepository } from "@/infrastructure/db/BracketPersistenceRepository";
+import { ConferenceRepository } from "@/infrastructure/db/ConferenceRepository";
+import { PickRepository } from "@/infrastructure/db/PickRepository";
+import { SeedRepository } from "@/infrastructure/db/SeedRepository";
+import { TeamRepository } from "@/infrastructure/db/TeamRepository";
+import { TournamentRepository } from "@/infrastructure/db/TournamentRepository";
+import { UserRepository } from "@/infrastructure/db/UserRepository";
+
+/**
+ * A stand-in Supabase client: every property and call returns itself, and
+ * awaiting it gives an empty result, so any query chain a method builds runs.
+ */
+function stubClient(): unknown {
+  const client: unknown = new Proxy(function () {}, {
+    get: (_target, prop) =>
+      prop === "then"
+        ? (resolve: (value: unknown) => void) =>
+            resolve({ data: [], error: null, count: 0 })
+        : client,
+    apply: () => client,
+  });
+  return client;
+}
+
+vi.mock("@/infrastructure/db/supabaseServer", () => ({
+  createSupabaseServerClient: vi.fn(() => stubClient()),
+}));
+vi.mock("@/infrastructure/db/supabaseServiceRole", () => ({
+  createSupabaseServiceRoleClient: vi.fn(() => stubClient()),
+}));
+
+/** Service-role calls allowed outside BracketPersistenceRepository (getRoundPoints moves to RLS in step 13b). */
+const SERVICE_ROLE_METHODS = new Set(["TournamentRepository.getRoundPoints"]);
+
+const READ_REPOSITORIES: Array<[string, () => object]> = [
+  ["ConferenceRepository", () => new ConferenceRepository()],
+  ["PickRepository", () => new PickRepository()],
+  ["SeedRepository", () => new SeedRepository()],
+  ["TeamRepository", () => new TeamRepository()],
+  ["TournamentRepository", () => new TournamentRepository()],
+  ["UserRepository", () => new UserRepository()],
+];
+
+function methodNames(repository: object): string[] {
+  return Object.getOwnPropertyNames(Object.getPrototypeOf(repository)).filter(
+    (name) =>
+      name !== "constructor" &&
+      typeof (repository as Record<string, unknown>)[name] === "function",
+  );
+}
+
+describe("repository clients (step 13: reads go through RLS)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each(READ_REPOSITORIES)("%s is built on the session client, not service role", (_name, create) => {
+    create();
+
+    expect(createSupabaseServerClient).toHaveBeenCalledTimes(1);
+    expect(createSupabaseServiceRoleClient).not.toHaveBeenCalled();
+  });
+
+  it("BracketPersistenceRepository writes with service role", () => {
+    new BracketPersistenceRepository();
+
+    expect(createSupabaseServiceRoleClient).toHaveBeenCalledTimes(1);
+    expect(createSupabaseServerClient).not.toHaveBeenCalled();
+  });
+
+  it.each(READ_REPOSITORIES)(
+    "%s methods read through the session client, not service role",
+    async (name, create) => {
+      const repository = create();
+      const methods = methodNames(repository);
+      expect(methods.length).toBeGreaterThan(0);
+
+      const usedServiceRole: string[] = [];
+      for (const method of methods) {
+        vi.mocked(createSupabaseServiceRoleClient).mockClear();
+        const call = (repository as Record<string, (...args: unknown[]) => unknown>)[method];
+        try {
+          await call.call(repository, 1, 1, 1, 1);
+        } catch {
+          // Mapping an empty stub result may throw; only the client choice matters.
+        }
+        if (vi.mocked(createSupabaseServiceRoleClient).mock.calls.length > 0)
+          usedServiceRole.push(`${name}.${method}`);
+      }
+
+      expect(usedServiceRole.filter((m) => !SERVICE_ROLE_METHODS.has(m))).toEqual([]);
+    },
+  );
+});

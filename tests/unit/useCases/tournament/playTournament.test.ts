@@ -30,6 +30,11 @@ vi.mock("@/infrastructure/db/TournamentRepository", () => ({
     getRounds: mocks.getRounds,
     getRoundPoints: mocks.getRoundPoints,
     findBracketScoringRulesByYearId: mocks.findBracketScoringRulesByYearId,
+  })),
+}));
+
+vi.mock("@/infrastructure/db/BracketPersistenceRepository", () => ({
+  BracketPersistenceRepository: vi.fn().mockImplementation(() => ({
     persistBracket: mocks.persistBracket,
   })),
 }));

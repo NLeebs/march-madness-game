@@ -1,8 +1,8 @@
+import { createSupabaseServerClient } from "@/infrastructure/db/supabaseServer";
 import { createSupabaseServiceRoleClient } from "@/infrastructure/db/supabaseServiceRole";
 import {
   BracketSupabase,
   BracketScoringRuleSupabase,
-  PersistBracketPayload,
   YearSupabase,
   TeamSupabase,
   RoundSupabase,
@@ -18,8 +18,9 @@ import { scoredRoundByName } from "@/infrastructure/db/roundNames";
 export class TournamentRepository {
   private supabase: SupabaseClient<Database>;
 
-  constructor() {
-    this.supabase = createSupabaseServiceRoleClient();
+  /** Reads with the caller's session unless given another client (e.g. the cookie-less anon client for cached public data). */
+  constructor(client: SupabaseClient<Database> = createSupabaseServerClient()) {
+    this.supabase = client;
   }
 
   async getYears(): Promise<Pick<YearSupabase, "id" | "year">[]> {
@@ -168,7 +169,8 @@ export class TournamentRepository {
    * has no points.
    */
   async getRoundPoints(): Promise<RoundPoints> {
-    const { data, error } = await this.supabase
+    // Step 13b: switch to this.supabase once migration 20261130120000 is live in production.
+    const { data, error } = await createSupabaseServiceRoleClient()
       .from("tournament_round_scoring")
       .select("score, created_at, rounds(round_name)")
       .order("created_at", { ascending: false });
@@ -195,18 +197,5 @@ export class TournamentRepository {
     }
 
     return points as RoundPoints; // cast: every scored round checked above
-  }
-
-  /** Saves a bracket, its 67 games and 63 picks in one transaction; returns the bracket id. */
-  async persistBracket(payload: PersistBracketPayload): Promise<string> {
-    const { data, error } = await this.supabase.rpc("persist_bracket", {
-      payload,
-    });
-
-    if (error) {
-      throw new Error("Failed to persist bracket: " + error.message);
-    }
-
-    return data;
   }
 }

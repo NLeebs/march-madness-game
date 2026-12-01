@@ -1,12 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
-import { GET } from "@/app/api/years/route";
+import { GET, dynamic } from "@/app/api/years/route";
 import { buildYear } from "@/tests/factories";
 
 const mockGetYears = vi.fn();
 
 vi.mock("@/application/useCases", () => ({
   getYears: (...args: unknown[]) => mockGetYears(...args),
+}));
+
+const cacheCalls = vi.hoisted(() => [] as Array<{ keyParts: unknown; options: unknown }>);
+
+// Pass-through unstable_cache that records how the route caches.
+vi.mock("next/cache", () => ({
+  unstable_cache: <A extends unknown[], R>(fn: (...args: A) => R, keyParts: unknown, options: unknown) => {
+    cacheCalls.push({ keyParts, options });
+    return fn;
+  },
 }));
 
 function createRequest(): NextRequest {
@@ -20,6 +30,32 @@ async function parseResponse(response: Response) {
 }
 
 describe("GET /api/years", () => {
+  it("is never prerendered, so a build never fetches data", () => {
+    expect(dynamic).toBe("force-dynamic");
+  });
+
+  it("caches the years server-side for an hour", () => {
+    expect(cacheCalls).toEqual([{ keyParts: ["years"], options: { revalidate: 3600 } }]);
+  });
+
+  it("lets the CDN cache a successful answer", async () => {
+    mockGetYears.mockResolvedValue([]);
+
+    const response = await GET(createRequest());
+
+    expect(response.headers.get("cache-control")).toBe(
+      "public, s-maxage=3600, stale-while-revalidate=86400"
+    );
+  });
+
+  it("does not let the CDN cache a failure", async () => {
+    mockGetYears.mockRejectedValue(new Error("down"));
+
+    const response = await GET(createRequest());
+
+    expect(response.headers.get("cache-control") ?? "").not.toContain("s-maxage");
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
   });

@@ -5,6 +5,11 @@ import { createSupabaseServiceRoleClient } from "@/infrastructure/db/supabaseSer
 vi.mock("@/infrastructure/db/supabaseServiceRole", () => ({
   createSupabaseServiceRoleClient: vi.fn(),
 }));
+// The constructor builds the session client; round points still read with
+// service role until step 13b.
+vi.mock("@/infrastructure/db/supabaseServer", () => ({
+  createSupabaseServerClient: vi.fn(() => ({})),
+}));
 
 type RoundPointsRow = {
   score: number | null;

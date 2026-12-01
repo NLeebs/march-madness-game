@@ -1,4 +1,5 @@
 import { TournamentRepository } from "@/infrastructure/db/TournamentRepository";
+import { BracketPersistenceRepository } from "@/infrastructure/db/BracketPersistenceRepository";
 import { ROUND_BY_NAME } from "@/infrastructure/db/roundNames";
 import { getTeamStatisticsByYearId } from "@/application/useCases/team/GetTeamStatisticsByYearId";
 import { mapBracketToPayloadGames } from "@/application/mappers/mapBracketToPayload";
@@ -144,7 +145,7 @@ export async function playTournament({
     return { bracketId: null, ...result };
   }
 
-  const bracketId = await repository.persistBracket(payload);
+  const bracketId = await new BracketPersistenceRepository().persistBracket(payload);
 
   return { bracketId, ...result };
 }

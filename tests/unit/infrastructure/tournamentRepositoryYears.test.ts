@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TournamentRepository } from "@/infrastructure/db/TournamentRepository";
-import { createSupabaseServiceRoleClient } from "@/infrastructure/db/supabaseServiceRole";
+import { createSupabaseServerClient } from "@/infrastructure/db/supabaseServer";
 
-vi.mock("@/infrastructure/db/supabaseServiceRole", () => ({
-  createSupabaseServiceRoleClient: vi.fn(),
+vi.mock("@/infrastructure/db/supabaseServer", () => ({
+  createSupabaseServerClient: vi.fn(),
 }));
 
 type YearRow = { id: string; year: number };
@@ -19,8 +19,8 @@ function mockQuery(result: QueryResult) {
   select.mockReturnValue({ order });
   from.mockReturnValue({ select });
   // cast: only the from().select().order() chain is faked
-  vi.mocked(createSupabaseServiceRoleClient).mockReturnValue(
-    { from } as unknown as ReturnType<typeof createSupabaseServiceRoleClient>
+  vi.mocked(createSupabaseServerClient).mockReturnValue(
+    { from } as unknown as ReturnType<typeof createSupabaseServerClient>
   );
 }
 
@@ -50,5 +50,18 @@ describe("TournamentRepository.getYears", () => {
     await expect(new TournamentRepository().getYears()).rejects.toThrow(
       "Failed to fetch years: connection refused"
     );
+  });
+
+  it("reads with the client it is given instead of the session client", async () => {
+    order.mockResolvedValue({ data: [], error: null });
+    select.mockReturnValue({ order });
+    from.mockReturnValue({ select });
+    // cast: only the from().select().order() chain is faked
+    const client = { from } as unknown as ConstructorParameters<typeof TournamentRepository>[0];
+
+    await new TournamentRepository(client).getYears();
+
+    expect(createSupabaseServerClient).not.toHaveBeenCalled();
+    expect(from).toHaveBeenCalledWith("years");
   });
 });

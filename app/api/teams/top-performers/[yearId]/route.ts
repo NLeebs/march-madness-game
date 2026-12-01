@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getTopPerformingTeamsByYear } from "@/application/useCases";
 import { handleApiError } from "@/utils/errorHandling";
+import { requireSignedIn } from "@/utils/api/requireSignedIn";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: { yearId: string } },
 ) {
   try {
+    await requireSignedIn();
     const { yearId } = params;
     const topPerformingTeams = await getTopPerformingTeamsByYear(yearId);
     return NextResponse.json(topPerformingTeams, { status: 200 });

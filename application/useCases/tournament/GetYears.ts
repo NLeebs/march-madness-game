@@ -1,9 +1,11 @@
 import { YearSupabase } from "@/models/appStatsData";
 import { TournamentRepository } from "@/infrastructure/db/TournamentRepository";
+import { createSupabaseAnonClient } from "@/infrastructure/db/supabaseAnon";
 import { TeamStatsRepository } from "@/infrastructure/db/TeamStatsRepository";
 
 export async function getYears(): Promise<Pick<YearSupabase, "id" | "year">[]> {
-  const tournamentRepository = new TournamentRepository();
+  // Public reference data: no session, so the route can cache it.
+  const tournamentRepository = new TournamentRepository(createSupabaseAnonClient());
   const teamStatsRepository = new TeamStatsRepository();
 
   // allSettled, not all: when both loads fail, report the Supabase error
