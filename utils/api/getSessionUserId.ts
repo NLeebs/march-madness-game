@@ -1,5 +1,5 @@
-import * as Sentry from "@sentry/nextjs";
 import { createSupabaseServerClient } from "@/infrastructure/db/supabaseServer";
+import { isLoggedOutError, reportAuthFailure } from "./authFailure";
 
 /**
  * The signed-in user's id, or null when there is no valid session. Never throws.
@@ -17,24 +17,12 @@ export async function getSessionUserId(): Promise<string | null> {
       error,
     } = await supabase.auth.getUser();
     if (error) {
-      if (!isLoggedOutError(error)) reportAuthFailure(error);
+      if (!isLoggedOutError(error)) reportAuthFailure(error, "getSessionUserId");
       return null;
     }
     return user?.id ?? null;
   } catch (error) {
-    reportAuthFailure(error);
+    reportAuthFailure(error, "getSessionUserId");
     return null;
-  }
-}
-
-function isLoggedOutError(error: { status?: number }): boolean {
-  return typeof error.status === "number" && error.status >= 400 && error.status < 500;
-}
-
-function reportAuthFailure(error: unknown): void {
-  try {
-    Sentry.captureException(error, { tags: { source: "getSessionUserId" } });
-  } catch {
-    // Reporting must never break the request.
   }
 }

@@ -1,7 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { UnauthorizedError } from "@/utils/errorHandling";
+import { AppError, UnauthorizedError } from "@/utils/errorHandling";
 
 const mockGetUser = vi.fn();
+const mockCaptureException = vi.fn();
+
+vi.mock("@sentry/nextjs", () => ({
+  captureException: (...args: unknown[]) => mockCaptureException(...args),
+}));
 
 vi.mock("@/infrastructure/db/supabaseServer", () => ({
   createSupabaseServerClient: () => ({ auth: { getUser: mockGetUser } }),
@@ -27,8 +32,13 @@ function expectSignInRequired(error: unknown) {
   });
 }
 
+function expectAuthUnavailable(error: unknown) {
+  expect(error).toBeInstanceOf(AppError);
+  expect(error).toMatchObject({ statusCode: 503, code: "AUTH_UNAVAILABLE" });
+}
+
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
 });
 
 describe("requireSignedIn", () => {
@@ -44,18 +54,46 @@ describe("requireSignedIn", () => {
     expectSignInRequired(await rejection());
   });
 
-  it("throws 401 when Auth returns an error", async () => {
+  it.each([
+    ["no session", 400],
+    ["an expired or invalid token", 401],
+    ["a deleted user", 403],
+  ])("throws 401 without reporting for %s", async (_case, status) => {
     mockGetUser.mockResolvedValue({
       data: { user: null },
-      error: { status: 500, message: "down" },
+      error: { status, message: "auth error" },
     });
 
     expectSignInRequired(await rejection());
+    expect(mockCaptureException).not.toHaveBeenCalled();
   });
 
-  it("throws 401 when getUser throws", async () => {
-    mockGetUser.mockRejectedValue(new Error("network"));
+  it("reports an Auth outage and throws 503 AUTH_UNAVAILABLE", async () => {
+    const authError = { status: 500, message: "down" };
+    mockGetUser.mockResolvedValue({ data: { user: null }, error: authError });
 
-    expectSignInRequired(await rejection());
+    expectAuthUnavailable(await rejection());
+    expect(mockCaptureException).toHaveBeenCalledWith(authError, {
+      tags: { source: "requireSignedIn" },
+    });
+  });
+
+  it("reports a thrown error and throws 503 AUTH_UNAVAILABLE", async () => {
+    const networkError = new Error("network");
+    mockGetUser.mockRejectedValue(networkError);
+
+    expectAuthUnavailable(await rejection());
+    expect(mockCaptureException).toHaveBeenCalledWith(networkError, {
+      tags: { source: "requireSignedIn" },
+    });
+  });
+
+  it("still throws 503 when Sentry itself throws", async () => {
+    mockGetUser.mockRejectedValue(new Error("network"));
+    mockCaptureException.mockImplementation(() => {
+      throw new Error("sentry down");
+    });
+
+    expectAuthUnavailable(await rejection());
   });
 });
