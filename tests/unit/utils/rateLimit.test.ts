@@ -205,4 +205,16 @@ describe("enforceRateLimit", () => {
     await enforceRateLimit(r, "season");
     expect(mockCapture).toHaveBeenCalledTimes(2);
   });
+
+  it("fails open when the signing secret is missing", async () => {
+    vi.stubEnv("GAME_SIGNING_SECRET", "");
+    await expect(
+      enforceRateLimit(req({ "x-forwarded-for": ip }), "season"),
+    ).resolves.toBeUndefined();
+    expect(mockCheck).not.toHaveBeenCalled();
+    expect(mockCapture).toHaveBeenCalledTimes(1);
+    expect(mockCapture.mock.calls[0]![1]).toEqual({
+      tags: { source: "rate-limit", kind: "limiter-failed" },
+    });
+  });
 });

@@ -9,6 +9,7 @@ import { buildLeague, chalkPicks } from "@/tests/factories";
 const mockPlayTournament = vi.fn();
 const mockGetSessionUserId = vi.fn();
 const mockEnforceRateLimit = vi.fn();
+const mockVerifyFieldToken = vi.fn();
 
 vi.mock("@/application/useCases", () => ({
   playTournament: (...args: unknown[]) => mockPlayTournament(...args),
@@ -16,6 +17,10 @@ vi.mock("@/application/useCases", () => ({
 
 vi.mock("@/utils/api/getSessionUserId", () => ({
   getSessionUserId: () => mockGetSessionUserId(),
+}));
+
+vi.mock("@/utils/api/fieldToken", () => ({
+  verifyFieldToken: (...args: unknown[]) => mockVerifyFieldToken(...args),
 }));
 
 vi.mock("@/utils/api/rateLimit", () => ({
@@ -92,6 +97,7 @@ describe("POST /api/bracket/simulation", () => {
     vi.clearAllMocks();
     vi.stubEnv("NODE_ENV", "development");
     mockEnforceRateLimit.mockResolvedValue(undefined);
+    mockVerifyFieldToken.mockReturnValue({});
     mockGetSessionUserId.mockResolvedValue(null);
     mockPlayTournament.mockResolvedValue({
       bracketId: "new-bracket-uuid",
@@ -172,6 +178,28 @@ describe("POST /api/bracket/simulation", () => {
         expect.anything(),
         "tournament"
       );
+    });
+
+    it("answers 400 and spends no budget on an invalid field token", async () => {
+      mockVerifyFieldToken.mockImplementation(() => {
+        throw new ValidationError("The tournament field is invalid or expired");
+      });
+
+      const response = await POST(createRequest(buildValidBody()));
+
+      expect(response.status).toBe(400);
+      expect((await parseResponse(response)).error.message).toBe(
+        "The tournament field is invalid or expired"
+      );
+      expect(mockEnforceRateLimit).not.toHaveBeenCalled();
+      expect(mockPlayTournament).not.toHaveBeenCalled();
+    });
+
+    it("verifies the field token before checking the limit", async () => {
+      await POST(createRequest(buildValidBody({ fieldToken: "a.token" })));
+
+      expect(mockVerifyFieldToken).toHaveBeenCalledWith("a.token");
+      expect(mockEnforceRateLimit).toHaveBeenCalledTimes(1);
     });
 
     it("does not spend budget on a body that fails validation", async () => {

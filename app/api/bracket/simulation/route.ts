@@ -9,6 +9,7 @@ import {
   combineMiddleware,
 } from "@/utils/errorHandling";
 import { getAllowedOrigins } from "@/utils/api/allowedOrigins";
+import { verifyFieldToken } from "@/utils/api/fieldToken";
 import { enforceRateLimit } from "@/utils/api/rateLimit";
 import { getSessionUserId } from "@/utils/api/getSessionUserId";
 import { SimulationRequestSchema } from "./schema";
@@ -24,6 +25,10 @@ export async function POST(req: NextRequest) {
     await securityMiddleware(req);
 
     const body = await validateRequest(SimulationRequestSchema)(req);
+
+    // A forged token can never save a bracket, so it spends no rate-limit budget.
+    // The use case verifies it again.
+    verifyFieldToken(body.fieldToken);
 
     // Limits are per IP in Postgres (utils/api/rateLimit.ts).
     await enforceRateLimit(req, "tournament");

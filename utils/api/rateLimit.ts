@@ -103,14 +103,14 @@ export async function enforceRateLimit(
   req: NextRequest,
   route: RateLimitedRoute,
 ): Promise<void> {
-  const ip = clientIp(req);
-  const checks = RATE_LIMITS[route].map((rule) => ({
-    rule,
-    key: rateLimitKey(route, rule.window, ip),
-  }));
-
+  let checks;
   let result;
   try {
+    const ip = clientIp(req);
+    checks = RATE_LIMITS[route].map((rule) => ({
+      rule,
+      key: rateLimitKey(route, rule.window, ip),
+    }));
     result = await new RateLimitRepository().check(
       checks.map(({ rule, key }) => ({
         key,
