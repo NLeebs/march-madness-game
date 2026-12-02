@@ -2,7 +2,10 @@ import { createHmac } from "crypto";
 import { isIP } from "node:net";
 import type { NextRequest } from "next/server";
 import * as Sentry from "@sentry/nextjs";
-import { RateLimitRepository } from "@/infrastructure/db/RateLimitRepository";
+import {
+  RateLimitRepository,
+  type RateLimitResult,
+} from "@/infrastructure/db/RateLimitRepository";
 import { resolveGameSigningSecret } from "@/utils/api/fieldToken";
 import { RateLimitError, type RateLimitWindow } from "@/utils/errorHandling";
 
@@ -37,7 +40,10 @@ export function resetRateLimitReportsForTests(): void {
 }
 
 /** At most one Sentry report per kind every 5 minutes. Never throws. */
-function reportThrottled(kind: string, error: unknown): void {
+function reportThrottled(
+  kind: "limiter-failed" | "global-cap",
+  error: unknown,
+): void {
   const now = Date.now();
   const last = lastReportedMs.get(kind);
   if (last !== undefined && now - last < REPORT_INTERVAL_MS) return;
@@ -49,6 +55,10 @@ function reportThrottled(kind: string, error: unknown): void {
   }
 }
 
+// In Next 14's Node runtime req.ip is undefined, so the first x-forwarded-for
+// entry is used. That is trusted only because Vercel overwrites the header; on
+// another host or proxy it is client-controlled. Requests with neither share
+// one "unknown" bucket.
 export function clientIp(req: NextRequest): string {
   if (req.ip) return req.ip;
   const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
@@ -103,8 +113,8 @@ export async function enforceRateLimit(
   req: NextRequest,
   route: RateLimitedRoute,
 ): Promise<void> {
-  let checks;
-  let result;
+  let checks: { rule: RateLimitRule; key: string }[];
+  let result: RateLimitResult;
   try {
     const ip = clientIp(req);
     checks = RATE_LIMITS[route].map((rule) => ({
