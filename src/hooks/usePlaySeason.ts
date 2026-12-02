@@ -75,8 +75,9 @@ export const useRecoverFromSeasonRateLimit = (): void => {
     if (handledRef.current === submittedAt) return;
     handledRef.current = submittedAt;
     toast(rateLimitMessage(error));
-    // Clears every phase flag; the team stats are already loaded.
+    // Clears every phase flag (loading too); the team stats are already loaded.
     dispatch(appStateActions.activateStartScreen());
+    // Defensive: activateStartScreen already clears loading; keep it explicit.
     dispatch(appStateActions.loadingComplete());
   }, [error, submittedAt, dispatch]);
 };

@@ -2,7 +2,7 @@ import "@testing-library/jest-dom";
 import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { Provider } from "react-redux";
+import { Provider, useSelector } from "react-redux";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthContext } from "@/src/components/Context/AuthProvider";
 import { GameErrorBoundary } from "@/src/components/General/GameErrorBoundary";
@@ -15,7 +15,7 @@ import {
   tournamentPlayersPicksActions,
   uiStateActions,
 } from "@/store";
-import type { AppStore } from "@/store";
+import type { AppStore, RootState } from "@/store";
 import { compactSeason, expandSeason } from "@/src/functions/regularSeason/seasonWire";
 import { simulateSeason } from "@/src/functions/regularSeason/simulateSeason";
 import type { PlaySeasonResult } from "@/application/useCases/season/PlaySeason";
@@ -52,14 +52,20 @@ function leagueStore(): AppStore {
   return store;
 }
 
-/** Mounts StartButton while `showButton`; the season-error hooks stay mounted, as in App. */
-function Harness({ showButton }: { showButton: boolean }) {
+/**
+ * Mounts StartButton while `showButton` (and, with `followAppState`, only while
+ * the store is on the start screen, as App does); the season-error hooks stay
+ * mounted, as in App.
+ */
+function Harness({ showButton, followAppState }: { showButton: boolean; followAppState: boolean }) {
   useRethrowPlaySeasonError();
   useRecoverFromSeasonRateLimit();
-  return showButton ? <StartButton yearId={YEAR_ID} tournamentScoringRuleId="rules" /> : null;
+  const startScreen = useSelector((state: RootState) => state.appState.startScreen);
+  const visible = showButton && (!followAppState || startScreen);
+  return visible ? <StartButton yearId={YEAR_ID} tournamentScoringRuleId="rules" /> : null;
 }
 
-function renderButton(store: AppStore) {
+function renderButton(store: AppStore, { followAppState = false } = {}) {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   const authValue = { user: null, loading: false } as unknown as null;
   const ui = (showButton: boolean) => (
@@ -67,7 +73,7 @@ function renderButton(store: AppStore) {
       <QueryClientProvider client={queryClient}>
         <AuthContext.Provider value={authValue}>
           <GameErrorBoundary>
-            <Harness showButton={showButton} />
+            <Harness showButton={showButton} followAppState={followAppState} />
           </GameErrorBoundary>
         </AuthContext.Provider>
       </QueryClientProvider>
@@ -357,6 +363,57 @@ describe("StartButton", () => {
         expect(toast).toHaveBeenCalledWith(MESSAGE);
         expect(screen.queryByRole("heading", { name: "Something went wrong" })).toBeNull();
         expect(reportCrash).not.toHaveBeenCalled();
+      },
+      GAME_TEST_TIMEOUT
+    );
+
+    /** Two rate-limited clicks: the second during the first's transition. */
+    async function clickTwiceRateLimited(secondResponseAtMs: number) {
+      const store = leagueStore();
+      let respondSecond: (r: Response) => void = () => {};
+      fetchMock
+        .mockResolvedValueOnce(rateLimited())
+        .mockReturnValueOnce(new Promise<Response>((resolve) => (respondSecond = resolve)));
+      renderButton(store, { followAppState: true });
+
+      // t=0 click 1; its 429 comes back at once
+      fireEvent.click(startButton());
+      await vi.advanceTimersByTimeAsync(TRANSITION_MS / 2);
+      expect(store.getState().appState.startScreen).toBe(true);
+      // t=T/2 click 2, inside click 1's transition delay
+      fireEvent.click(startButton());
+      await vi.advanceTimersByTimeAsync(secondResponseAtMs - TRANSITION_MS / 2);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      respondSecond(rateLimited());
+      await vi.advanceTimersByTimeAsync(TRANSITION_MS * 2);
+      return store;
+    }
+
+    function expectBackOnStartScreen(store: AppStore) {
+      const { appState } = store.getState();
+      expect(appState.startScreen).toBe(true);
+      expect(appState.regularSeason).toBe(false);
+      expect(appState.transition).toBe(false);
+      expect(toast).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole("heading", { name: "Something went wrong" })).toBeNull();
+      expect(reportCrash).not.toHaveBeenCalled();
+      expect(startButton()).toBeInTheDocument();
+    }
+
+    it(
+      "a second click during the first's transition that is also rate-limited ends on the start screen",
+      async () => {
+        // request 2's 429 arrives before click 1's delay ends
+        expectBackOnStartScreen(await clickTwiceRateLimited(TRANSITION_MS * 0.7));
+      },
+      GAME_TEST_TIMEOUT
+    );
+
+    it(
+      "a second click whose 429 arrives after the first click's delay ends still ends on the start screen",
+      async () => {
+        // click 1's delay ends at T; request 2's 429 at 1.2T; click 2's delay ends at 1.5T
+        expectBackOnStartScreen(await clickTwiceRateLimited(TRANSITION_MS * 1.2));
       },
       GAME_TEST_TIMEOUT
     );
