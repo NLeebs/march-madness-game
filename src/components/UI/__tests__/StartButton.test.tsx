@@ -23,14 +23,21 @@ import { buildLeague, configureStoreForLeague } from "@/tests/factories";
 import { createFastStore } from "@/tests/game/helpers/fastStore";
 import { mulberry32 } from "@/tests/game/helpers/rng";
 import { GAME_TEST_TIMEOUT } from "@/tests/game/helpers/timeout";
+import { TIMER_BETWEEN_APP_STATES } from "@/src/constants";
 
 vi.mock("@/src/utils/crashReporting", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/src/utils/crashReporting")>();
   return { ...actual, reportCrash: vi.fn() };
 });
 
+vi.mock("sonner", () => ({ toast: vi.fn() }));
+
+import { toast } from "sonner";
 import { reportCrash } from "@/src/utils/crashReporting";
-import { useRethrowPlaySeasonError } from "@/src/hooks/usePlaySeason";
+import {
+  useRecoverFromSeasonRateLimit,
+  useRethrowPlaySeasonError,
+} from "@/src/hooks/usePlaySeason";
 import { StartButton } from "../StartButton";
 
 const YEAR_ID = "11111111-1111-4111-8111-111111111111";
@@ -45,9 +52,10 @@ function leagueStore(): AppStore {
   return store;
 }
 
-/** Mounts StartButton while `showButton`; the season-error hook stays mounted, as in App. */
+/** Mounts StartButton while `showButton`; the season-error hooks stay mounted, as in App. */
 function Harness({ showButton }: { showButton: boolean }) {
   useRethrowPlaySeasonError();
+  useRecoverFromSeasonRateLimit();
   return showButton ? <StartButton yearId={YEAR_ID} tournamentScoringRuleId="rules" /> : null;
 }
 
@@ -268,4 +276,89 @@ describe("StartButton", () => {
     },
     GAME_TEST_TIMEOUT
   );
+
+  describe("a rate-limited season request (429)", () => {
+    const rateLimited = () =>
+      jsonResponse(429, {
+        success: false,
+        error: {
+          message: "Too many requests, please try again later",
+          code: "RATE_LIMIT_EXCEEDED",
+          statusCode: 429,
+          details: { retryAfterSeconds: 30, window: "minute" },
+        },
+      });
+    const MESSAGE = "Too many games from your network. Try again in a minute.";
+    const TRANSITION_MS = TIMER_BETWEEN_APP_STATES * 1000;
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it(
+      "before the transition ends: stays on the start screen with one toast, and Start works again",
+      async () => {
+        const store = leagueStore();
+        fetchMock.mockResolvedValueOnce(rateLimited());
+        renderButton(store);
+
+        fireEvent.click(startButton());
+        await vi.advanceTimersByTimeAsync(TRANSITION_MS / 2);
+        expect(toast).toHaveBeenCalledTimes(1);
+        await vi.advanceTimersByTimeAsync(TRANSITION_MS);
+
+        const { appState } = store.getState();
+        expect(appState.startScreen).toBe(true);
+        expect(appState.regularSeason).toBe(false);
+        expect(appState.transition).toBe(false);
+        expect(appState.loading).toBe(false);
+        expect(toast).toHaveBeenCalledTimes(1);
+        expect(toast).toHaveBeenCalledWith(MESSAGE);
+        expect(screen.queryByRole("heading", { name: "Something went wrong" })).toBeNull();
+        expect(reportCrash).not.toHaveBeenCalled();
+
+        fetchMock.mockResolvedValueOnce(jsonResponse(200, RESULT));
+        fireEvent.click(startButton());
+        await vi.advanceTimersByTimeAsync(TRANSITION_MS * 2);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(store.getState().appState.regularSeason).toBe(true);
+        expect(store.getState().tournament.fieldToken).toBe("test-token");
+        expect(toast).toHaveBeenCalledTimes(1);
+      },
+      GAME_TEST_TIMEOUT
+    );
+
+    it(
+      "after the start screen is gone: returns to the start screen with one toast and no crash",
+      async () => {
+        const store = leagueStore();
+        let respond: (r: Response) => void = () => {};
+        fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => (respond = resolve)));
+        const { hideButton } = renderButton(store);
+
+        fireEvent.click(startButton());
+        await vi.advanceTimersByTimeAsync(TRANSITION_MS * 2);
+        expect(store.getState().appState.regularSeason).toBe(true);
+        hideButton();
+
+        respond(rateLimited());
+        await vi.advanceTimersByTimeAsync(50);
+
+        const { appState } = store.getState();
+        expect(appState.startScreen).toBe(true);
+        expect(appState.regularSeason).toBe(false);
+        expect(appState.transition).toBe(false);
+        expect(appState.loading).toBe(false);
+        expect(toast).toHaveBeenCalledTimes(1);
+        expect(toast).toHaveBeenCalledWith(MESSAGE);
+        expect(screen.queryByRole("heading", { name: "Something went wrong" })).toBeNull();
+        expect(reportCrash).not.toHaveBeenCalled();
+      },
+      GAME_TEST_TIMEOUT
+    );
+  });
 });

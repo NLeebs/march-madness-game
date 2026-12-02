@@ -6,6 +6,7 @@ import { RootState, appStateActions, tournamentActions } from "@/store";
 import { delay, requireConferenceMap } from "@/src/functions";
 import { usePlaySeason } from "@/src/hooks";
 import { storeSeason } from "@/src/utils";
+import { isRateLimitError } from "@/utils/errorHandling";
 import { BasketballSVG } from "@/src/components/Graphics";
 import {
   SMALL_BREAK_POINT,
@@ -47,8 +48,12 @@ export const StartButton = ({
     onSuccess: (result) =>
       storeSeason(dispatch, result, requireConferenceMap(teamStats)),
   });
-  // The season request goes once per game; a second click does nothing.
+  // The season request goes once per game; a second click does nothing
+  // (unless the request was rate-limited, which lets Start work again).
   const startedRef = useRef(false);
+  // Set when this click's season request answers 429, so the end of the
+  // transition doesn't start the season (App toasts and resets the screen).
+  const rateLimitedRef = useRef(false);
   // Errors thrown in a click handler skip the error boundary; rethrow during render.
   const [submitError, setSubmitError] = useState<unknown>(null);
   if (submitError) throw submitError;
@@ -78,11 +83,26 @@ export const StartButton = ({
   const activateRegularSeason = async () => {
     if (startedRef.current) return;
     startedRef.current = true;
+    rateLimitedRef.current = false;
     try {
       // The server plays the season while the transition runs.
-      mutate({ yearId });
+      mutate(
+        { yearId },
+        {
+          onError: (error) => {
+            // Other errors are thrown to the error boundary by the hook.
+            if (!isRateLimitError(error)) return;
+            rateLimitedRef.current = true;
+            startedRef.current = false;
+          },
+        }
+      );
       dispatch(appStateActions.activateTransition());
       await Promise.all([delay(TIMER_BETWEEN_APP_STATES)]).then(() => {
+        if (rateLimitedRef.current) {
+          rateLimitedRef.current = false;
+          return;
+        }
         dispatch(tournamentActions.setYearId(yearId));
         dispatch(
           tournamentActions.setTournamentScoringRulesId(tournamentScoringRuleId)
