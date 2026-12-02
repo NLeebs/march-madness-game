@@ -59,3 +59,25 @@ export class InternalServerError extends AppError {
     this.name = "InternalServerError";
   }
 }
+
+export type RateLimitWindow = "minute" | "day" | "global";
+
+export class RateLimitError extends AppError {
+  public readonly retryAfterSeconds: number;
+  public readonly window: RateLimitWindow;
+
+  constructor(
+    retryAfterSeconds: number,
+    window: RateLimitWindow,
+    message: string = "Too many requests, please try again later"
+  ) {
+    super(message, 429, true, "RATE_LIMIT_EXCEEDED");
+    this.name = "RateLimitError";
+    this.retryAfterSeconds = retryAfterSeconds;
+    this.window = window;
+  }
+}
+
+export function isRateLimitError(error: unknown): error is RateLimitError {
+  return error instanceof RateLimitError;
+}

@@ -1,10 +1,11 @@
-import { AppError } from "@/utils/errorHandling";
+import { AppError, RateLimitError, type RateLimitWindow } from "@/utils/errorHandling";
 
 /** The parts of handleApiError's JSON body that say why a request failed. */
 type ApiErrorReason = {
   message: string;
   code?: string;
   details?: { field: string; message: string }[];
+  rateLimit?: { retryAfterSeconds: number; window: RateLimitWindow };
 };
 
 /**
@@ -22,8 +23,12 @@ export async function apiError(response: Response, action: string): Promise<AppE
   const fields = reason.details?.length
     ? ` [${reason.details.map((d) => `${d.field}: ${d.message}`).join("; ")}]`
     : "";
+  const message = `Failed to ${action} (${status}): ${reason.message}${fields}`;
+  if (response.status === 429 && reason.code === "RATE_LIMIT_EXCEEDED" && reason.rateLimit) {
+    return new RateLimitError(reason.rateLimit.retryAfterSeconds, reason.rateLimit.window, message);
+  }
   return new AppError(
-    `Failed to ${action} (${status}): ${reason.message}${fields}`,
+    message,
     response.status,
     true,
     reason.code
@@ -46,7 +51,18 @@ async function readApiErrorReason(response: Response): Promise<ApiErrorReason | 
     "details" in error && Array.isArray(error.details)
       ? error.details.filter(isFieldDetail)
       : undefined;
-  return { message: error.message, code, details };
+  const rateLimit =
+    "details" in error && !Array.isArray(error.details) ? readRateLimit(error.details) : undefined;
+  return { message: error.message, code, details, rateLimit };
+}
+
+function readRateLimit(details: unknown): ApiErrorReason["rateLimit"] {
+  if (typeof details !== "object" || details === null) return undefined;
+  if (!("retryAfterSeconds" in details) || !("window" in details)) return undefined;
+  const { retryAfterSeconds, window } = details;
+  if (typeof retryAfterSeconds !== "number" || !(retryAfterSeconds > 0)) return undefined;
+  if (window !== "minute" && window !== "day" && window !== "global") return undefined;
+  return { retryAfterSeconds, window };
 }
 
 function isFieldDetail(detail: unknown): detail is { field: string; message: string } {
