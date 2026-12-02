@@ -112,3 +112,15 @@ Note: a season 429 can arrive before the start screen has gone (the request is f
 - Hash truncation length.
 - Exact season reset sequence and toast wording.
 - pgTAP file number.
+
+## Review follow-ups (2026-12-02)
+
+A code review of the built branch changed these points; they supersede the text above where it differs.
+
+- **Daily windows group IPv6 by /48** (the minute window stays per /64). ISPs hand a subscriber a /56 or /48, so per-/64 daily keys let one subscriber multiply the daily allowance by rotating addresses.
+- **Tournament per-IP daily limit is 100** (was 200), a fifth of the site-wide cap, so one network can't use up the day alone.
+- **The site-wide cap counts saved brackets, not requests.** `check_rate_limits` takes `p_increments boolean[]`; the route checks `tournament:global:day` without counting, and `countSavedBracket()` counts it after `playTournament` returns a `bracketId` (never on a preview, a 400 or a failed save). It never throws. Concurrent saves can overshoot 500 by a few; that is fine.
+- **Any 429 is a toast.** A 429 without our limiter's details (e.g. Vercel's firewall) becomes a minute `RateLimitError`, using `Retry-After` when present (else 60 s).
+- **Toast copy uses the retry time** ("Try again in about 5 hours"), because the daily windows reset at UTC midnight, which is the same evening in the US, not "tomorrow".
+- **The handled season 429 is removed from the mutation cache**, which outlives the game page, so client navigation back to `/` does not toast it again.
+- **A cheap in-memory burst limit (60/minute per IP and route, per instance) runs before body validation** on both routes, so malformed bodies and forged tokens are capped too. It is far above the Postgres minute limits, so real players never meet it; the map clears expired entries past 10,000 keys.
