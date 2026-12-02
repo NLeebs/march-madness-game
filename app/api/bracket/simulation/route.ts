@@ -5,11 +5,11 @@ import {
   validateRequest,
   validateMethod,
   validateContentType,
-  rateLimit,
   validateOrigin,
   combineMiddleware,
 } from "@/utils/errorHandling";
 import { getAllowedOrigins } from "@/utils/api/allowedOrigins";
+import { enforceRateLimit } from "@/utils/api/rateLimit";
 import { getSessionUserId } from "@/utils/api/getSessionUserId";
 import { SimulationRequestSchema } from "./schema";
 
@@ -17,9 +17,6 @@ const securityMiddleware = combineMiddleware(
   validateMethod(["POST"]),
   validateContentType(["application/json"]),
   validateOrigin(getAllowedOrigins(), true),
-  // Per IP, per server instance. A player sends one request per game, and an
-  // over-limit request ends their game, so leave room for shared networks.
-  rateLimit(60, 60000),
 );
 
 export async function POST(req: NextRequest) {
@@ -27,6 +24,9 @@ export async function POST(req: NextRequest) {
     await securityMiddleware(req);
 
     const body = await validateRequest(SimulationRequestSchema)(req);
+
+    // Limits are per IP in Postgres (utils/api/rateLimit.ts).
+    await enforceRateLimit(req, "tournament");
 
     // The session decides who owns the bracket; the body's anonUserId only
     // counts for logged-out players.

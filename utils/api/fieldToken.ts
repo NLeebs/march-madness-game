@@ -39,7 +39,7 @@ const PayloadSchema = z
   })
   .strict();
 
-function resolveSecret(secret?: string): string {
+export function resolveGameSigningSecret(secret?: string): string {
   const s = secret ?? process.env.GAME_SIGNING_SECRET;
   if (!s || s.length < MIN_SECRET_LENGTH) {
     throw new Error(
@@ -56,7 +56,7 @@ export function signFieldToken(
   claims: FieldClaims,
   opts: { now?: number; secret?: string } = {},
 ): string {
-  const secret = resolveSecret(opts.secret);
+  const secret = resolveGameSigningSecret(opts.secret);
   const iat = Math.floor((opts.now ?? Date.now()) / 1000);
   const payload = Buffer.from(
     JSON.stringify({ v: 1, yearId: claims.yearId, field: claims.field, iat }),
@@ -68,7 +68,7 @@ export function verifyFieldToken(
   token: string,
   opts: { now?: number; secret?: string } = {},
 ): VerifiedField {
-  const secret = resolveSecret(opts.secret);
+  const secret = resolveGameSigningSecret(opts.secret);
   const invalid = () => new ValidationError(FIELD_TOKEN_INVALID);
 
   if (typeof token !== "string") throw invalid();

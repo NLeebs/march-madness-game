@@ -1,12 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 import { POST } from "@/app/api/season/route";
-import { ValidationError } from "@/utils/errorHandling";
+import { RateLimitError, ValidationError } from "@/utils/errorHandling";
 
 const mockPlaySeason = vi.fn();
+const mockEnforceRateLimit = vi.fn();
 
 vi.mock("@/application/useCases", () => ({
   playSeason: (...args: unknown[]) => mockPlaySeason(...args),
+}));
+
+vi.mock("@/utils/api/rateLimit", () => ({
+  enforceRateLimit: (...args: unknown[]) => mockEnforceRateLimit(...args),
 }));
 
 vi.mock("@/utils/api/allowedOrigins", () => ({
@@ -35,6 +40,7 @@ describe("POST /api/season", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("NODE_ENV", "development");
+    mockEnforceRateLimit.mockResolvedValue(undefined);
     mockPlaySeason.mockResolvedValue({ yearId: YEAR_ID, fieldToken: "t" });
   });
 
@@ -49,6 +55,29 @@ describe("POST /api/season", () => {
     const response = await POST(createRequest({ yearId: "2024" }));
     expect(response.status).toBe(400);
     expect(mockPlaySeason).not.toHaveBeenCalled();
+  });
+
+  it("returns 429 with Retry-After when the limiter denies", async () => {
+    mockEnforceRateLimit.mockRejectedValue(new RateLimitError(42, "minute"));
+    const response = await POST(createRequest({ yearId: YEAR_ID }));
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("42");
+    expect((await response.json()).error.details).toEqual({
+      retryAfterSeconds: 42,
+      window: "minute",
+    });
+    expect(mockPlaySeason).not.toHaveBeenCalled();
+  });
+
+  it("checks the season limit", async () => {
+    await POST(createRequest({ yearId: YEAR_ID }));
+    expect(mockEnforceRateLimit).toHaveBeenCalledWith(expect.anything(), "season");
+  });
+
+  it("does not spend budget on a bad body", async () => {
+    const response = await POST(createRequest({ yearId: "2024" }));
+    expect(response.status).toBe(400);
+    expect(mockEnforceRateLimit).not.toHaveBeenCalled();
   });
 
   it("returns 400 when content-type is not application/json", async () => {
