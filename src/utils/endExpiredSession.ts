@@ -1,5 +1,6 @@
-// Not exported from the src/utils barrel: the crash pages import that barrel and
-// must load even when the Supabase client cannot (globalErrorIsolation.test.tsx).
+// Not exported from the src/utils barrel: app/global-error.tsx reaches that barrel
+// through CrashScreen's Button (cn) and must load even when the Supabase client
+// cannot (globalErrorIsolation.test.tsx).
 import { toast } from "sonner";
 import { supabase } from "@/infrastructure/db/supabaseClient";
 import { AppError } from "@/utils/errorHandling";
