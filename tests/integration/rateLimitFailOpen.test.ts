@@ -94,6 +94,7 @@ describe("rate limiter failing open", () => {
 
     expect(response.status).toBe(201);
     expect(mockPlayTournament).toHaveBeenCalledTimes(1);
-    expect(mockCheck).toHaveBeenCalledTimes(1);
+    // The limits before the save, then counting the saved bracket; both fail open.
+    expect(mockCheck).toHaveBeenCalledTimes(2);
   });
 });

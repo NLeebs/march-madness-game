@@ -22,7 +22,10 @@ import {
   normaliseIp,
   rateLimitKey,
   enforceRateLimit,
+  enforceBurstLimit,
+  countSavedBracket,
   resetRateLimitReportsForTests,
+  resetBurstLimitForTests,
 } from "@/utils/api/rateLimit";
 
 function req(headers: Record<string, string> = {}): NextRequest {
@@ -36,6 +39,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("GAME_SIGNING_SECRET", "s".repeat(40));
   resetRateLimitReportsForTests();
+  resetBurstLimitForTests();
   mockCheck.mockResolvedValue({ deniedKey: null, retryAfterSeconds: null });
 });
 
@@ -79,12 +83,29 @@ describe("normaliseIp", () => {
   it("returns unparsable input unchanged", () => {
     expect(normaliseIp("not-an-ip")).toBe("not-an-ip");
   });
+
+  it("reduces IPv6 to a wider prefix when asked", () => {
+    expect(normaliseIp("2001:db8:1:ff00::1", 48)).toBe("2001:db8:1::/48");
+    expect(normaliseIp("203.0.113.5", 48)).toBe("203.0.113.5");
+  });
 });
 
 describe("rateLimitKey", () => {
   it("is the same for one /64", () => {
     expect(rateLimitKey("season", "minute", "2001:db8:0:1::1")).toBe(
       rateLimitKey("season", "minute", "2001:db8:0:1:ffff::2"),
+    );
+  });
+
+  it("counts the day window per /48, so one subscriber can't rotate through /64s", () => {
+    expect(rateLimitKey("tournament", "day", "2001:db8:1:ff00::1")).toBe(
+      rateLimitKey("tournament", "day", "2001:db8:1:aa:ffff::2"),
+    );
+  });
+
+  it("keeps the minute window per /64", () => {
+    expect(rateLimitKey("tournament", "minute", "2001:db8:1:ff00::1")).not.toBe(
+      rateLimitKey("tournament", "minute", "2001:db8:1:aa::1"),
     );
   });
 
@@ -118,13 +139,21 @@ describe("enforceRateLimit", () => {
         key: rateLimitKey("tournament", "minute", ip),
         windowSeconds: 60,
         limit: 10,
+        increment: true,
       },
       {
         key: rateLimitKey("tournament", "day", ip),
         windowSeconds: 86400,
-        limit: 200,
+        limit: 100,
+        increment: true,
       },
-      { key: "tournament:global:day", windowSeconds: 86400, limit: 500 },
+      // Checked here, counted only once a bracket is saved (countSavedBracket).
+      {
+        key: "tournament:global:day",
+        windowSeconds: 86400,
+        limit: 500,
+        increment: false,
+      },
     ]);
   });
 
@@ -135,11 +164,13 @@ describe("enforceRateLimit", () => {
         key: rateLimitKey("season", "minute", ip),
         windowSeconds: 60,
         limit: 20,
+        increment: true,
       },
       {
         key: rateLimitKey("season", "day", ip),
         windowSeconds: 86400,
         limit: 500,
+        increment: true,
       },
     ]);
   });
@@ -216,5 +247,62 @@ describe("enforceRateLimit", () => {
     expect(mockCapture.mock.calls[0]![1]).toEqual({
       tags: { source: "rate-limit", kind: "limiter-failed" },
     });
+  });
+});
+
+describe("countSavedBracket", () => {
+  it("counts one saved bracket against the site-wide cap", async () => {
+    await countSavedBracket();
+    expect(mockCheck).toHaveBeenCalledWith([
+      {
+        key: "tournament:global:day",
+        windowSeconds: 86400,
+        limit: 500,
+        increment: true,
+      },
+    ]);
+  });
+
+  it("never throws, reporting a failure", async () => {
+    mockCheck.mockRejectedValue(new Error("Failed to check rate limit: x"));
+    await expect(countSavedBracket()).resolves.toBeUndefined();
+    expect(mockCapture).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("enforceBurstLimit", () => {
+  const ip = "203.0.113.5";
+
+  it("allows 60 requests a minute per IP and route, then throws a minute RateLimitError", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:10Z"));
+    const r = req({ "x-forwarded-for": ip });
+    for (let i = 0; i < 60; i++) enforceBurstLimit(r, "tournament");
+
+    const error = (() => {
+      try {
+        enforceBurstLimit(r, "tournament");
+      } catch (e) {
+        return e;
+      }
+    })();
+    expect(error).toBeInstanceOf(RateLimitError);
+    expect((error as RateLimitError).window).toBe("minute");
+    expect((error as RateLimitError).retryAfterSeconds).toBe(50);
+
+    expect(() => enforceBurstLimit(r, "season")).not.toThrow();
+    expect(() =>
+      enforceBurstLimit(req({ "x-forwarded-for": "203.0.113.6" }), "tournament"),
+    ).not.toThrow();
+    expect(mockCheck).not.toHaveBeenCalled();
+  });
+
+  it("starts again in the next minute", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:10Z"));
+    const r = req({ "x-forwarded-for": ip });
+    for (let i = 0; i < 60; i++) enforceBurstLimit(r, "season");
+    vi.setSystemTime(new Date("2026-01-01T00:01:00Z"));
+    expect(() => enforceBurstLimit(r, "season")).not.toThrow();
   });
 });

@@ -6,6 +6,8 @@ export type RateLimitCheck = {
   key: string;
   windowSeconds: number;
   limit: number;
+  /** false: only check the counter (denied once it holds `limit`), don't add to it. */
+  increment: boolean;
 };
 
 export type RateLimitResult = {
@@ -24,12 +26,13 @@ export class RateLimitRepository {
     this.supabase = createSupabaseServiceRoleClient();
   }
 
-  /** Counts one hit against every check; reports the first key over its limit, if any. */
+  /** Counts one hit against every counted check; reports the first key over its limit, if any. */
   async check(checks: RateLimitCheck[]): Promise<RateLimitResult> {
     const { data, error } = await this.supabase.rpc("check_rate_limits", {
       p_keys: checks.map((check) => check.key),
       p_window_seconds: checks.map((check) => check.windowSeconds),
       p_limits: checks.map((check) => check.limit),
+      p_increments: checks.map((check) => check.increment),
     });
 
     if (error) {

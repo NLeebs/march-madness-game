@@ -24,14 +24,15 @@ describe("RateLimitRepository.check", () => {
     });
 
     const result = await new RateLimitRepository().check([
-      { key: "a", windowSeconds: 60, limit: 10 },
-      { key: "b", windowSeconds: 86400, limit: 200 },
+      { key: "a", windowSeconds: 60, limit: 10, increment: true },
+      { key: "b", windowSeconds: 86400, limit: 200, increment: false },
     ]);
 
     expect(rpc).toHaveBeenCalledWith("check_rate_limits", {
       p_keys: ["a", "b"],
       p_window_seconds: [60, 86400],
       p_limits: [10, 200],
+      p_increments: [true, false],
     });
     expect(result).toEqual({ deniedKey: "a", retryAfterSeconds: 12 });
   });
@@ -43,7 +44,7 @@ describe("RateLimitRepository.check", () => {
     });
 
     const result = await new RateLimitRepository().check([
-      { key: "a", windowSeconds: 60, limit: 10 },
+      { key: "a", windowSeconds: 60, limit: 10, increment: true },
     ]);
 
     expect(result).toEqual({ deniedKey: null, retryAfterSeconds: null });
@@ -53,7 +54,7 @@ describe("RateLimitRepository.check", () => {
     rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
 
     await expect(
-      new RateLimitRepository().check([{ key: "a", windowSeconds: 60, limit: 10 }]),
+      new RateLimitRepository().check([{ key: "a", windowSeconds: 60, limit: 10, increment: true }]),
     ).rejects.toThrow("Failed to check rate limit: boom");
   });
 
@@ -61,7 +62,7 @@ describe("RateLimitRepository.check", () => {
     rpc.mockResolvedValue({ data: [], error: null });
 
     await expect(
-      new RateLimitRepository().check([{ key: "a", windowSeconds: 60, limit: 10 }]),
+      new RateLimitRepository().check([{ key: "a", windowSeconds: 60, limit: 10, increment: true }]),
     ).rejects.toThrow("Failed to check rate limit: no result");
   });
 });

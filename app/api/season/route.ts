@@ -9,7 +9,7 @@ import {
   combineMiddleware,
 } from "@/utils/errorHandling";
 import { getAllowedOrigins } from "@/utils/api/allowedOrigins";
-import { enforceRateLimit } from "@/utils/api/rateLimit";
+import { enforceBurstLimit, enforceRateLimit } from "@/utils/api/rateLimit";
 import { SeasonRequestSchema } from "./schema";
 
 const securityMiddleware = combineMiddleware(
@@ -21,6 +21,9 @@ const securityMiddleware = combineMiddleware(
 export async function POST(req: NextRequest) {
   try {
     await securityMiddleware(req);
+
+    // Cheap per-instance cap, before the body is read.
+    enforceBurstLimit(req, "season");
 
     const body = await validateRequest(SeasonRequestSchema)(req);
 

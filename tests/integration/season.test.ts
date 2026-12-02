@@ -5,6 +5,7 @@ import { RateLimitError, ValidationError } from "@/utils/errorHandling";
 
 const mockPlaySeason = vi.fn();
 const mockEnforceRateLimit = vi.fn();
+const mockEnforceBurstLimit = vi.fn();
 
 vi.mock("@/application/useCases", () => ({
   playSeason: (...args: unknown[]) => mockPlaySeason(...args),
@@ -12,6 +13,7 @@ vi.mock("@/application/useCases", () => ({
 
 vi.mock("@/utils/api/rateLimit", () => ({
   enforceRateLimit: (...args: unknown[]) => mockEnforceRateLimit(...args),
+  enforceBurstLimit: (...args: unknown[]) => mockEnforceBurstLimit(...args),
 }));
 
 vi.mock("@/utils/api/allowedOrigins", () => ({
@@ -41,6 +43,7 @@ describe("POST /api/season", () => {
     vi.clearAllMocks();
     vi.stubEnv("NODE_ENV", "development");
     mockEnforceRateLimit.mockResolvedValue(undefined);
+    mockEnforceBurstLimit.mockReturnValue(undefined);
     mockPlaySeason.mockResolvedValue({ yearId: YEAR_ID, fieldToken: "t" });
   });
 
@@ -72,6 +75,16 @@ describe("POST /api/season", () => {
   it("checks the season limit", async () => {
     await POST(createRequest({ yearId: YEAR_ID }));
     expect(mockEnforceRateLimit).toHaveBeenCalledWith(expect.anything(), "season");
+  });
+
+  it("answers 429 from the burst limit before reading the body", async () => {
+    mockEnforceBurstLimit.mockImplementation(() => {
+      throw new RateLimitError(30, "minute");
+    });
+    const response = await POST(createRequest({ yearId: "2024" }));
+    expect(response.status).toBe(429);
+    expect(mockEnforceBurstLimit).toHaveBeenCalledWith(expect.anything(), "season");
+    expect(mockEnforceRateLimit).not.toHaveBeenCalled();
   });
 
   it("does not spend budget on a bad body", async () => {

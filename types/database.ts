@@ -407,7 +407,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "check_rate_limits":
-{ Args: { "p_keys": (string)[],"p_limits": (number)[],"p_window_seconds": (number)[] }; Returns: {
+{ Args: { "p_increments"?: (boolean)[],"p_keys": (string)[],"p_limits": (number)[],"p_window_seconds": (number)[] }; Returns: {
               "denied_key": string,"retry_after_seconds": number
             }[]
                            },

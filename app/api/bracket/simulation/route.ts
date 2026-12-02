@@ -10,7 +10,11 @@ import {
 } from "@/utils/errorHandling";
 import { getAllowedOrigins } from "@/utils/api/allowedOrigins";
 import { verifyFieldToken } from "@/utils/api/fieldToken";
-import { enforceRateLimit } from "@/utils/api/rateLimit";
+import {
+  countSavedBracket,
+  enforceBurstLimit,
+  enforceRateLimit,
+} from "@/utils/api/rateLimit";
 import { getSessionUserId } from "@/utils/api/getSessionUserId";
 import { SimulationRequestSchema } from "./schema";
 
@@ -23,6 +27,9 @@ const securityMiddleware = combineMiddleware(
 export async function POST(req: NextRequest) {
   try {
     await securityMiddleware(req);
+
+    // Cheap per-instance cap, before the body is read or the token checked.
+    enforceBurstLimit(req, "tournament");
 
     const body = await validateRequest(SimulationRequestSchema)(req);
 
@@ -44,6 +51,9 @@ export async function POST(req: NextRequest) {
       userId,
       anonUserId,
     });
+
+    // The site-wide cap counts saved brackets only (a preview saves none).
+    if (result.bracketId !== null) await countSavedBracket();
 
     return NextResponse.json(result, { status: 201 });
   } catch (error) {

@@ -10,6 +10,8 @@ const mockPlayTournament = vi.fn();
 const mockGetSessionUserId = vi.fn();
 const mockEnforceRateLimit = vi.fn();
 const mockVerifyFieldToken = vi.fn();
+const mockEnforceBurstLimit = vi.fn();
+const mockCountSavedBracket = vi.fn();
 
 vi.mock("@/application/useCases", () => ({
   playTournament: (...args: unknown[]) => mockPlayTournament(...args),
@@ -25,6 +27,8 @@ vi.mock("@/utils/api/fieldToken", () => ({
 
 vi.mock("@/utils/api/rateLimit", () => ({
   enforceRateLimit: (...args: unknown[]) => mockEnforceRateLimit(...args),
+  enforceBurstLimit: (...args: unknown[]) => mockEnforceBurstLimit(...args),
+  countSavedBracket: () => mockCountSavedBracket(),
 }));
 
 vi.mock("@/utils/api/allowedOrigins", () => ({
@@ -97,6 +101,8 @@ describe("POST /api/bracket/simulation", () => {
     vi.clearAllMocks();
     vi.stubEnv("NODE_ENV", "development");
     mockEnforceRateLimit.mockResolvedValue(undefined);
+    mockEnforceBurstLimit.mockReturnValue(undefined);
+    mockCountSavedBracket.mockResolvedValue(undefined);
     mockVerifyFieldToken.mockReturnValue({});
     mockGetSessionUserId.mockResolvedValue(null);
     mockPlayTournament.mockResolvedValue({
@@ -200,6 +206,47 @@ describe("POST /api/bracket/simulation", () => {
 
       expect(mockVerifyFieldToken).toHaveBeenCalledWith("a.token");
       expect(mockEnforceRateLimit).toHaveBeenCalledTimes(1);
+    });
+
+    it("answers 429 from the burst limit before reading the body", async () => {
+      mockEnforceBurstLimit.mockImplementation(() => {
+        throw new RateLimitError(30, "minute");
+      });
+
+      const response = await POST(
+        createRequest(buildValidBody({ playerScore: 100 }))
+      );
+
+      expect(response.status).toBe(429);
+      expect(mockEnforceBurstLimit).toHaveBeenCalledWith(
+        expect.anything(),
+        "tournament"
+      );
+      expect(mockVerifyFieldToken).not.toHaveBeenCalled();
+      expect(mockEnforceRateLimit).not.toHaveBeenCalled();
+    });
+
+    it("counts a saved bracket against the site-wide cap", async () => {
+      await POST(createRequest(buildValidBody()));
+
+      expect(mockCountSavedBracket).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not count an unsaved bracket (preview) against the site-wide cap", async () => {
+      mockPlayTournament.mockResolvedValue({ bracketId: null, playerScore: 10 });
+
+      const response = await POST(createRequest(buildValidBody()));
+
+      expect(response.status).toBe(201);
+      expect(mockCountSavedBracket).not.toHaveBeenCalled();
+    });
+
+    it("does not count a request the use case rejects", async () => {
+      mockPlayTournament.mockRejectedValue(new ValidationError("bad picks"));
+
+      await POST(createRequest(buildValidBody()));
+
+      expect(mockCountSavedBracket).not.toHaveBeenCalled();
     });
 
     it("does not spend budget on a body that fails validation", async () => {
