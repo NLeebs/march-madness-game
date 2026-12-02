@@ -27,6 +27,14 @@ describe("getUserTotalStatsByYearId", () => {
     expect(result).toEqual(expectedStats);
   });
 
+  it("returns null when the repository finds no stats", async () => {
+    mockGetUserTotalStatsByYearId.mockResolvedValue(null);
+
+    const result = await getUserTotalStatsByYearId("user-uuid-123", "year-uuid-1");
+
+    expect(result).toBeNull();
+  });
+
   it("should forward both userId and yearId to the repository", async () => {
     mockGetUserTotalStatsByYearId.mockResolvedValue(buildUserTotalStats());
 
@@ -53,10 +61,10 @@ describe("getUserTotalStatsByYearId", () => {
       "year-uuid-1",
     );
 
-    expect(result.high_score).toBe(150);
-    expect(result.low_score).toBe(30);
-    expect(result.average_score).toBe(95.0);
-    expect(result.average_score_rank).toBe(2);
+    expect(result?.high_score).toBe(150);
+    expect(result?.low_score).toBe(30);
+    expect(result?.average_score).toBe(95.0);
+    expect(result?.average_score_rank).toBe(2);
   });
 
   it("should return stats with expected bracket totals", async () => {
@@ -73,10 +81,10 @@ describe("getUserTotalStatsByYearId", () => {
       "year-uuid-1",
     );
 
-    expect(result.total_brackets).toBe(25);
-    expect(result.total_picks).toBe(1575);
-    expect(result.total_correct_picks).toBe(900);
-    expect(result.correct_pick_percentage).toBe(57.14);
+    expect(result?.total_brackets).toBe(25);
+    expect(result?.total_picks).toBe(1575);
+    expect(result?.total_correct_picks).toBe(900);
+    expect(result?.correct_pick_percentage).toBe(57.14);
   });
 
   it("should return stats with round-level accuracy fields", async () => {
@@ -95,12 +103,12 @@ describe("getUserTotalStatsByYearId", () => {
       "year-uuid-1",
     );
 
-    expect(result.round_one_correct_percentage).toBe(75.0);
-    expect(result.round_two_correct_percentage).toBe(60.0);
-    expect(result.sweet_sixteen_correct_percentage).toBe(50.0);
-    expect(result.elite_eight_correct_percentage).toBe(40.0);
-    expect(result.final_four_correct_percentage).toBe(25.0);
-    expect(result.champion_correct_percentage).toBe(10.0);
+    expect(result?.round_one_correct_percentage).toBe(75.0);
+    expect(result?.round_two_correct_percentage).toBe(60.0);
+    expect(result?.sweet_sixteen_correct_percentage).toBe(50.0);
+    expect(result?.elite_eight_correct_percentage).toBe(40.0);
+    expect(result?.final_four_correct_percentage).toBe(25.0);
+    expect(result?.champion_correct_percentage).toBe(10.0);
   });
 
   it("should propagate errors when the repository throws", async () => {

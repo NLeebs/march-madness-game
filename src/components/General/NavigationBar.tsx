@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/infrastructure/db/supabaseClient";
 import { useAuth } from "@/src/hooks";
@@ -10,6 +10,8 @@ import {
   UserAuthentication,
 } from "@/src/components";
 import { PRIMARY_COLOR, SECONDARY_COLOR } from "@/src/constants";
+// Imported directly, not through the src/utils barrel (see endExpiredSession.ts).
+import { noteDeliberateSignOut } from "@/src/utils/endExpiredSession";
 
 export const NavigationBar = () => {
   const { user } = useAuth();
@@ -37,6 +39,7 @@ export const NavigationBar = () => {
   };
 
   const handleLogout = async () => {
+    noteDeliberateSignOut();
     const { error: logoutError } = await supabase.auth.signOut();
     if (logoutError) {
       console.error("Error logging out:", logoutError);

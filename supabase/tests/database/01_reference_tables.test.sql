@@ -1,5 +1,5 @@
 begin;
-select plan(30);
+select plan(32);
 
 select tests.clear_authentication();
 create temp table fx (name text primary key, id uuid);
@@ -61,9 +61,11 @@ select throws_ok($$insert into public.rounds (round_name) values ('x')$$, '42501
 
 -- tournament_round_scoring: readable by everyone (the server scores with it), writable by no client
 select is((select count(*) from public.tournament_round_scoring), 1::bigint, 'anon sees tournament_round_scoring');
+select is((select count(*) from (select s.score, s.created_at, r.round_name from public.tournament_round_scoring s join public.rounds r on r.id = s.round_id) q), 1::bigint, 'anon reads round points joined to rounds (getRoundPoints)');
 
 select tests.authenticate_as((select id from fx where name = 'user_a'));
 select is((select count(*) from public.tournament_round_scoring), 1::bigint, 'authenticated without user_role sees tournament_round_scoring');
+select is((select count(*) from (select s.score, s.created_at, r.round_name from public.tournament_round_scoring s join public.rounds r on r.id = s.round_id) q), 1::bigint, 'authenticated reads round points joined to rounds (getRoundPoints)');
 
 select tests.authenticate_as((select id from fx where name = 'user_a'), '{"user_role":"admin"}');
 select is((select count(*) from public.tournament_round_scoring), 1::bigint, 'user_role admin sees tournament_round_scoring');

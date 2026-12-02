@@ -1,5 +1,4 @@
 import { createSupabaseServerClient } from "@/infrastructure/db/supabaseServer";
-import { createSupabaseServiceRoleClient } from "@/infrastructure/db/supabaseServiceRole";
 import {
   BracketSupabase,
   BracketScoringRuleSupabase,
@@ -139,25 +138,24 @@ export class TournamentRepository {
     return bracketsData;
   }
 
+  /**
+   * The player's stats for the year, or null when they have no stats row yet:
+   * no bracket in the year, or the 30-minute refresh_user_stats job has not
+   * counted their brackets yet. null does not mean "no brackets".
+   */
   async getUserTotalStatsByYearId(
     userId: string,
     yearId: string,
-  ): Promise<UserTotalStatsSupabase> {
+  ): Promise<UserTotalStatsSupabase | null> {
     const { data: userTotalStatsData, error } = await this.supabase
       .from("user_total_stats")
       .select("*")
       .eq("user_id", userId)
       .eq("year_id", yearId)
-      .single();
+      .maybeSingle();
 
     if (error) {
       throw new Error(`Failed to fetch user total stats: ${error.message}`);
-    }
-
-    if (!userTotalStatsData) {
-      throw new Error(
-        `No user total stats found for user_id: ${userId} and year_id: ${yearId}`,
-      );
     }
 
     return userTotalStatsData;
@@ -169,8 +167,7 @@ export class TournamentRepository {
    * has no points.
    */
   async getRoundPoints(): Promise<RoundPoints> {
-    // Step 13b: switch to this.supabase once migration 20261130120000 is live in production.
-    const { data, error } = await createSupabaseServiceRoleClient()
+    const { data, error } = await this.supabase
       .from("tournament_round_scoring")
       .select("score, created_at, rounds(round_name)")
       .order("created_at", { ascending: false });
