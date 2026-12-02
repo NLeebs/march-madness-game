@@ -2,7 +2,10 @@
 import React, { useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState, appStateActions, tournamentActions } from "@/store";
+import { toast } from "sonner";
+import { isRateLimitError } from "@/utils/errorHandling";
 import { useAuth, usePlayTournament } from "@/src/hooks";
+import { rateLimitMessage } from "@/src/utils";
 import { getAnonUserId } from "@/src/utils/getAnonUserId";
 import { BasketballSVG } from "@/src/components/Graphics";
 import { PRIMARY_COLOR, SECONDARY_COLOR } from "@/src/constants";
@@ -55,6 +58,12 @@ export const PlayTournamentButton = () => {
             tournamentActions.setSimulation({ playin, rounds, roundPoints, score })
           );
           dispatch(appStateActions.activateTournamentPlayinGamesState());
+        },
+        onError: (error) => {
+          // Other errors are thrown to the error boundary by the hook.
+          if (!isRateLimitError(error)) return;
+          toast(rateLimitMessage(error));
+          submittedRef.current = false;
         },
       }
     );

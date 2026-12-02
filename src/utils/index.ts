@@ -4,6 +4,7 @@ export * from "./crashReporting";
 export * from "./exposeStoreForE2e";
 export * from "./playSeasonPost";
 export * from "./playTournamentPost";
+export * from "./rateLimitMessage";
 export * from "./spamDetection";
 export * from "./storeSeason";
 export * from "./twMerge";
