@@ -12,12 +12,16 @@ type ApiErrorReason = {
  * An AppError carrying the server's reason (message, code, failing fields), so
  * a crash report says why the server refused: "Failed to <action> (<status>
  * <code>): <message> [<field>: <message>; ...]". Tolerates a body that is not
- * handleApiError's JSON (e.g. a proxy's HTML page).
+ * handleApiError's JSON (e.g. a proxy's HTML page). Every 429 is a
+ * RateLimitError (a toast, never the crash screen); one that is not from our
+ * limiter (e.g. Vercel's firewall) counts as a minute limit.
  */
 export async function apiError(response: Response, action: string): Promise<AppError> {
   const reason = await readApiErrorReason(response);
   if (!reason) {
-    return new AppError(`Failed to ${action} (${response.status})`, response.status);
+    const message = `Failed to ${action} (${response.status})`;
+    if (response.status === 429) return fallbackRateLimitError(response, message);
+    return new AppError(message, response.status);
   }
   const status = reason.code ? `${response.status} ${reason.code}` : `${response.status}`;
   const fields = reason.details?.length
@@ -27,12 +31,20 @@ export async function apiError(response: Response, action: string): Promise<AppE
   if (response.status === 429 && reason.code === "RATE_LIMIT_EXCEEDED" && reason.rateLimit) {
     return new RateLimitError(reason.rateLimit.retryAfterSeconds, reason.rateLimit.window, message);
   }
+  if (response.status === 429) return fallbackRateLimitError(response, message);
   return new AppError(
     message,
     response.status,
     true,
     reason.code
   );
+}
+
+/** A 429 without our limiter's details: a minute limit, waiting Retry-After seconds (else 60). */
+function fallbackRateLimitError(response: Response, message: string): RateLimitError {
+  const retryAfter = Number(response.headers.get("Retry-After"));
+  const retryAfterSeconds = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 60;
+  return new RateLimitError(retryAfterSeconds, "minute", message);
 }
 
 async function readApiErrorReason(response: Response): Promise<ApiErrorReason | undefined> {

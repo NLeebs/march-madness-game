@@ -26,19 +26,28 @@ describe("apiError", () => {
     );
   });
 
-  it("keeps a 429 without valid details a plain AppError", async () => {
+  it("treats a 429 without valid details as a minute rate limit, using Retry-After", async () => {
     const e = await apiError(
-      jsonResponse(429, { message: "slow down", code: "RATE_LIMIT_EXCEEDED" }),
+      new Response(JSON.stringify({ success: false, error: { message: "slow down" } }), {
+        status: 429,
+        headers: { "Retry-After": "120" },
+      }),
       "x"
     );
-    expect(isRateLimitError(e)).toBe(false);
+    expect(isRateLimitError(e)).toBe(true);
+    if (!isRateLimitError(e)) return;
+    expect(e.window).toBe("minute");
+    expect(e.retryAfterSeconds).toBe(120);
     expect(e.statusCode).toBe(429);
   });
 
-  it("keeps a 429 HTML body a plain AppError", async () => {
+  it("treats a 429 HTML body (e.g. a proxy) as a minute rate limit", async () => {
     const e = await apiError(new Response("<html>429</html>", { status: 429 }), "x");
-    expect(isRateLimitError(e)).toBe(false);
-    expect(e.statusCode).toBe(429);
+    expect(isRateLimitError(e)).toBe(true);
+    if (!isRateLimitError(e)) return;
+    expect(e.window).toBe("minute");
+    expect(e.retryAfterSeconds).toBe(60);
+    expect(e.message).toBe("Failed to x (429)");
   });
 
   it("leaves validation messages unchanged", async () => {
