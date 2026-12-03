@@ -36,9 +36,10 @@ export const PlayTournamentGames = () => {
   const dispatch = useDispatch();
   const store = useStore<RootState>();
 
-  // Subscribed so the effect re-runs when a round's flag flips.
+  // Subscribed only so the effect re-runs when a round's flag flips or the
+  // results arrive; the effect reads everything from one live snapshot.
   const appState = useSelector((state: RootState) => state.appState);
-  const simulation = useSelector(
+  const storedSimulation = useSelector(
     (state: RootState) => state.tournament.simulation
   );
 
@@ -46,6 +47,7 @@ export const PlayTournamentGames = () => {
     const state = store.getState();
     const round = getReplayRound(state.appState);
     if (round === null) return;
+    const { simulation } = state.tournament;
     if (!simulation) {
       throw new GameDataError("no tournament results", { round });
     }
@@ -64,7 +66,7 @@ export const PlayTournamentGames = () => {
       })
     );
     AFTER_ROUND[round]().forEach((action) => dispatch(action));
-  }, [dispatch, store, appState, simulation]);
+  }, [dispatch, store, appState, storedSimulation]);
 
   return null;
 };

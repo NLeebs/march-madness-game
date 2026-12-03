@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useRef } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch, useSelector, useStore } from "react-redux";
 import { RootState, tournamentActions, uiStateActions } from "@/store";
 import {
   BracketColumn,
@@ -19,6 +19,7 @@ const BOTTOM_ROUNDS = [...BRACKET_ROUNDS].reverse();
 
 export const Tournament = () => {
   const dispatch = useDispatch();
+  const store = useStore<RootState>();
 
   const appState = useSelector((state: RootState) => state.appState);
   const screenWidth = useSelector(
@@ -28,9 +29,13 @@ export const Tournament = () => {
     (state: RootState) => state.uiState.selectedRound
   );
 
+  // Builds round one from the seeds once. The page can mount again with the same
+  // store (Dashboard -> Home after the recap); rebuilding then would drop round
+  // one's play-in winners and scores, so a built round one is kept.
   useEffect(() => {
+    if (store.getState().tournament.roundOneMatchups.west?.length) return;
     dispatch(tournamentActions.setRoundOneMatchups());
-  }, [dispatch]);
+  }, [dispatch, store]);
 
   useEffect(() => {
     if (screenWidth > TOURNAMENT_BREAK_POINT)

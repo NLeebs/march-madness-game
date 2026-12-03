@@ -206,6 +206,19 @@ describe("Tournament render pin", () => {
   });
 });
 
+describe("Tournament remount", () => {
+  // The game page mounts again with the same store (Dashboard -> Home after the recap):
+  // round one keeps its play-in winners and scores instead of being rebuilt from the seeds.
+  it("keeps round one's results when it mounts after the tournament", async () => {
+    const store = storeFrom(base.recap);
+    const before = store.getState().tournament.roundOneMatchups;
+    await act(async () => {
+      renderWithStore(<Tournament />, store);
+    });
+    expect(store.getState().tournament.roundOneMatchups).toEqual(before);
+  });
+});
+
 describe("Tournament narrow actions", () => {
   // Mid-replay: the results are stored and replaying, the recap not reached yet.
   const replayState = (): BaseState => ({

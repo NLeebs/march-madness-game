@@ -16,11 +16,11 @@ Effects that are not safe to run twice:
 - **`PlayTournamentGames`** - replays round 1 twice; `recordRoundScore` does `playerScore +=`, so the displayed score doubles.
 - **`PlayPlayinGames`** - applies the play-in results twice; likely idempotent, to confirm with a test.
 
-Already safe: `App` resize listener, `PlayRegularSeasonGames` (cleanup + reads `weeksPlayed` from the store), `Tournament`'s `setRoundOneMatchups` (assignment), `RegularSeason`'s transition timer, `StartScreen` (sets the same values), `useRecoverFromSeasonRateLimit` (ref guard keyed by mutation id). The remaining effects (`AuthProvider`, `Dashboard`, `NavigationBar`, `SignupForm`, `ProtectedForm`, `TournamentActions`, `(private)/layout`, error pages) are audited in the plan.
+Already safe: `App` resize listener, `PlayRegularSeasonGames` (cleanup + reads `weeksPlayed` from the store), `Tournament`'s `setRoundOneMatchups` (assignment; safe twice, but not on a real remount after the replay - fixed in review, see below), `RegularSeason`'s transition timer, `StartScreen` (sets the same values), `useRecoverFromSeasonRateLimit` (ref guard keyed by mutation id). The remaining effects (`AuthProvider`, `Dashboard`, `NavigationBar`, `SignupForm`, `ProtectedForm`, `TournamentActions`, `(private)/layout`, error pages) are audited in the plan.
 
 ## Approaches
 
-1. **Chosen - make each step idempotent.** Effects read live Redux state (`useStore().getState()`) instead of render-time values, so a second run sees the work the first did; `setTournamentSeeds` and `setPlayinTeams` replace their lists instead of pushing. Fixes the cause, and also holds for a genuine remount.
+1. **Chosen - make each step idempotent.** Effects read live Redux state (`useStore().getState()`) instead of render-time values, so a second run sees the work the first did; `setTournamentSeeds` replaces its lists instead of pushing; `setPlayinTeams` throws `GameDataError` on a team already listed (changed in review from skipping it). Fixes the cause, and also holds for a genuine remount.
 2. Rejected - a `useRef` "already ran" guard per effect. Hides the problem, and a ref does not survive a real remount.
 
 ## Design
@@ -28,6 +28,7 @@ Already safe: `App` resize listener, `PlayRegularSeasonGames` (cleanup + reads `
 - Tests first: the game harness (`tests/game/helpers/renderWithStore.tsx`) renders inside `<React.StrictMode>`; the driver and full-run tests must fail on the doubled seeds and score before the fix.
 - Fix `SelectionSunday`, `PlayTournamentGames` (and `PlayPlayinGames` if needed) and the two reducers as above.
 - `next.config.js`: `reactStrictMode: true`.
+- Review follow-up: `Tournament` builds round one only while it is empty, so remounting the game page after the replay keeps round one's results.
 - `DIAGNOSIS.md`: mark findings 14 and 38 fixed; drop StrictMode from the "Later" row.
 
 ## Constraints / non-goals

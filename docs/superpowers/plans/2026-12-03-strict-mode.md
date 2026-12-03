@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-03-strict-mode-design.md`
 
+> **Changed in review:** `setPlayinTeams` throws `GameDataError` on a team already listed instead of skipping it (Task 1's skip test became a throw test), and `Tournament` builds round one only while it is empty, so a remount after the replay keeps round one's results.
+
 ## Global Constraints
 
 - Gameplay and engine pins unchanged: no `tests/game/draworder` pin may be regenerated.

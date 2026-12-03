@@ -13,8 +13,10 @@ export type CrashContext = {
   digest?: string;
 };
 
-// Error objects already sent. StrictMode runs the error pages' report effects
-// twice in dev, and a boundary can catch the same error twice; send it once.
+// Error objects already sent, so the error pages' report effect, which StrictMode
+// runs twice in dev, sends their error once. It does not merge separate errors:
+// an effect that throws on each of StrictMode's two runs throws two objects, and
+// GameErrorBoundary reports both.
 const reported = new WeakSet<object>();
 
 /** Sends one crash to Sentry with its context, once per error object. Never throws. */

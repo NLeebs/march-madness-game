@@ -14,17 +14,21 @@ export const PlayPlayinGames = () => {
   const dispatch = useDispatch();
   const store = useStore<RootState>();
 
-  const simulation = useSelector(
+  // Subscribed only so the effect re-runs when the results arrive; the effect
+  // reads them from the live store.
+  const storedSimulation = useSelector(
     (state: RootState) => state.tournament.simulation
   );
 
   useEffect(() => {
+    const state = store.getState();
+    const { simulation } = state.tournament;
     if (!simulation) {
       throw new GameDataError("no tournament results", { phase: "playin" });
     }
     // activateTournamentStandardGames clears the flag, so a second run of this
     // effect (StrictMode) replays nothing.
-    if (!store.getState().appState.tournamentPlayPlayinGames) return;
+    if (!state.appState.tournamentPlayPlayinGames) return;
     simulation.playin.forEach((result) => {
       const { gameIndex, winningTeam, seedType } = result;
       dispatch(
@@ -37,7 +41,7 @@ export const PlayPlayinGames = () => {
       dispatch(tournamentActions.setPlayinGameResults(result));
     });
     dispatch(appStateActions.activateTournamentStandardGames());
-  }, [dispatch, store, simulation]);
+  }, [dispatch, store, storedSimulation]);
 
   return null;
 };
