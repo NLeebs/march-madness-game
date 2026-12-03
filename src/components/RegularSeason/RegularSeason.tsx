@@ -3,7 +3,7 @@ import React, { useEffect } from "react";
 import { motion } from "framer-motion";
 import { useDispatch, useSelector } from "react-redux";
 import { appStateActions, RootState } from "@/store";
-import { delay, separatePowerConferences } from "@/src/functions";
+import { separatePowerConferences } from "@/src/functions";
 import {
   Button,
   ConferenceGroups,
@@ -33,10 +33,13 @@ export const RegularSeason: React.FC<RegularSeasonProps> = ({ teamStats }) => {
     powerConferences
   );
 
+  // Ends the fade-in transition. Cleared on unmount, so StrictMode's second run
+  // (or leaving the page early) never leaves a stray timer behind.
   useEffect(() => {
-    Promise.all([delay(TIMER_TRIGGER_FADE)]).then(() => {
+    const timer = setTimeout(() => {
       dispatch(appStateActions.deactivateTransition());
-    });
+    }, TIMER_TRIGGER_FADE * 1000);
+    return () => clearTimeout(timer);
   }, [dispatch]);
 
   const selectionSundayButtonHandler = () => {

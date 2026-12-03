@@ -343,21 +343,64 @@ describe("drivers without a simulation", () => {
 
   it("PlayTournamentGames with no simulation crashes with GameDataError", () => {
     const { errors, store } = renderDriverWithoutSimulation(<PlayTournamentGames />, true);
-    expect(errors).toHaveLength(1);
-    expect(errors[0]).toBeInstanceOf(GameDataError);
-    expect((errors[0] as Error).message).toBe("no tournament results");
+    // StrictMode runs the effect twice, so the boundary catches the error twice.
+    expect(errors).toHaveLength(2);
+    errors.forEach((e) => {
+      expect(e).toBeInstanceOf(GameDataError);
+      expect((e as Error).message).toBe("no tournament results");
+    });
     expect(store.getState().appState.tournamentPlayRoundTwo).toBe(false);
   });
 
   it("PlayPlayinGames with no simulation crashes with GameDataError", () => {
     const { errors, store } = renderDriverWithoutSimulation(<PlayPlayinGames />, false);
-    expect(errors).toHaveLength(1);
-    expect(errors[0]).toBeInstanceOf(GameDataError);
+    // StrictMode runs the effect twice, so the boundary catches the error twice.
+    expect(errors).toHaveLength(2);
+    errors.forEach((e) => expect(e).toBeInstanceOf(GameDataError));
     expect(store.getState().appState.tournamentPlayGames).toBe(false);
   });
 });
 
 describe("TournamentReplay", () => {
+  // A remount partway through the replay (e.g. the page mounts again with the same store)
+  // must resume at the next unplayed round: never replay a round, never skip one.
+  it.each(["appState/activateTournamentStandardGames", "appState/activateTournamentSweetSixteen", "appState/activateTournamentFinals"])(
+    "TournamentReplay mounted after %s resumes with the rest of the replay",
+    async (cutType) => {
+      // A full replay, recorded.
+      const full = fieldStore(6);
+      const seeded = seedMathRandom(6);
+      try {
+        const before = full.actions.length;
+        await playTournament(full.store);
+        cleanup();
+        const replay = full.actions.slice(before);
+        const cut = replay.findIndex((a) => a.type === cutType);
+        expect(cut).toBeGreaterThanOrEqual(0);
+
+        // The same game, stopped at the cut: the first part dispatched straight to the store.
+        const partial = fieldStore(6);
+        replay.slice(0, cut + 1).forEach((action) => partial.store.dispatch(action));
+        const resumeFrom = partial.actions.length;
+        await act(async () => {
+          renderWithStore(<TournamentReplay />, partial.store);
+        });
+
+        const strip = (list: AnyAction[]) => list.map(({ type, payload }) => ({ type, payload }));
+        expect(strip(partial.actions.slice(resumeFrom))).toEqual(strip(replay.slice(cut + 1)));
+        expect(partial.store.getState().tournament).toEqual(full.store.getState().tournament);
+        expect(partial.store.getState().tournamentPlayersPicks).toEqual(
+          full.store.getState().tournamentPlayersPicks,
+        );
+        const { playerScore, simulation } = partial.store.getState().tournament;
+        expect(playerScore).toBe(simulation!.score);
+      } finally {
+        seeded.restore();
+      }
+    },
+    GAME_TEST_TIMEOUT,
+  );
+
   it("TournamentReplay replays nothing once the tournament is over", async () => {
     const { store, actions } = fieldStore(5);
     const seeded = seedMathRandom(5);

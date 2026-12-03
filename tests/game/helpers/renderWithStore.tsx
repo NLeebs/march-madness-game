@@ -21,6 +21,14 @@ export function recordActions(): {
   return { middleware, actions };
 }
 
+/**
+ * Renders under StrictMode, as the app does in development: effects run twice
+ * on mount, so game components must be safe to mount twice.
+ */
 export function renderWithStore(ui: React.ReactElement, store: AppStore) {
-  return render(<Provider store={store}>{ui}</Provider>);
+  return render(
+    <React.StrictMode>
+      <Provider store={store}>{ui}</Provider>
+    </React.StrictMode>
+  );
 }

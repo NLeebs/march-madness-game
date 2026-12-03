@@ -105,6 +105,29 @@ describe("reportCrash", () => {
     });
     expect(() => reportCrash(new Error("x"), { boundary: "game" })).not.toThrow();
   });
+
+  it("reports the same error object only once (StrictMode runs report effects twice)", () => {
+    const err = new Error("x");
+    reportCrash(err, { boundary: "route" });
+    reportCrash(err, { boundary: "route" });
+    expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports two distinct errors with the same message separately", () => {
+    reportCrash(new Error("x"), { boundary: "route" });
+    reportCrash(new Error("x"), { boundary: "route" });
+    expect(Sentry.captureException).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries an error whose report failed", () => {
+    const err = new Error("x");
+    vi.mocked(Sentry.captureException).mockImplementationOnce(() => {
+      throw new Error("sentry down");
+    });
+    reportCrash(err, { boundary: "game" });
+    reportCrash(err, { boundary: "game" });
+    expect(Sentry.captureException).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("readAnonUserId", () => {

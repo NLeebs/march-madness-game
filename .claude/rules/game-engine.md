@@ -53,6 +53,7 @@ Changing the order or number of random draws without changing the game (e.g. mov
   - `configureStoreForLeague(store, league)` dispatches the same setup as `StartScreen`.
 - `store/store.ts` `createAppStore({ preloadedState, extraMiddleware, devChecks })` gives a fresh store per test.
   - `tests/game/helpers/fastStore.ts` `createFastStore()` turns off Redux Toolkit's dev checks, which walk the whole state on every dispatch and make full-game tests slow. The season replays one `addRegularSeasonWeekResults` per week.
+  - `renderWithStore` renders under `<React.StrictMode>` (the app has `reactStrictMode: true`), so effects run twice on mount: game effects must read live state (`useStore().getState()`) rather than render-time values, and a second run must not repeat work: either the effect checks live state before dispatching (`SelectionSunday`, `Tournament`'s `setRoundOneMatchups`, the replay drivers) or the reducers it dispatches are safe to repeat. Don't count on every reducer being repeat-safe: `setPlayinTeams` throws `GameDataError` on a team already listed.
   - `recordActions()` (in `renderWithStore.tsx`) captures dispatched actions. Use it instead of `vi.spyOn` on barrel exports, which doesn't intercept component imports.
 - `tests/game/helpers/runGame.ts`:
   - `playSeason` runs `simulateSeason`, stores it with `storeSeason`, then replays it under fake timers (one week every 0.15 s);

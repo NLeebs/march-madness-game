@@ -23,7 +23,7 @@ export default function RouteError({ error }: ErrorPageProps): JSX.Element {
       anonUserId: readAnonUserId(),
       digest: error.digest,
     });
-    // Report once per error, not when auth state changes.
+    // Report per error, not when auth state changes (reportCrash drops StrictMode's repeat).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [error]);
 
