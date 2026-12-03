@@ -1,6 +1,6 @@
 // React Functions
 import { useEffect } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch, useSelector, useStore } from "react-redux";
 import {
   RootState,
   appStateActions,
@@ -12,6 +12,7 @@ import { GameDataError } from "@/src/functions/generic";
 /** Replays the server's play-in results (state.tournament.simulation). */
 export const PlayPlayinGames = () => {
   const dispatch = useDispatch();
+  const store = useStore<RootState>();
 
   const simulation = useSelector(
     (state: RootState) => state.tournament.simulation
@@ -21,6 +22,9 @@ export const PlayPlayinGames = () => {
     if (!simulation) {
       throw new GameDataError("no tournament results", { phase: "playin" });
     }
+    // activateTournamentStandardGames clears the flag, so a second run of this
+    // effect (StrictMode) replays nothing.
+    if (!store.getState().appState.tournamentPlayPlayinGames) return;
     simulation.playin.forEach((result) => {
       const { gameIndex, winningTeam, seedType } = result;
       dispatch(
@@ -33,7 +37,7 @@ export const PlayPlayinGames = () => {
       dispatch(tournamentActions.setPlayinGameResults(result));
     });
     dispatch(appStateActions.activateTournamentStandardGames());
-  }, [dispatch, simulation]);
+  }, [dispatch, store, simulation]);
 
   return null;
 };

@@ -343,16 +343,20 @@ describe("drivers without a simulation", () => {
 
   it("PlayTournamentGames with no simulation crashes with GameDataError", () => {
     const { errors, store } = renderDriverWithoutSimulation(<PlayTournamentGames />, true);
-    expect(errors).toHaveLength(1);
-    expect(errors[0]).toBeInstanceOf(GameDataError);
-    expect((errors[0] as Error).message).toBe("no tournament results");
+    // StrictMode runs the effect twice, so the boundary may catch the error twice.
+    expect(errors.length).toBeGreaterThanOrEqual(1);
+    errors.forEach((e) => {
+      expect(e).toBeInstanceOf(GameDataError);
+      expect((e as Error).message).toBe("no tournament results");
+    });
     expect(store.getState().appState.tournamentPlayRoundTwo).toBe(false);
   });
 
   it("PlayPlayinGames with no simulation crashes with GameDataError", () => {
     const { errors, store } = renderDriverWithoutSimulation(<PlayPlayinGames />, false);
-    expect(errors).toHaveLength(1);
-    expect(errors[0]).toBeInstanceOf(GameDataError);
+    // StrictMode runs the effect twice, so the boundary may catch the error twice.
+    expect(errors.length).toBeGreaterThanOrEqual(1);
+    errors.forEach((e) => expect(e).toBeInstanceOf(GameDataError));
     expect(store.getState().appState.tournamentPlayGames).toBe(false);
   });
 });

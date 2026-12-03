@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch, useSelector, useStore } from "react-redux";
 import { appStateActions, RootState } from "@/store";
 import { regularSeasonRecordActions } from "@/store/regularSeasonRecordSlice";
 import { tournamentActions } from "@/store/tournamentSlice";
@@ -8,20 +8,20 @@ import { GameDataError } from "@/src/functions/generic";
 /** Dispatches the server's tournament selection (regularSeasonRecords.season.selection). */
 export const SelectionSunday = () => {
   const dispatch = useDispatch();
+  const store = useStore<RootState>();
 
-  const appState = useSelector((state: RootState) => state.appState);
   const season = useSelector(
     (state: RootState) => state.regularSeasonRecords.season
-  );
-  const tournamentTeams = useSelector(
-    (state: RootState) => state.tournament.tournamentTeams
   );
 
   const selection = season?.selection;
 
   useEffect(() => {
     if (!selection) return;
-    if (appState.selectionSunday === true && tournamentTeams.length === 0) {
+    // Read live state: a second run of this effect (StrictMode) sees the
+    // field the first run stored and does nothing.
+    const { appState, tournament } = store.getState();
+    if (appState.selectionSunday === true && tournament.tournamentTeams.length === 0) {
       selection.conferenceChampions.forEach((confChampion) =>
         dispatch(regularSeasonRecordActions.addConferenceChampion({ confChampion }))
       );
@@ -34,7 +34,7 @@ export const SelectionSunday = () => {
       dispatch(tournamentActions.addTournamentTeams(selection.field));
       dispatch(tournamentActions.setTournamentSeeds());
     }
-  }, [dispatch, appState, selection, tournamentTeams]);
+  }, [dispatch, store, selection]);
 
   // The season is replayed before Selection Sunday, so it is always stored by now.
   if (!season) throw new GameDataError("no season results", {});
