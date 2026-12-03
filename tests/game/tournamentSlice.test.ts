@@ -84,6 +84,23 @@ describe("setTournamentSeeds", () => {
     expect([...real].sort()).toEqual(SIXTY);
     expect(new Set(all).size).toBe(64);
   });
+
+  // Finding 38: StrictMode runs effects twice, so seeding must be safe to dispatch twice.
+  it("setTournamentSeeds dispatched twice gives the same seeds as once", () => {
+    const once = seeded();
+    const twice = reduce(once, tournamentActions.setTournamentSeeds());
+    REGIONS.forEach((r) => {
+      expect(twice.tournamentSeeds[r]).toEqual(once.tournamentSeeds[r]);
+      expect(twice.tournamentSeeds[r]).toHaveLength(16);
+    });
+  });
+
+  it("setPlayinTeams ignores a team already listed", () => {
+    let s = reduce(seeded(), tournamentActions.setPlayinTeams({ team: "p11a", seed: 11 }));
+    s = reduce(s, tournamentActions.setPlayinTeams({ team: "p16a", seed: 16 }));
+    expect(s.playinTeams.elevenSeeds).toEqual(PLAYIN_11);
+    expect(s.playinTeams.sixteenSeeds).toEqual(PLAYIN_16);
+  });
 });
 
 describe("setRoundOneMatchups", () => {

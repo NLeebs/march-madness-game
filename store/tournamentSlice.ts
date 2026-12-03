@@ -77,19 +77,25 @@ const tournamentSlice = createSlice({
       state.tournamentTeams = action.payload;
     },
     setTournamentSeeds(state) {
+      // Replaces each region, so a second dispatch (StrictMode) doesn't double it.
       const seeds = seedTournament(state.tournamentTeams);
       SEED_REGIONS.forEach((region) => {
-        state.tournamentSeeds[region].push(...seeds[region]);
+        state.tournamentSeeds[region] = seeds[region];
       });
     },
     setPlayinTeams(
       state,
       action: PayloadAction<{ seed: 11 | 16; team: string }>
     ) {
-      if (action.payload.seed === 11)
-        state.playinTeams.elevenSeeds.push(action.payload.team);
-      else if (action.payload.seed === 16)
-        state.playinTeams.sixteenSeeds.push(action.payload.team);
+      const { seed, team } = action.payload;
+      const list =
+        seed === 11
+          ? state.playinTeams.elevenSeeds
+          : seed === 16
+            ? state.playinTeams.sixteenSeeds
+            : null;
+      // A team already listed is skipped, so a second dispatch doesn't add it twice.
+      if (list && !list.includes(team)) list.push(team);
     },
     setRoundOneMatchups(state) {
       const matchups = buildRoundOneMatchups(
