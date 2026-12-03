@@ -362,6 +362,45 @@ describe("drivers without a simulation", () => {
 });
 
 describe("TournamentReplay", () => {
+  // A remount partway through the replay (e.g. the page mounts again with the same store)
+  // must resume at the next unplayed round: never replay a round, never skip one.
+  it.each(["appState/activateTournamentStandardGames", "appState/activateTournamentSweetSixteen", "appState/activateTournamentFinals"])(
+    "TournamentReplay mounted after %s resumes with the rest of the replay",
+    async (cutType) => {
+      // A full replay, recorded.
+      const full = fieldStore(6);
+      const seeded = seedMathRandom(6);
+      try {
+        const before = full.actions.length;
+        await playTournament(full.store);
+        cleanup();
+        const replay = full.actions.slice(before);
+        const cut = replay.findIndex((a) => a.type === cutType);
+        expect(cut).toBeGreaterThanOrEqual(0);
+
+        // The same game, stopped at the cut: the first part dispatched straight to the store.
+        const partial = fieldStore(6);
+        replay.slice(0, cut + 1).forEach((action) => partial.store.dispatch(action));
+        const resumeFrom = partial.actions.length;
+        await act(async () => {
+          renderWithStore(<TournamentReplay />, partial.store);
+        });
+
+        const strip = (list: AnyAction[]) => list.map(({ type, payload }) => ({ type, payload }));
+        expect(strip(partial.actions.slice(resumeFrom))).toEqual(strip(replay.slice(cut + 1)));
+        expect(partial.store.getState().tournament).toEqual(full.store.getState().tournament);
+        expect(partial.store.getState().tournamentPlayersPicks).toEqual(
+          full.store.getState().tournamentPlayersPicks,
+        );
+        const { playerScore, simulation } = partial.store.getState().tournament;
+        expect(playerScore).toBe(simulation!.score);
+      } finally {
+        seeded.restore();
+      }
+    },
+    GAME_TEST_TIMEOUT,
+  );
+
   it("TournamentReplay replays nothing once the tournament is over", async () => {
     const { store, actions } = fieldStore(5);
     const seeded = seedMathRandom(5);
