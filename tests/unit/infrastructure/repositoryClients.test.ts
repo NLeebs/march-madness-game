@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createSupabaseServerClient } from "@/infrastructure/db/supabaseServer";
 import { createSupabaseServiceRoleClient } from "@/infrastructure/db/supabaseServiceRole";
 import { BracketPersistenceRepository } from "@/infrastructure/db/BracketPersistenceRepository";
+import { RateLimitRepository } from "@/infrastructure/db/RateLimitRepository";
 import { ConferenceRepository } from "@/infrastructure/db/ConferenceRepository";
 import { PickRepository } from "@/infrastructure/db/PickRepository";
 import { SeedRepository } from "@/infrastructure/db/SeedRepository";
@@ -63,6 +64,13 @@ describe("repository clients (step 13: reads go through RLS)", () => {
 
   it("BracketPersistenceRepository writes with service role", () => {
     new BracketPersistenceRepository();
+
+    expect(createSupabaseServiceRoleClient).toHaveBeenCalledTimes(1);
+    expect(createSupabaseServerClient).not.toHaveBeenCalled();
+  });
+
+  it("RateLimitRepository uses service role", () => {
+    new RateLimitRepository();
 
     expect(createSupabaseServiceRoleClient).toHaveBeenCalledTimes(1);
     expect(createSupabaseServerClient).not.toHaveBeenCalled();

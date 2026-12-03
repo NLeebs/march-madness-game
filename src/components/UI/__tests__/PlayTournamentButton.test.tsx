@@ -27,6 +27,9 @@ vi.mock("next/image", () => ({
   default: ({ alt }: { alt: string }) => <span data-alt={alt} />,
 }));
 
+vi.mock("sonner", () => ({ toast: vi.fn() }));
+
+import { toast } from "sonner";
 import { reportCrash } from "@/src/utils/crashReporting";
 import { PlayTournamentButton } from "../PlayTournamentButton";
 import { TournamentMatchupCard } from "@/src/components/Tournament/TournamentMatchupCard";
@@ -356,9 +359,47 @@ describe("PlayTournamentButton", () => {
         );
         expect(store.getState().appState.tournamentPlayPlayinGames).toBe(false);
         expect(store.getState().tournament.simulation).toBeNull();
+        expect(toast).not.toHaveBeenCalled();
       } finally {
         quiet.mockRestore();
       }
+    },
+    GAME_TEST_TIMEOUT
+  );
+
+  it(
+    "a 429 shows a toast, keeps the bracket, and lets the player submit again",
+    async () => {
+      const store = chalkStore();
+      fetchMock.mockResolvedValue(
+        jsonResponse(429, {
+          success: false,
+          error: {
+            message: "Too many requests, please try again later",
+            code: "RATE_LIMIT_EXCEEDED",
+            statusCode: 429,
+            details: { retryAfterSeconds: 30, window: "minute" },
+          },
+        })
+      );
+      renderButton(store);
+
+      fireEvent.click(submitButton());
+
+      await waitFor(() =>
+        expect(toast).toHaveBeenCalledWith(
+          "Too many games from your network. Try again in a minute."
+        )
+      );
+      expect(
+        screen.queryByRole("heading", { name: "Something went wrong" })
+      ).not.toBeInTheDocument();
+      expect(reportCrash).not.toHaveBeenCalled();
+      await waitFor(() => expect(submitButton()).toBeEnabled());
+      expect(store.getState().appState.tournamentSelection).toBe(true);
+
+      fireEvent.click(submitButton());
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     },
     GAME_TEST_TIMEOUT
   );

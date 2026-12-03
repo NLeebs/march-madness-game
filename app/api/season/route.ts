@@ -5,26 +5,30 @@ import {
   validateRequest,
   validateMethod,
   validateContentType,
-  rateLimit,
   validateOrigin,
   combineMiddleware,
 } from "@/utils/errorHandling";
 import { getAllowedOrigins } from "@/utils/api/allowedOrigins";
+import { enforceBurstLimit, enforceRateLimit } from "@/utils/api/rateLimit";
 import { SeasonRequestSchema } from "./schema";
 
 const securityMiddleware = combineMiddleware(
   validateMethod(["POST"]),
   validateContentType(["application/json"]),
   validateOrigin(getAllowedOrigins(), true),
-  // Per IP, per server instance; same limit as the tournament route.
-  rateLimit(60, 60000),
 );
 
 export async function POST(req: NextRequest) {
   try {
     await securityMiddleware(req);
 
+    // Cheap per-instance cap, before the body is read.
+    enforceBurstLimit(req, "season");
+
     const body = await validateRequest(SeasonRequestSchema)(req);
+
+    // Limits are per IP in Postgres (utils/api/rateLimit.ts).
+    await enforceRateLimit(req, "season");
 
     const result = await playSeason({ yearId: body.yearId as string });
 

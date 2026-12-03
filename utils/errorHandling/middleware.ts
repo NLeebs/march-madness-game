@@ -86,46 +86,6 @@ export function requireAuth(req: NextRequest) {
   return token;
 }
 
-const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
-
-export function rateLimit(
-  maxRequests: number = 100,
-  windowMs: number = 15 * 60 * 1000 // 15 minutes
-) {
-  return (req: NextRequest) => {
-    const ip = req.ip || req.headers.get("x-forwarded-for") || "unknown";
-    const now = Date.now();
-    const windowStart = now - windowMs;
-
-    rateLimitMap.forEach((value, key) => {
-      if (value.resetTime < windowStart) {
-        rateLimitMap.delete(key);
-      }
-    });
-
-    const current = rateLimitMap.get(ip);
-
-    if (!current) {
-      rateLimitMap.set(ip, { count: 1, resetTime: now });
-      return;
-    }
-
-    if (current.resetTime < windowStart) {
-      rateLimitMap.set(ip, { count: 1, resetTime: now });
-      return;
-    }
-
-    if (current.count >= maxRequests) {
-      throw new ValidationError(
-        "Too many requests, please try again later",
-        "RATE_LIMIT_EXCEEDED"
-      );
-    }
-
-    current.count++;
-  };
-}
-
 export function corsHeaders(origin?: string) {
   return (req: NextRequest) => {
     const response = NextResponse.next();

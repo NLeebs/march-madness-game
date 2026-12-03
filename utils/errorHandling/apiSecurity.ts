@@ -100,10 +100,6 @@ export function createSecurityMiddleware(options: {
   allowLocalhost?: boolean;
   apiKey?: string;
   apiKeyHeader?: string;
-  rateLimit?: {
-    maxRequests: number;
-    windowMs: number;
-  };
   validateUserAgent?: boolean;
 }) {
   const middlewares: Array<(req: NextRequest) => any> = [];

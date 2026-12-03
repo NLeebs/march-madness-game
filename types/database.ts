@@ -91,6 +91,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"rate_limits": {
+                  Row: {
+                    "count": number,"key": string,"window_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "count": number,"key": string,"window_start": string
+                  }
+                  Update: {
+                    "count"?: number,"key"?: string,"window_start"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"rounds": {
                   Row: {
                     "created_at": string | null,"id": string,"round_name": string
@@ -391,6 +405,11 @@ isOneToOne: false
           Functions: {
             "backfill_tournament_game_brackets":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"check_rate_limits":
+{ Args: { "p_increments"?: (boolean)[],"p_keys": (string)[],"p_limits": (number)[],"p_window_seconds": (number)[] }; Returns: {
+              "denied_key": string,"retry_after_seconds": number
+            }[]
                            },
 "ensure_profile_exists":
 { Args: Record<PropertyKey, never>; Returns: undefined

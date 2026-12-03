@@ -10,7 +10,7 @@ import {
   RegularSeason,
   TournamentRecapDialog,
 } from "@/src/components";
-import { useRethrowPlaySeasonError } from "@/src/hooks";
+import { useRecoverFromSeasonRateLimit, useRethrowPlaySeasonError } from "@/src/hooks";
 import { requireConferenceMap } from "@/src/functions";
 
 // 6. Slow down tourny playing
@@ -25,6 +25,8 @@ function App() {
   const teamStatsObject = useSelector((state: RootState) => state.teamStats);
   // A season request that fails after the start screen is gone.
   useRethrowPlaySeasonError();
+  // A rate-limited season request goes back to the start screen with a toast.
+  useRecoverFromSeasonRateLimit();
 
   useEffect(() => {
     function handleResize() {

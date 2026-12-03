@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { AppError } from "./AppError";
+import { AppError, RateLimitError } from "./AppError";
 
 /** The JSON body handleApiError answers with. */
 export interface ErrorResponse {
@@ -36,6 +36,9 @@ export function handleApiError(
     statusCode = error.statusCode;
     message = error.message;
     code = error.code;
+    if (error instanceof RateLimitError) {
+      details = { retryAfterSeconds: error.retryAfterSeconds, window: error.window };
+    }
     if ((error as any).zodError instanceof ZodError) {
       const zodError = (error as any).zodError as ZodError;
       details = zodError.errors.map((err) => ({
@@ -88,7 +91,11 @@ export function handleApiError(
     },
   };
 
-  return NextResponse.json(errorResponse, { status: statusCode });
+  const response = NextResponse.json(errorResponse, { status: statusCode });
+  if (error instanceof RateLimitError) {
+    response.headers.set("Retry-After", String(error.retryAfterSeconds));
+  }
+  return response;
 }
 
 export function createSuccessResponse<T>(

@@ -107,17 +107,6 @@ export const POST = apiHandler(async (req: NextRequest) => {
 }, "/api/users");
 ```
 
-### Rate Limiting
-
-```typescript
-import { rateLimit } from "@/utils/errorHandling";
-
-export const POST = apiHandler(async (req: NextRequest) => {
-  rateLimit(10, 60000)(req); // 10 requests per minute
-  // Your logic here
-}, "/api/users");
-```
-
 ### Combining Middleware
 
 ```typescript
@@ -125,8 +114,7 @@ import { combineMiddleware } from "@/utils/errorHandling";
 
 const middleware = combineMiddleware(
   validateMethod(["POST"]),
-  validateContentType(["application/json"]),
-  rateLimit(10, 60000)
+  validateContentType(["application/json"])
 );
 
 export const POST = apiHandler(async (req: NextRequest) => {
@@ -183,7 +171,6 @@ import {
   validateRequest,
   validateMethod,
   validateContentType,
-  rateLimit,
   combineMiddleware,
   ValidationError,
   NotFoundError,
@@ -197,8 +184,7 @@ const CreateUserSchema = z.object({
 
 const middleware = combineMiddleware(
   validateMethod(["POST"]),
-  validateContentType(["application/json"]),
-  rateLimit(5, 60000) // 5 requests per minute
+  validateContentType(["application/json"])
 );
 
 export const POST = apiHandler(async (req: NextRequest) => {
@@ -234,12 +220,6 @@ curl -X POST http://localhost:3000/api/example \
   -H "Content-Type: application/json" \
   -d '{"invalid": "data"}'
 
-# Test rate limiting
-for i in {1..15}; do
-  curl -X POST http://localhost:3000/api/example \
-    -H "Content-Type: application/json" \
-    -d '{"name": "test", "email": "test@example.com"}'
-done
 ```
 
 This system provides comprehensive error handling for your Next.js API routes while maintaining clean, type-safe code.

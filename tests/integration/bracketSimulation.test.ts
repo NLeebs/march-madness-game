@@ -1,13 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 import { POST } from "@/app/api/bracket/simulation/route";
-import { ValidationError } from "@/utils/errorHandling";
+import { RateLimitError, ValidationError } from "@/utils/errorHandling";
 import { buildRoundOneMatchups } from "@/src/functions/tournament/buildRoundOneMatchups";
 import { seedTournament } from "@/src/functions/tournament/seedTournament";
 import { buildLeague, chalkPicks } from "@/tests/factories";
 
 const mockPlayTournament = vi.fn();
 const mockGetSessionUserId = vi.fn();
+const mockEnforceRateLimit = vi.fn();
+const mockVerifyFieldToken = vi.fn();
+const mockEnforceBurstLimit = vi.fn();
+const mockCountSavedBracket = vi.fn();
 
 vi.mock("@/application/useCases", () => ({
   playTournament: (...args: unknown[]) => mockPlayTournament(...args),
@@ -15,6 +19,16 @@ vi.mock("@/application/useCases", () => ({
 
 vi.mock("@/utils/api/getSessionUserId", () => ({
   getSessionUserId: () => mockGetSessionUserId(),
+}));
+
+vi.mock("@/utils/api/fieldToken", () => ({
+  verifyFieldToken: (...args: unknown[]) => mockVerifyFieldToken(...args),
+}));
+
+vi.mock("@/utils/api/rateLimit", () => ({
+  enforceRateLimit: (...args: unknown[]) => mockEnforceRateLimit(...args),
+  enforceBurstLimit: (...args: unknown[]) => mockEnforceBurstLimit(...args),
+  countSavedBracket: () => mockCountSavedBracket(),
 }));
 
 vi.mock("@/utils/api/allowedOrigins", () => ({
@@ -86,6 +100,10 @@ describe("POST /api/bracket/simulation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("NODE_ENV", "development");
+    mockEnforceRateLimit.mockResolvedValue(undefined);
+    mockEnforceBurstLimit.mockReturnValue(undefined);
+    mockCountSavedBracket.mockResolvedValue(undefined);
+    mockVerifyFieldToken.mockReturnValue({});
     mockGetSessionUserId.mockResolvedValue(null);
     mockPlayTournament.mockResolvedValue({
       bracketId: "new-bracket-uuid",
@@ -144,18 +162,101 @@ describe("POST /api/bracket/simulation", () => {
     );
   });
 
-  it("allows 60 requests a minute from one IP, so players on a shared network don't crash each other's games", async () => {
-    const body = buildValidBody();
-    const ip = "203.0.113.60";
-    for (let i = 0; i < 60; i++) {
-      const response = await POST(createRequest(body, { ip }));
+  describe("rate limit", () => {
+    it("returns 429 with Retry-After when the limiter denies", async () => {
+      mockEnforceRateLimit.mockRejectedValue(new RateLimitError(42, "minute"));
+
+      const response = await POST(createRequest(buildValidBody()));
+
+      expect(response.status).toBe(429);
+      expect(response.headers.get("Retry-After")).toBe("42");
+      expect((await parseResponse(response)).error.details).toEqual({
+        retryAfterSeconds: 42,
+        window: "minute",
+      });
+      expect(mockPlayTournament).not.toHaveBeenCalled();
+    });
+
+    it("checks the tournament limit", async () => {
+      await POST(createRequest(buildValidBody()));
+
+      expect(mockEnforceRateLimit).toHaveBeenCalledWith(
+        expect.anything(),
+        "tournament"
+      );
+    });
+
+    it("answers 400 and spends no budget on an invalid field token", async () => {
+      mockVerifyFieldToken.mockImplementation(() => {
+        throw new ValidationError("The tournament field is invalid or expired");
+      });
+
+      const response = await POST(createRequest(buildValidBody()));
+
+      expect(response.status).toBe(400);
+      expect((await parseResponse(response)).error.message).toBe(
+        "The tournament field is invalid or expired"
+      );
+      expect(mockEnforceRateLimit).not.toHaveBeenCalled();
+      expect(mockPlayTournament).not.toHaveBeenCalled();
+    });
+
+    it("verifies the field token before checking the limit", async () => {
+      await POST(createRequest(buildValidBody({ fieldToken: "a.token" })));
+
+      expect(mockVerifyFieldToken).toHaveBeenCalledWith("a.token");
+      expect(mockEnforceRateLimit).toHaveBeenCalledTimes(1);
+    });
+
+    it("answers 429 from the burst limit before reading the body", async () => {
+      mockEnforceBurstLimit.mockImplementation(() => {
+        throw new RateLimitError(30, "minute");
+      });
+
+      const response = await POST(
+        createRequest(buildValidBody({ playerScore: 100 }))
+      );
+
+      expect(response.status).toBe(429);
+      expect(mockEnforceBurstLimit).toHaveBeenCalledWith(
+        expect.anything(),
+        "tournament"
+      );
+      expect(mockVerifyFieldToken).not.toHaveBeenCalled();
+      expect(mockEnforceRateLimit).not.toHaveBeenCalled();
+    });
+
+    it("counts a saved bracket against the site-wide cap", async () => {
+      await POST(createRequest(buildValidBody()));
+
+      expect(mockCountSavedBracket).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not count an unsaved bracket (preview) against the site-wide cap", async () => {
+      mockPlayTournament.mockResolvedValue({ bracketId: null, playerScore: 10 });
+
+      const response = await POST(createRequest(buildValidBody()));
+
       expect(response.status).toBe(201);
-    }
+      expect(mockCountSavedBracket).not.toHaveBeenCalled();
+    });
 
-    const response = await POST(createRequest(body, { ip }));
+    it("does not count a request the use case rejects", async () => {
+      mockPlayTournament.mockRejectedValue(new ValidationError("bad picks"));
 
-    expect(response.status).toBe(400);
-    expect((await parseResponse(response)).error.code).toBe("RATE_LIMIT_EXCEEDED");
+      await POST(createRequest(buildValidBody()));
+
+      expect(mockCountSavedBracket).not.toHaveBeenCalled();
+    });
+
+    it("does not spend budget on a body that fails validation", async () => {
+      const response = await POST(
+        createRequest(buildValidBody({ playerScore: 100 }))
+      );
+
+      expect(response.status).toBe(400);
+      expect(mockEnforceRateLimit).not.toHaveBeenCalled();
+    });
   });
 
   describe("request body validation", () => {
