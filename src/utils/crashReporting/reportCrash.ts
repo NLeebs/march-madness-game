@@ -13,8 +13,14 @@ export type CrashContext = {
   digest?: string;
 };
 
-/** Sends one crash to Sentry with its context. Never throws. */
+// Error objects already sent. StrictMode runs the error pages' report effects
+// twice in dev, and a boundary can catch the same error twice; send it once.
+const reported = new WeakSet<object>();
+
+/** Sends one crash to Sentry with its context, once per error object. Never throws. */
 export function reportCrash(error: unknown, context: CrashContext): void {
+  const isObject = typeof error === "object" && error !== null;
+  if (isObject && reported.has(error)) return;
   try {
     Sentry.withScope((scope) => {
       scope.setTag("boundary", context.boundary);
@@ -25,6 +31,7 @@ export function reportCrash(error: unknown, context: CrashContext): void {
       else if (context.anonUserId) scope.setTag("anon_user_id", context.anonUserId);
       Sentry.captureException(error);
     });
+    if (isObject) reported.add(error);
   } catch {
     // Reporting must never break the crash screen.
   }

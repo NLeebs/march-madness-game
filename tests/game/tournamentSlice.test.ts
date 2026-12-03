@@ -95,11 +95,20 @@ describe("setTournamentSeeds", () => {
     });
   });
 
-  it("setPlayinTeams ignores a team already listed", () => {
-    let s = reduce(seeded(), tournamentActions.setPlayinTeams({ team: "p11a", seed: 11 }));
-    s = reduce(s, tournamentActions.setPlayinTeams({ team: "p16a", seed: 16 }));
-    expect(s.playinTeams.elevenSeeds).toEqual(PLAYIN_11);
-    expect(s.playinTeams.sixteenSeeds).toEqual(PLAYIN_16);
+  it("setPlayinTeams throws GameDataError for a team already listed", () => {
+    const s = seeded();
+    expect(() =>
+      reduce(s, tournamentActions.setPlayinTeams({ team: "p11a", seed: 11 }))
+    ).toThrow(GameDataError);
+    expect(() =>
+      reduce(s, tournamentActions.setPlayinTeams({ team: "p16a", seed: 16 }))
+    ).toThrow(GameDataError);
+  });
+
+  it("setPlayinTeams throws GameDataError for a team listed under the other seed", () => {
+    expect(() =>
+      reduce(seeded(), tournamentActions.setPlayinTeams({ team: "p16a", seed: 11 }))
+    ).toThrow(GameDataError);
   });
 });
 

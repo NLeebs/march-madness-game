@@ -94,8 +94,16 @@ const tournamentSlice = createSlice({
           : seed === 16
             ? state.playinTeams.sixteenSeeds
             : null;
-      // A team already listed is skipped, so a second dispatch doesn't add it twice.
-      if (list && !list.includes(team)) list.push(team);
+      // SelectionSunday dispatches the selection once (it checks live state), so a
+      // team already listed means the selection itself is bad.
+      const { elevenSeeds, sixteenSeeds } = state.playinTeams;
+      if (elevenSeeds.includes(team) || sixteenSeeds.includes(team)) {
+        throw new GameDataError("setPlayinTeams: team already in the play-ins", {
+          team,
+          seed,
+        });
+      }
+      if (list) list.push(team);
     },
     setRoundOneMatchups(state) {
       const matchups = buildRoundOneMatchups(
