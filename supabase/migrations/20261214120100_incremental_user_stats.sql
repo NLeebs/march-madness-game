@@ -126,6 +126,11 @@ begin
                               order by b.created_at desc nulls last, b.id desc) as recency
     from public.user_brackets b
     where b.user_id is not null
+      -- The = any() filters let the planner use user_brackets_user_id_year_id_idx
+      -- (an IN subquery under OR stays a per-row filter over a seq scan); the
+      -- pair check then drops the cross-product pairs they also let through.
+      and (p_user_ids is null or b.user_id = any(p_user_ids))
+      and (p_year_ids is null or b.year_id = any(p_year_ids))
       and (p_user_ids is null
            or (b.user_id, b.year_id) in (select u, y from unnest(p_user_ids, p_year_ids) as p(u, y)))
   ),
@@ -365,6 +370,9 @@ begin
   -- read the version before any input (see header)
   select jsonb_build_object('version', v.version) into v_fp
   from stats.input_versions v where v.source = 'user_full';
+  if v_fp is null then
+    raise exception 'stats.input_versions has no user_full row';
+  end if;
 
   if stats.inputs_changed('user_bracket_stats', v_fp)
      or stats.inputs_changed('user_total_stats', v_fp) then

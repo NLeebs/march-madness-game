@@ -1,5 +1,5 @@
 begin;
-select plan(28);
+select plan(34);
 
 select tests.clear_authentication();
 
@@ -7,6 +7,26 @@ select has_table('stats', 'input_versions', 'stats.input_versions exists');
 select has_table('stats', 'pending_brackets', 'stats.pending_brackets exists');
 select is((select count(*) from stats.input_versions where source in ('user_full', 'global')), 2::bigint,
   'both counters are seeded');
+
+-- every stats trigger, by table (these tables have no other user triggers)
+select triggers_are('public', 'user_brackets',
+  array['stats_user_brackets_insert', 'stats_user_brackets_change', 'stats_user_brackets_truncate'],
+  'user_brackets has exactly the stats triggers');
+select triggers_are('public', 'user_picks',
+  array['stats_user_picks_insert', 'stats_user_picks_change', 'stats_user_picks_truncate'],
+  'user_picks has exactly the stats triggers');
+select triggers_are('public', 'tournament_games',
+  array['stats_tournament_games_insert', 'stats_tournament_games_change', 'stats_tournament_games_truncate'],
+  'tournament_games has exactly the stats triggers');
+select triggers_are('public', 'teams',
+  array['stats_teams_change', 'stats_teams_truncate'],
+  'teams has exactly the stats triggers');
+select triggers_are('public', 'rounds',
+  array['stats_rounds_change', 'stats_rounds_truncate'],
+  'rounds has exactly the stats triggers');
+select triggers_are('public', 'tournament_round_scoring',
+  array['stats_tournament_round_scoring_change', 'stats_tournament_round_scoring_truncate'],
+  'tournament_round_scoring has exactly the stats triggers');
 
 create temp table fx (name text primary key, id uuid);
 grant all on fx to anon, authenticated, service_role;
