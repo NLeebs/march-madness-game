@@ -1,5 +1,5 @@
 begin;
-select plan(4);
+select plan(6);
 
 select results_eq(
   $$select jobname::text, schedule::text, command::text from cron.job order by jobname$$,
@@ -29,6 +29,18 @@ select ok(
   not exists (select 1 from unnest(array['anon','authenticated','service_role']) r
               where has_table_privilege(r, 'stats.refresh_log', 'select')),
   'API roles cannot read stats.refresh_log'
+);
+
+select ok(
+  not exists (select 1 from unnest(array['anon','authenticated','service_role']) r
+              where has_table_privilege(r, 'stats.input_versions', 'select')),
+  'API roles cannot read stats.input_versions'
+);
+
+select ok(
+  not exists (select 1 from unnest(array['anon','authenticated','service_role']) r
+              where has_table_privilege(r, 'stats.pending_brackets', 'select')),
+  'API roles cannot read stats.pending_brackets'
 );
 
 select * from finish();
