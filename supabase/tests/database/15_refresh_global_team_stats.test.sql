@@ -1,7 +1,8 @@
 begin;
-select plan(11);
+select plan(13);
 
 select tests.clear_authentication();
+delete from stats.refresh_log where job = 'global_team_stats';
 
 create temp table fx (name text primary key, id uuid);
 insert into fx values
@@ -37,7 +38,7 @@ do $$ begin
   perform tests.create_pick(pg_temp.fx('ba'), pg_temp.fx('gu'), pg_temp.fx('c_'), 8);
 end $$;
 
-select lives_ok($$select stats.refresh_global_team_stats()$$, 'refresh runs');
+select is(stats.refresh_global_team_stats(), true, 'first run rebuilds');
 
 create function pg_temp.row_of(p text) returns text language sql as $$
   select (picks, tournament_points_scored, championships, finals, sweet_sixteens,
@@ -54,11 +55,18 @@ select is((select count(*) from public.global_team_stats where year_id = pg_temp
 
 create temp table before_ctid as
   select id, ctid::text as old_ctid from public.global_team_stats where year_id = pg_temp.fx('y');
-select lives_ok($$select stats.refresh_global_team_stats()$$, 'second refresh upserts without error');
+select is(stats.refresh_global_team_stats(), false, 'unchanged inputs skip');
 select is((select count(*) from public.global_team_stats where year_id = pg_temp.fx('y')), 6::bigint, 'still one row per team after rerun');
 select is_empty(
   $q$select b.id from before_ctid b join public.global_team_stats s using (id) where s.ctid::text <> b.old_ctid$q$,
   'rerun with unchanged inputs rewrites no rows');
+
+insert into fx values ('re', tests.create_round('elite eight'));
+insert into fx values ('ge', tests.create_played_game(pg_temp.fx('y'), pg_temp.fx('re'), pg_temp.fx('g'), 1, pg_temp.fx('f'), 8, null));
+select is(stats.refresh_global_team_stats(), true, 'new game rebuilds');
+
+update public.tournament_round_scoring set score = 20 where round_id = pg_temp.fx('r1');
+select is(stats.refresh_global_team_stats(), true, 'scoring change rebuilds');
 
 select * from finish();
 rollback;
