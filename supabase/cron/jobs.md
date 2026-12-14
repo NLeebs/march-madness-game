@@ -48,7 +48,7 @@ Skips (returns false) when `stats.input_versions.global` is unchanged since its 
 
 - Schedule: `*/30 * * * *`
 - Active: true
-- Replaces the old `Calculate User Bracket Stats` and `Calculate User Total Stats` jobs. Change-tracking triggers keep `stats.input_versions` and `stats.pending_brackets` current. Each run does a full rebuild if `user_full` moved or a log row is missing; otherwise it computes only the queued brackets, their user totals and re-ranks those years. With nothing queued it does almost nothing. Returns a boolean (true when it did work).
+- Replaces the old `Calculate User Bracket Stats` and `Calculate User Total Stats` jobs. Change-tracking triggers keep `stats.input_versions` and `stats.pending_brackets` current. Each run does a full rebuild if `user_full` moved or either per-user job's `stats.refresh_log` row is missing; otherwise it computes only the queued brackets, their user totals and re-ranks those years. With nothing queued it does almost nothing. Returns a boolean (true when it did work).
 
 ```sql
 select stats.refresh_user_stats()
