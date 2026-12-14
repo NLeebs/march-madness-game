@@ -20,6 +20,8 @@ select stats.add_current_year()
 select stats.refresh_global_conference_stats()
 ```
 
+Skips (returns false) when `stats.input_versions.global` is unchanged since its last run.
+
 ## Calculate Global Team Stats
 
 - Schedule: `0 */12 * * *`
@@ -28,6 +30,8 @@ select stats.refresh_global_conference_stats()
 ```sql
 select stats.refresh_global_team_stats()
 ```
+
+Skips (returns false) when `stats.input_versions.global` is unchanged since its last run.
 
 ## Calculate Seed Matchup Stats
 
@@ -38,11 +42,13 @@ select stats.refresh_global_team_stats()
 select stats.refresh_seed_matchup_stats()
 ```
 
+Skips (returns false) when `stats.input_versions.global` is unchanged since its last run.
+
 ## Calculate User Stats
 
 - Schedule: `*/30 * * * *`
 - Active: true
-- Replaces the old `Calculate User Bracket Stats` and `Calculate User Total Stats` jobs. It computes the input fingerprint once and then runs `stats.refresh_user_bracket_stats` and `stats.refresh_user_total_stats` one after the other. Each one skips its work when the fingerprint matches its last run.
+- Replaces the old `Calculate User Bracket Stats` and `Calculate User Total Stats` jobs. Change-tracking triggers keep `stats.input_versions` and `stats.pending_brackets` current. Each run does a full rebuild if `user_full` moved or a log row is missing; otherwise it computes only the queued brackets, their user totals and re-ranks those years. With nothing queued it does almost nothing. Returns a boolean (true when it did work).
 
 ```sql
 select stats.refresh_user_stats()
