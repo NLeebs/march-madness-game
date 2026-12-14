@@ -6,9 +6,14 @@
 --
 -- Why a counter row and not a sequence: a sequence's nextval is visible before
 -- the writing transaction commits, so a refresh could record a value whose
--- writer has not committed yet. An UPDATE of a counter row takes a row lock held
--- until commit, and a refresh that reads the row under its own lock sees only
--- committed bumps.
+-- writer has not committed yet. A bump is an UPDATE of a counter row, which
+-- (like the rest of the writer's changes) is invisible to other transactions
+-- until the writer commits, so a refresh's plain select of the row (MVCC, no
+-- lock) only ever sees committed bumps. The refresh reads the version before
+-- any input, so a writer that commits after that read is either already seen
+-- by the computation or leaves a newer version (or a queued bracket) for the
+-- next run. The UPDATE's row lock serializes concurrent writers until commit
+-- (keep those transactions short).
 --
 -- Anonymous brackets never affect per-user stats, so they are never queued; they
 -- still bump the 'global' counter because the global stats include them.
