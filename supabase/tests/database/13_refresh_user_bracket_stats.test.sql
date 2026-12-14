@@ -4,8 +4,8 @@ select plan(12);
 select tests.clear_authentication();
 
 -- No log row: the first call always refreshes (the DB may already hold data)
-delete from stats.refresh_log where job = 'user_bracket_stats';
-select is(stats.refresh_user_bracket_stats(), true, 'first call with no log row returns true');
+delete from stats.refresh_log where job in ('user_bracket_stats', 'user_total_stats');
+select is(stats.refresh_user_stats(), true, 'first call with no log row returns true');
 
 create temp table fx (name text primary key, id uuid);
 insert into fx values
@@ -46,7 +46,7 @@ do $$ begin
   perform tests.create_pick(pg_temp.fx('ba'), pg_temp.fx('g1'), pg_temp.fx('a'), 1);
 end $$;
 
-select is(stats.refresh_user_bracket_stats(), true, 'returns true when inputs changed');
+select is(stats.refresh_user_stats(), true, 'returns true when inputs changed');
 
 select results_eq(
   format($q$select games_played, correct_picks, incorrect_picks, first_round_upsets_picked,
@@ -67,20 +67,20 @@ select is((select count(*) from public.user_bracket_stats where bracket_id = pg_
 select is((select count(*) from public.user_bracket_stats where year_id = pg_temp.fx('y')),
   2::bigint, 'one row per user bracket');
 
-select is(stats.refresh_user_bracket_stats(), false, 'second call returns false when inputs unchanged');
+select is(stats.refresh_user_stats(), false, 'second call returns false when inputs unchanged');
 
 -- A forced refresh must not rewrite rows whose values did not change
 create temp table before_ctid as
   select bracket_id, ctid::text as old_ctid from public.user_bracket_stats where year_id = pg_temp.fx('y');
-delete from stats.refresh_log where job = 'user_bracket_stats';
-select is(stats.refresh_user_bracket_stats(), true, 'forced refresh runs');
+delete from stats.refresh_log where job in ('user_bracket_stats', 'user_total_stats');
+select is(stats.refresh_user_stats(), true, 'forced refresh runs');
 select is_empty(
   $q$select b.bracket_id from before_ctid b join public.user_bracket_stats s using (bracket_id)
      where s.ctid::text <> b.old_ctid$q$,
   'unchanged rows are not rewritten');
 
 select tests.create_pick(pg_temp.fx('b2'), pg_temp.fx('g5'), pg_temp.fx('b'), 16);
-select is(stats.refresh_user_bracket_stats(), true, 'returns true after a new pick');
+select is(stats.refresh_user_stats(), true, 'returns true after a new pick');
 
 select results_eq(
   format($q$select games_played, correct_picks, incorrect_picks, first_round_upsets_picked,
