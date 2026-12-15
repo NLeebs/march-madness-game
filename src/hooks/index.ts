@@ -1,5 +1,6 @@
 export * from "./useApiQuery";
 export * from "./useAuth";
+export * from "./useBracketWidth";
 export * from "./useConference";
 export * from "./useMadnessPrep";
 export * from "./useMediaQuery";
