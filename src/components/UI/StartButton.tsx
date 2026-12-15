@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState, appStateActions, tournamentActions } from "@/store";
 import { delay, requireConferenceMap } from "@/src/functions";
-import { usePlaySeason } from "@/src/hooks";
+import { useMediaQuery, usePlaySeason } from "@/src/hooks";
 import { storeSeason } from "@/src/utils";
 import { isRateLimitError } from "@/utils/errorHandling";
 import { BasketballSVG } from "@/src/components/Graphics";
@@ -29,9 +29,8 @@ export const StartButton = ({
 }: StartButtonProps) => {
   const dispatch = useDispatch();
 
-  const screenWidth = useSelector(
-    (state: RootState) => state.uiState.screenWidth
-  );
+  const isSmallUp = useMediaQuery(`(min-width: ${SMALL_BREAK_POINT}px)`);
+  const isLargeUp = useMediaQuery(`(min-width: ${LARGE_BREAK_POINT}px)`);
 
   const [elRotation, setElRotation] = useState("");
 
@@ -69,13 +68,13 @@ export const StartButton = ({
       setElRotation(elAngleDegrees);
     };
 
-    if (screenWidth >= LARGE_BREAK_POINT) {
+    if (isLargeUp) {
       window.addEventListener("mousemove", handleMouseMove);
       return () => {
         window.removeEventListener("mousemove", handleMouseMove);
       };
     }
-  }, [screenWidth, isExiting]);
+  }, [isLargeUp, isExiting]);
 
   const startGame = async () => {
     if (startedRef.current) return;
@@ -146,7 +145,7 @@ export const StartButton = ({
         style={{ transform: !isLoading ? `rotate(${elRotation}deg)` : undefined }}
       >
         <BasketballSVG
-          size={screenWidth >= SMALL_BREAK_POINT ? 400 : 300}
+          size={isSmallUp ? 400 : 300}
           basketballColor={PRIMARY_COLOR}
           seamColor={SECONDARY_COLOR}
         />

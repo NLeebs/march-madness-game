@@ -106,9 +106,26 @@ const errorBody = {
 };
 
 let fetchMock: ReturnType<typeof vi.fn>;
+let windowWidth: number;
+
+/**
+ * jsdom has no matchMedia: answers `(min-width: Npx)` from `windowWidth`, and no to anything
+ * else (framer-motion asks for prefers-reduced-motion, through the old addListener).
+ */
+function matchMediaStub(query: string) {
+  const minWidth = /^\(min-width: (\d+)px\)$/.exec(query)?.[1];
+  return {
+    matches: minWidth !== undefined && windowWidth >= Number(minWidth),
+    addListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  };
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
+  windowWidth = 1440;
+  vi.stubGlobal("matchMedia", matchMediaStub);
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -283,6 +300,37 @@ describe("StartButton", () => {
     },
     GAME_TEST_TIMEOUT
   );
+
+  describe("at the window's width", () => {
+    const ball = () => startButton().querySelector("svg")!;
+
+    it.each([
+      [639, "300"],
+      [640, "400"],
+    ])("at %ipx the ball is %s", (width, size) => {
+      windowWidth = width;
+      renderButton(leagueStore());
+      expect(ball().getAttribute("width")).toBe(size);
+    });
+
+    it.each([
+      [1023, false],
+      [1024, true],
+    ])("at %ipx the ball follows the mouse: %s", (width, follows) => {
+      windowWidth = width;
+      renderButton(leagueStore());
+      const wrapper = ball().parentElement!;
+      const still = wrapper.style.transform;
+      expect(still).toBe("rotate(deg)");
+
+      // straight below the window's center
+      fireEvent.mouseMove(window, {
+        clientX: window.innerWidth / 2,
+        clientY: window.innerHeight,
+      });
+      expect(wrapper.style.transform).toBe(follows ? "rotate(90deg)" : still);
+    });
+  });
 
   describe("a rate-limited season request (429)", () => {
     const rateLimited = () =>
