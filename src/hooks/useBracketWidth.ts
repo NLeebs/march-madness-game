@@ -21,21 +21,36 @@ const BRACKET_BREAK_POINTS = [
 // One resize listener for all the bracket's pieces, so they update in one pass.
 const callbacks = new Set<() => void>();
 
-const notify = () => callbacks.forEach((callback) => callback());
+// The width at the last resize, kept while anything is subscribed. Reading innerWidth on every
+// render would pick up iOS Safari's pinch zoom, which shrinks it without firing a resize.
+let measuredWidth: number | null = null;
+
+function handleResize() {
+  measuredWidth = measureWidth();
+  callbacks.forEach((callback) => callback());
+}
 
 function subscribe(callback: () => void): () => void {
-  if (callbacks.size === 0) window.addEventListener("resize", notify);
+  if (callbacks.size === 0) {
+    measuredWidth = measureWidth();
+    window.addEventListener("resize", handleResize);
+  }
   callbacks.add(callback);
   return () => {
     callbacks.delete(callback);
-    if (callbacks.size === 0) window.removeEventListener("resize", notify);
+    if (callbacks.size === 0) {
+      measuredWidth = null;
+      window.removeEventListener("resize", handleResize);
+    }
   };
 }
 
-function getWidth(): number {
+function measureWidth(): number {
   const passed = BRACKET_BREAK_POINTS.find((breakPoint) => window.innerWidth > breakPoint);
   return passed === undefined ? 0 : passed + 1;
 }
+
+const getWidth = () => measuredWidth ?? measureWidth();
 
 const getServerWidth = () => 0;
 

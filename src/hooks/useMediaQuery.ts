@@ -8,6 +8,11 @@ export function useMediaQuery(query: string): boolean {
     setMatches(mediaQuery.matches);
 
     const handler = (event: MediaQueryListEvent) => setMatches(event.matches);
+    // Safari 13 and older have only the old listener methods.
+    if (!mediaQuery.addEventListener) {
+      mediaQuery.addListener(handler);
+      return () => mediaQuery.removeListener(handler);
+    }
     mediaQuery.addEventListener("change", handler);
     return () => mediaQuery.removeEventListener("change", handler);
   }, [query]);

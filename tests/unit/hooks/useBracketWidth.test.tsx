@@ -77,6 +77,20 @@ describe("useBracketWidth", () => {
     expect(result.current).toBe(1401);
   });
 
+  // iOS Safari shrinks innerWidth during a pinch zoom and fires no resize.
+  it("keeps its width when innerWidth changes without a resize", () => {
+    setWidth(1180);
+    const { result, rerender } = renderHook(() => useBracketWidth());
+    setWidth(737);
+    rerender();
+    expect(result.current).toBe(1025);
+    const { result: mountedLater } = renderHook(() => useBracketWidth());
+    expect(mountedLater.current).toBe(1025);
+    resizeTo(737);
+    expect(result.current).toBe(0);
+    expect(mountedLater.current).toBe(0);
+  });
+
   it("shares one listener and removes it with the last user", () => {
     const listeners = spyOnResizeListeners();
     const first = renderHook(() => useBracketWidth());
