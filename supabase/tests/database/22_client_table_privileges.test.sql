@@ -1,5 +1,5 @@
 begin;
-select plan(8);
+select plan(9);
 
 -- TRUNCATE skips RLS, so no client role may truncate any public table,
 -- now or after a later migration adds one.
@@ -12,6 +12,16 @@ select is(has_table_privilege('anon', 'public.zz_privileges_probe', 'TRUNCATE'),
   'anon cannot truncate a table created later');
 select is(has_table_privilege('authenticated', 'public.zz_privileges_probe', 'TRUNCATE'), false,
   'authenticated cannot truncate a table created later');
+
+-- The stats triggers are statement-level, so they fire even when RLS filters out
+-- every row: a client with a write grant could force full stats rebuilds.
+select is_empty(
+  $$select t, r, p
+    from unnest(array['teams', 'rounds', 'tournament_round_scoring', 'user_brackets', 'user_picks', 'tournament_games']) t,
+         unnest(array['anon', 'authenticated']) r, unnest(array['INSERT', 'UPDATE', 'DELETE']) p
+    where has_table_privilege(r, 'public.' || t, p)
+       or (p <> 'DELETE' and has_any_column_privilege(r, 'public.' || t, p))$$,
+  'clients cannot write any table the stats triggers watch');
 
 -- tournament_games.bracket_id would let clients group every bracket's games,
 -- so clients may read every column but that one.

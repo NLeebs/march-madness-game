@@ -49,7 +49,11 @@ Stats computation runs as SQL functions in the private `stats` schema (not expos
 
 - Every new `stats.*` function needs its own `revoke execute ... from public, anon, authenticated, service_role` (a per-schema default can't do it; test 19 enforces it).
 - Stats upserts use an `IS DISTINCT FROM` guard so unchanged rows aren't rewritten.
-- Open stats cost follow-ups: `docs/DIAGNOSIS.md` findings 27-30.
+- Change tracking (migration `20261214120000`): statement-level triggers on `user_brackets`, `user_picks`, `tournament_games`, `teams`, `rounds` and `tournament_round_scoring` append to `stats.input_changes(id, job)`, one row per job whose inputs changed, and queue new brackets in `stats.pending_brackets`. A job first deletes its own rows with `stats.claim_input_changes(job)`, before reading any input; true means rebuild. The trigger functions are `security definer` with `search_path ''` and execute revoked, because the writers (service role, the `persist_bracket` RPC) have no rights on `stats`.
+- Writers only insert into `stats.input_changes`, so an open transaction on a tracked table doesn't block bracket saves through change tracking. Never replace it with a shared counter row (saves hung and deadlocked, PR #36 review), and never skip the insert because a row already exists (a running job may have claimed it). Ordinary row locks still apply: an open transaction that changed a team's `name` or `conference_id` blocks saves that use that team. Test 28 covers this with a second session (dblink).
+- Clients must have no insert, update or delete grant on a tracked table: statement-level triggers fire even when RLS filters out every row, so a grant lets anyone force full rebuilds (test 22).
+- `stats.refresh_user_stats()` (returns boolean) is incremental: it computes only queued brackets, their `(user, year)` totals, and re-ranks those years. It does a full rebuild when either per-user job has a change row (update, delete or truncate of brackets, picks or games, or any change to teams or rounds) or either per-user job's `stats.refresh_log` row is missing. The three global jobs return boolean and skip when they have no change row. `stats.refresh_log` holds only when each job last did work.
+- `delete from stats.refresh_log;` forces every job to rebuild on its next run (use it after editing a round name or fixing stats logic). Hosted project: only with explicit confirmation.
 - The project has no Edge Functions. The old stats Edge Functions were deleted on 2026-11-19 (step 5b); their source is in git history.
 
 ## Hosted project

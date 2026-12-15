@@ -1,7 +1,8 @@
 begin;
-select plan(8);
+select plan(10);
 
 select tests.clear_authentication();
+delete from stats.refresh_log where job = 'seed_matchup_stats';
 
 create temp table fx (name text primary key, id uuid);
 insert into fx values
@@ -26,7 +27,7 @@ insert into fx values
 insert into public.seed_matchup_stats (year_id, round_id, higher_seed, lower_seed, higher_seed_wins, lower_seed_wins, total_games, upset_percentage)
 values (pg_temp.fx('y'), pg_temp.fx('r2'), 2, 15, 1, 0, 1, 0);
 
-select lives_ok($$select stats.refresh_seed_matchup_stats()$$, 'refresh runs');
+select is(stats.refresh_seed_matchup_stats(), true, 'first run rebuilds');
 
 create function pg_temp.row_of(p_round text, p_hi int, p_lo int) returns text language sql as $$
   select (higher_seed_wins, lower_seed_wins, total_games, upset_percentage)::text
@@ -41,11 +42,15 @@ select is((select count(*) from public.seed_matchup_stats where year_id = pg_tem
 
 create temp table before_ctid as
   select id, ctid::text as old_ctid from public.seed_matchup_stats where year_id = pg_temp.fx('y');
-select lives_ok($$select stats.refresh_seed_matchup_stats()$$, 'second refresh upserts without error');
+select is(stats.refresh_seed_matchup_stats(), false, 'unchanged inputs skip');
 select is((select count(*) from public.seed_matchup_stats where year_id = pg_temp.fx('y')), 2::bigint, 'still two rows after rerun');
 select is_empty(
   $q$select b.id from before_ctid b join public.seed_matchup_stats s using (id) where s.ctid::text <> b.old_ctid$q$,
   'rerun with unchanged inputs rewrites no rows');
+
+do $$ begin perform tests.create_played_game(pg_temp.fx('y'), pg_temp.fx('r1'), pg_temp.fx('a'), 2, pg_temp.fx('b'), 15, pg_temp.fx('a')); end $$;
+select is(stats.refresh_seed_matchup_stats(), true, 'new game rebuilds');
+select is((select count(*) from public.seed_matchup_stats where year_id = pg_temp.fx('y')), 3::bigint, 'new matchup row added');
 
 select * from finish();
 rollback;

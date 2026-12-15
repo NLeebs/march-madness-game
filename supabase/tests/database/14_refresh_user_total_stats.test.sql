@@ -2,7 +2,7 @@ begin;
 select plan(15);
 
 select tests.clear_authentication();
-delete from stats.refresh_log where job = 'user_total_stats';
+delete from stats.refresh_log where job in ('user_bracket_stats', 'user_total_stats');
 
 create temp table fx (name text primary key, id uuid);
 insert into fx values
@@ -61,7 +61,7 @@ do $$ begin
   perform tests.create_pick(pg_temp.fx('u1b10'), pg_temp.fx('g5'), pg_temp.fx('b'), 16);
 end $$;
 
-select is(stats.refresh_user_total_stats(), true, 'returns true when inputs changed');
+select is(stats.refresh_user_stats(), true, 'returns true when inputs changed');
 
 create function pg_temp.uts(p_user text, p_year text) returns setof public.user_total_stats
 language sql as $$
@@ -120,20 +120,20 @@ create function pg_temp.fixture_rows() returns bigint language sql as $$
   where user_id in (pg_temp.fx('u1'), pg_temp.fx('u2'), pg_temp.fx('u3')) $$;
 select is(pg_temp.fixture_rows(), 4::bigint, 'one row per user and year');
 
-select is(stats.refresh_user_total_stats(), false, 'second call returns false when inputs unchanged');
+select is(stats.refresh_user_stats(), false, 'second call returns false when inputs unchanged');
 
 -- A forced refresh must not rewrite rows whose values did not change
 create temp table before_ctid as
   select id, ctid::text as old_ctid from public.user_total_stats
   where user_id in (pg_temp.fx('u1'), pg_temp.fx('u2'), pg_temp.fx('u3'));
-delete from stats.refresh_log where job = 'user_total_stats';
-select is(stats.refresh_user_total_stats(), true, 'forced refresh runs');
+delete from stats.refresh_log where job in ('user_bracket_stats', 'user_total_stats');
+select is(stats.refresh_user_stats(), true, 'forced refresh runs');
 select is_empty(
   $q$select b.id from before_ctid b join public.user_total_stats s using (id) where s.ctid::text <> b.old_ctid$q$,
   'unchanged rows are not rewritten');
 
 delete from public.user_brackets where user_id = pg_temp.fx('u2');
-select is(stats.refresh_user_total_stats(), true, 'returns true after brackets deleted');
+select is(stats.refresh_user_stats(), true, 'returns true after brackets deleted');
 select is((select count(*) from pg_temp.uts('u2', 'y')), 0::bigint, 'U2/Y row removed when no brackets left');
 select is(pg_temp.fixture_rows(), 3::bigint, 'other rows kept');
 

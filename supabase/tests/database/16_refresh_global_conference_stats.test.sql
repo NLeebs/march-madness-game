@@ -1,7 +1,8 @@
 begin;
-select plan(9);
+select plan(11);
 
 select tests.clear_authentication();
+delete from stats.refresh_log where job = 'global_conference_stats';
 
 create temp table fx (name text primary key, id uuid);
 insert into fx values
@@ -48,7 +49,7 @@ end $$;
 insert into public.global_conference_stats (year_id, conference_id, picks, wins, losses)
 values (pg_temp.fx('y'), pg_temp.fx('cz'), 9, 9, 9);
 
-select lives_ok($$select stats.refresh_global_conference_stats()$$, 'refresh runs');
+select is(stats.refresh_global_conference_stats(), true, 'first run rebuilds');
 
 create function pg_temp.row_of(p text) returns text language sql as $$
   select (wins, losses, picks)::text from public.global_conference_stats
@@ -62,11 +63,15 @@ select is((select count(*) from public.global_conference_stats where conference_
 
 create temp table before_ctid as
   select id, ctid::text as old_ctid from public.global_conference_stats where year_id = pg_temp.fx('y');
-select lives_ok($$select stats.refresh_global_conference_stats()$$, 'second refresh upserts without error');
+select is(stats.refresh_global_conference_stats(), false, 'unchanged inputs skip');
 select is((select count(*) from public.global_conference_stats where year_id = pg_temp.fx('y')), 2::bigint, 'still two rows after rerun');
 select is_empty(
   $q$select b.id from before_ctid b join public.global_conference_stats s using (id) where s.ctid::text <> b.old_ctid$q$,
   'rerun with unchanged inputs rewrites no rows');
+
+do $$ begin perform tests.create_pick(pg_temp.fx('ba'), pg_temp.fx('gs'), pg_temp.fx('a'), 1); end $$;
+select is(stats.refresh_global_conference_stats(), true, 'new pick rebuilds');
+select is(pg_temp.row_of('ca'), '(2,2,4)', 'new pick is counted');
 
 select * from finish();
 rollback;
