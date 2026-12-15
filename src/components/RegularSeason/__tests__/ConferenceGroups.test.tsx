@@ -6,6 +6,7 @@ import { Provider } from "react-redux";
 import { configureStore } from "@reduxjs/toolkit";
 import { ConferenceGroups } from "../ConferenceGroups";
 import { buildTeamMap } from "@/tests/factories";
+import type { GamePhase } from "@/store";
 
 vi.mock("@/src/components", () => ({
   TeamBar: ({ team }: { team: string }) => (
@@ -13,10 +14,10 @@ vi.mock("@/src/components", () => ({
   ),
 }));
 
-const mockAppState = {
-  transition: false,
-  selectionSunday: false,
-};
+// What the mocked useSelector reads; a test sets the phase it needs.
+const mocked = vi.hoisted((): { appState: { phase: GamePhase } } => ({
+  appState: { phase: "regularSeason" },
+}));
 
 const mockRegularSeasonRecords = {
   "1": { wins: 10, losses: 2, tournamentSelectionScore: 0 },
@@ -29,7 +30,7 @@ const createMockStore = (initialState = {}) => {
   return configureStore({
     reducer: {
       teamStats: (state = {}, action: any) => state,
-      appState: (state = mockAppState, action: any) => state,
+      appState: (state = mocked.appState, action: any) => state,
       uiState: (state = {}, action: any) => state,
       teamSchedule: (state = {}, action: any) => state,
       regularSeasonRecords: (
@@ -49,7 +50,7 @@ vi.mock("react-redux", async () => {
     ...actual,
     useSelector: vi.fn((selector) => {
       const state = {
-        appState: mockAppState,
+        appState: mocked.appState,
         regularSeasonRecords: {
           weeksPlayed: 0,
           records: mockRegularSeasonRecords,
@@ -63,6 +64,7 @@ vi.mock("react-redux", async () => {
 describe("ConferenceGroups", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocked.appState = { phase: "regularSeason" };
   });
 
   const renderWithProvider = (component: React.ReactElement) => {
@@ -154,52 +156,25 @@ describe("ConferenceGroups", () => {
     expect(conferenceDiv.className).toContain("lg:flex hidden");
   });
 
-  it("shows when transition is false and selectionSunday is false", () => {
+  const classesIn = (phase: GamePhase) => {
+    mocked.appState = { phase };
     const { container } = renderWithProvider(
       <ConferenceGroups
         conferenceTeams={buildTeamMap({ "1": {}, "2": {} })}
         isPowerConf="false"
       />
     );
+    return Array.from((container.firstChild as HTMLElement).classList);
+  };
 
-    const conferenceDiv = container.firstChild as HTMLElement;
-    expect(conferenceDiv.className).toContain("opacity-100");
+  it.each(["regularSeason", "selectionSunday"] as const)("shows in %s", (phase) => {
+    expect(classesIn(phase)).toContain("opacity-100");
   });
 
-  it("shows when transition is true but selectionSunday is true", () => {
-    const mockStoreWithSelectionSunday = createMockStore({
-      appState: { transition: true, selectionSunday: true },
-    });
-
-    const { container } = render(
-      <Provider store={mockStoreWithSelectionSunday}>
-        <ConferenceGroups
-          conferenceTeams={buildTeamMap({ "1": {}, "2": {} })}
-          isPowerConf="false"
-        />
-      </Provider>
-    );
-
-    const conferenceDiv = container.firstChild as HTMLElement;
-    expect(conferenceDiv.className).toContain("opacity-100");
-  });
-
-  it("hides when transition is true and selectionSunday is false", () => {
-    const mockStoreWithTransition = createMockStore({
-      appState: { transition: true, selectionSunday: false },
-    });
-
-    const { container } = render(
-      <Provider store={mockStoreWithTransition}>
-        <ConferenceGroups
-          conferenceTeams={buildTeamMap({ "1": {}, "2": {} })}
-          isPowerConf="false"
-        />
-      </Provider>
-    );
-
-    const conferenceDiv = container.firstChild as HTMLElement;
-    expect(conferenceDiv.className).toContain("opacity-0");
+  it("is hidden while the season fades in", () => {
+    const classes = classesIn("seasonEnter");
+    expect(classes).toContain("opacity-0");
+    expect(classes).not.toContain("opacity-100");
   });
 
   it("handles empty records object", () => {

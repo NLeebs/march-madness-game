@@ -21,7 +21,7 @@ export const SelectionSunday = () => {
     // Read live state: a second run of this effect (StrictMode) sees the
     // field the first run stored and does nothing.
     const { appState, tournament } = store.getState();
-    if (appState.selectionSunday === true && tournament.tournamentTeams.length === 0) {
+    if (appState.phase === "selectionSunday" && tournament.tournamentTeams.length === 0) {
       selection.conferenceChampions.forEach((confChampion) =>
         dispatch(regularSeasonRecordActions.addConferenceChampion({ confChampion }))
       );

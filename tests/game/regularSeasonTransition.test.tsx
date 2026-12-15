@@ -17,15 +17,23 @@ vi.mock("@/src/components", async (importOriginal) => ({
 }));
 
 const FADE_MS = TIMER_TRIGGER_FADE * 1000;
-const DEACTIVATE = appStateActions.deactivateTransition().type;
+const REGULAR_SEASON = appStateActions.activateRegularSeason().type;
 
 function mountRegularSeason() {
   const { middleware, actions } = recordActions();
   const store = createFastStore({ extraMiddleware: [middleware] });
-  store.dispatch(appStateActions.activateTransition());
-  const view = renderWithStore(<RegularSeason teamStats={{}} />, store);
-  const deactivations = () => actions.filter((a) => a.type === DEACTIVATE).length;
-  return { store, view, deactivations };
+  store.dispatch(appStateActions.activateStartExit());
+  store.dispatch(appStateActions.activateSeasonEnter());
+  const mount = () => renderWithStore(<RegularSeason teamStats={{}} />, store);
+  const view = mount();
+  const fadesEnded = () => actions.filter((a) => a.type === REGULAR_SEASON).length;
+  return { store, view, mount, fadesEnded };
+}
+
+async function advanceFade() {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(FADE_MS);
+  });
 }
 
 beforeEach(() => {
@@ -37,23 +45,43 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("RegularSeason transition timer", () => {
-  it("ends the transition once after the fade, though StrictMode runs the effect twice", async () => {
-    const { store, deactivations } = mountRegularSeason();
-    expect(store.getState().appState.transition).toBe(true);
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(FADE_MS);
-    });
-    expect(deactivations()).toBe(1);
-    expect(store.getState().appState.transition).toBe(false);
+describe("RegularSeason fade-in timer", () => {
+  it("starts the regular season once after the fade, though StrictMode runs the effect twice", async () => {
+    const { store, fadesEnded } = mountRegularSeason();
+    expect(store.getState().appState.phase).toBe("seasonEnter");
+    await advanceFade();
+    expect(fadesEnded()).toBe(1);
+    expect(store.getState().appState.phase).toBe("regularSeason");
   });
 
   it("dispatches nothing when unmounted before the fade ends", async () => {
-    const { view, deactivations } = mountRegularSeason();
+    const { view, fadesEnded } = mountRegularSeason();
     view.unmount();
+    await advanceFade();
+    expect(fadesEnded()).toBe(0);
+  });
+
+  // The page mounts again with the same store (Dashboard -> Home mid-season), so the timer runs again.
+  it.each(["regularSeason", "selectionSunday"] as const)("a remount in %s stays there", async (phase) => {
+    const { store, view, mount } = mountRegularSeason();
+    await advanceFade();
+    view.unmount();
+    if (phase === "selectionSunday") store.dispatch(appStateActions.activateSelectionSunday());
+    expect(store.getState().appState.phase).toBe(phase);
+    mount();
+    expect(store.getState().appState.phase).toBe(phase);
+    await advanceFade();
+    expect(store.getState().appState.phase).toBe(phase);
+  });
+
+  // AnimatePresence keeps the season mounted while it fades out, so its timer still fires.
+  it("stays on the start screen when a 429 lands before the fade ends", async () => {
+    const { store, fadesEnded } = mountRegularSeason();
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(FADE_MS);
+      store.dispatch(appStateActions.activateStartScreen());
     });
-    expect(deactivations()).toBe(0);
+    await advanceFade();
+    expect(fadesEnded()).toBe(1);
+    expect(store.getState().appState.phase).toBe("start");
   });
 });

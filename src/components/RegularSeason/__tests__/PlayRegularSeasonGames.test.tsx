@@ -6,6 +6,7 @@ import { regularSeasonRecordActions } from "@/store";
 import { compactSeason, expandSeason } from "@/src/functions/regularSeason/seasonWire";
 import { buildLeague, configureStoreForLeague } from "@/tests/factories";
 import { createFastStore } from "@/tests/game/helpers/fastStore";
+import { enterRegularSeason } from "@/tests/game/helpers/phases";
 import { recordActions, renderWithStore } from "@/tests/game/helpers/renderWithStore";
 import { mulberry32 } from "@/tests/game/helpers/rng";
 import { GAME_TEST_TIMEOUT } from "@/tests/game/helpers/timeout";
@@ -39,6 +40,7 @@ function setup({ withSeason, extra = [] }: { withSeason: boolean; extra?: Middle
   const store = createFastStore({ extraMiddleware: [middleware, ...extra] });
   configureStoreForLeague(store, league);
   if (withSeason) store.dispatch(regularSeasonRecordActions.setSeason(season));
+  enterRegularSeason(store);
   actions.length = 0;
   return { store, actions };
 }
@@ -95,7 +97,7 @@ describe("PlayRegularSeasonGames", () => {
       expectFullReplay(actions);
       const state = store.getState();
       expect(state.regularSeasonRecords.weeksPlayed).toBe(30);
-      expect(state.appState.selectionSunday).toBe(true);
+      expect(state.appState.phase).toBe("selectionSunday");
     },
     GAME_TEST_TIMEOUT
   );

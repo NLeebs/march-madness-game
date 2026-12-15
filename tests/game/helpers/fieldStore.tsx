@@ -32,7 +32,7 @@ export function fieldStore(variant: number) {
         records,
         season: { weeks: [], selection: selectTournamentField(records, league.conferenceArrays) },
       },
-      appState: { ...base.appState, selectionSunday: true },
+      appState: { ...base.appState, phase: "selectionSunday", currentRound: null },
     },
   });
   const view = renderWithStore(<SelectionSunday />, store);

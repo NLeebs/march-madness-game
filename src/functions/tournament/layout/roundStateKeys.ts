@@ -1,4 +1,4 @@
-import type { AppState } from "@/store/appStateSlice";
+import type { PhaseState } from "@/store/gamePhase";
 import type { MatchupsKey, ScoredRound, TournamentPlayerPickRound, TournamentRound } from "@/types";
 import { ROUND_CONFIG, SCORED_ROUNDS } from "../roundConfig";
 
@@ -30,28 +30,12 @@ export const ROUND_STATE_KEYS: Readonly<Record<DisplayRound, RoundStateKeys>> = 
   champion: { matchupsKey: ROUND_CONFIG.finals.nextMatchupsKey, picksKey: ROUND_CONFIG.finals.nextPicksKey },
 };
 
-export type ResultsFlags = Pick<
-  AppState,
-  | "tournamentPlayRoundTwo"
-  | "tournamentPlaySweetSixteen"
-  | "tournamentPlayEliteEight"
-  | "tournamentPlayFinalFour"
-  | "tournamentPlayFinals"
-  | "tournamentRecap"
->;
-
-/** The flag that starts each round's games; from then on the round shows results. */
-const PLAY_FLAG: Partial<Record<DisplayRound, keyof ResultsFlags>> = {
-  2: "tournamentPlayRoundTwo",
-  "sweet sixteen": "tournamentPlaySweetSixteen",
-  "elite eight": "tournamentPlayEliteEight",
-  "final four": "tournamentPlayFinalFour",
-  finals: "tournamentPlayFinals",
-};
-
-/** Whether a round shows game results (true) or the player's picks (false). */
-export function showsResults(round: DisplayRound, flags: ResultsFlags): boolean {
-  if (round === "playin" || round === 1 || flags.tournamentRecap) return true;
-  const flag = PLAY_FLAG[round];
-  return flag !== undefined && flags[flag];
+/**
+ * Whether a round shows game results (true) or the player's picks (false): from
+ * the start of its own games on. The champion has no games, so it waits for the recap.
+ */
+export function showsResults(round: DisplayRound, state: PhaseState): boolean {
+  if (round === "playin" || round === 1 || state.phase === "recap") return true;
+  if (round === "champion" || state.phase !== "rounds") return false;
+  return SCORED_ROUNDS.indexOf(state.currentRound) >= SCORED_ROUNDS.indexOf(round);
 }

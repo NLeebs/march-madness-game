@@ -16,7 +16,7 @@ export const ConferenceGroups: React.FC<ConferenceGroupsProps> = ({
   isPowerConf,
   conferenceKey,
 }) => {
-  const appState = useSelector((state: RootState) => state.appState);
+  const phase = useSelector((state: RootState) => state.appState.phase);
   const regularSeasonRecords = useSelector(
     (state: RootState) => state.regularSeasonRecords.records
   );
@@ -31,7 +31,7 @@ export const ConferenceGroups: React.FC<ConferenceGroupsProps> = ({
       className={`max-w-300 flex flex-row flex-wrap gap-4 p-8 bg-slate-50 
       ${isPowerConf === "true" ? "" : "lg:flex hidden "}
       transition-opacity duration-500 opacity-0
-      ${(!appState.transition || appState.selectionSunday) && "opacity-100"}`}
+      ${phase !== "seasonEnter" && "opacity-100"}`}
     >
       {Object.keys(conferenceTeams)
         .sort(

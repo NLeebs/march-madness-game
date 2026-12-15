@@ -29,10 +29,12 @@ const MAX_STEPS = 20;
  * (see configureStoreForLeague) the way the game does now: simulateSeason plays
  * it (as POST /api/season does), the compact wire form is stored with
  * storeSeason (as StartButton does), then PlayRegularSeasonGames replays it,
- * advancing fake timers until weeksPlayed === 30 and appState.selectionSunday
- * is true.
+ * advancing fake timers until weeksPlayed === 30 and the phase is
+ * selectionSunday.
  *
  * Contract with the caller:
+ * - Phase: the store must be in regularSeason (enterRegularSeason in ./phases);
+ *   playSeason does not move it there, and Selection Sunday only starts from it.
  * - Fake timers: playSeason switches them on if they are not already on
  *   (vi.useFakeTimers()), and never switches them off. The caller restores real
  *   timers (vi.useRealTimers()) in afterEach.
@@ -56,7 +58,7 @@ export async function playSeason(store: AppStore, league: League): Promise<void>
     const state = store.getState();
     if (
       state.regularSeasonRecords.weeksPlayed === SEASON_WEEKS &&
-      state.appState.selectionSunday
+      state.appState.phase === "selectionSunday"
     )
       return;
   }
@@ -138,7 +140,7 @@ export function pickChalk(store: AppStore): void {
  * Sunday has run): activates the tournament, builds round one, picks chalk,
  * plays it with simulateTournament (as the server does), stores the results
  * with setSimulation, starts the play-in games and renders the drivers, which
- * replay the stored results, until tournamentRecap.
+ * replay the stored results, until the recap.
  *
  * Contract with the caller (same as playSeason): Math.random is seeded by the
  * caller (`rng` defaults to it); rendered components stay mounted, so the
@@ -148,8 +150,7 @@ export async function playTournament(
   store: AppStore,
   rng: () => number = Math.random,
 ): Promise<void> {
-  store.dispatch(appStateActions.activateTournament());
-  store.dispatch(appStateActions.activateTournamentSelectionStage());
+  store.dispatch(appStateActions.activatePicks());
   store.dispatch(tournamentActions.setRoundOneMatchups());
   pickChalk(store);
   const state = store.getState();
@@ -164,10 +165,10 @@ export async function playTournament(
     rng,
   });
   store.dispatch(tournamentActions.setSimulation({ playin, rounds, roundPoints, score }));
-  store.dispatch(appStateActions.activateTournamentPlayinGamesState());
+  store.dispatch(appStateActions.activatePlayin());
   await act(async () => {
     renderWithStore(React.createElement(TournamentReplay), store);
   });
-  if (!store.getState().appState.tournamentRecap)
+  if (store.getState().appState.phase !== "recap")
     throw new Error("playTournament: tournament did not finish");
 }

@@ -50,8 +50,8 @@ export const useRethrowPlaySeasonError = (): void => {
 
 /**
  * A rate-limited season request (429) sends the player back to the start
- * screen with a toast, whether it arrives during the transition or after the
- * start screen is gone. The game (App) calls this; it is the only place that
+ * screen with a toast, whether it arrives while the start screen fades out or
+ * after it is gone. The game (App) calls this; it is the only place that
  * toasts the season's 429, so the player sees it once. The handled request is
  * removed from the mutation cache, which outlives App (it is in the layout's
  * Providers), so leaving the game page and coming back doesn't toast it again.
@@ -84,7 +84,7 @@ export const useRecoverFromSeasonRateLimit = (): void => {
     });
     if (handled) mutationCache.remove(handled);
     toast(rateLimitMessage(error));
-    // Clears every phase flag (loading too); the team stats are already loaded.
+    // Back to the start phase, loading off; the team stats are already loaded.
     dispatch(appStateActions.activateStartScreen());
     // Defensive: activateStartScreen already clears loading; keep it explicit.
     dispatch(appStateActions.loadingComplete());

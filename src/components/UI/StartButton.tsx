@@ -35,8 +35,8 @@ export const StartButton = ({
 
   const [elRotation, setElRotation] = useState("");
 
-  const isTranstion = useSelector(
-    (state: RootState) => state.appState.transition
+  const isExiting = useSelector(
+    (state: RootState) => state.appState.phase === "startExit"
   );
 
   const teamStats = useSelector(
@@ -65,7 +65,7 @@ export const StartButton = ({
       );
       const elAngleDegrees = (elAngleRadians * 180) / Math.PI + "";
 
-      if (isTranstion) return;
+      if (isExiting) return;
       setElRotation(elAngleDegrees);
     };
 
@@ -75,17 +75,17 @@ export const StartButton = ({
         window.removeEventListener("mousemove", handleMouseMove);
       };
     }
-  }, [screenWidth, isTranstion]);
+  }, [screenWidth, isExiting]);
 
-  const activateRegularSeason = async () => {
+  const startGame = async () => {
     if (startedRef.current) return;
     startedRef.current = true;
     // Set when this click's own season request answers 429, so the end of its
-    // transition doesn't start the season (App toasts and resets the screen).
+    // start-screen exit doesn't start the season (App toasts and resets the screen).
     // Per click: Start works again after a 429, so clicks can overlap.
     let rateLimited = false;
     try {
-      // The server plays the season while the transition runs.
+      // The server plays the season while the start screen fades out.
       mutate(
         { yearId },
         {
@@ -97,14 +97,14 @@ export const StartButton = ({
           },
         }
       );
-      dispatch(appStateActions.activateTransition());
+      dispatch(appStateActions.activateStartExit());
       await Promise.all([delay(TIMER_BETWEEN_APP_STATES)]).then(() => {
         if (rateLimited) return;
         dispatch(tournamentActions.setYearId(yearId));
         dispatch(
           tournamentActions.setTournamentScoringRulesId(tournamentScoringRuleId)
         );
-        dispatch(appStateActions.activateRegularSeason());
+        dispatch(appStateActions.activateSeasonEnter());
       });
     } catch (error) {
       setSubmitError(error);
@@ -113,13 +113,13 @@ export const StartButton = ({
 
   return (
     <motion.button
-      onClick={activateRegularSeason}
+      onClick={startGame}
       disabled={isLoading}
       aria-label="Start the game"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       className={`relative rounded-full transition-transform ease-out ${
-        isTranstion
+        isExiting
           ? "motion-safe:animate-startTheGameBasketball"
           : "hover:scale-110"
       } focus-visible:outline-neutral-300`}

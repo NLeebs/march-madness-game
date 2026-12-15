@@ -8,18 +8,18 @@ import {
   tournamentActions,
 } from "@/store";
 import { GameDataError } from "@/src/functions/generic";
-import { getReplayRound, ROUND_CONFIG } from "@/src/functions/tournament";
+import { ROUND_CONFIG } from "@/src/functions/tournament";
 import type { ScoredRound } from "@/types";
 
 /** What to dispatch after a round has been replayed and scored. */
 const AFTER_ROUND: Record<ScoredRound, () => AnyAction[]> = {
-  1: () => [appStateActions.activateTournamentRoundTwo()],
-  2: () => [appStateActions.activateTournamentSweetSixteen()],
-  "sweet sixteen": () => [appStateActions.activateTournamentEliteEight()],
-  "elite eight": () => [appStateActions.activateTournamentFinalFour()],
-  "final four": () => [appStateActions.activateTournamentFinals()],
+  1: () => [appStateActions.activateRound(2)],
+  2: () => [appStateActions.activateRound("sweet sixteen")],
+  "sweet sixteen": () => [appStateActions.activateRound("elite eight")],
+  "elite eight": () => [appStateActions.activateRound("final four")],
+  "final four": () => [appStateActions.activateRound("finals")],
   finals: () => [
-    appStateActions.activateTournamentRecap(),
+    appStateActions.activateRecap(),
     uiStateActions.toggleRecapDialog(),
   ],
 };
@@ -27,7 +27,7 @@ const AFTER_ROUND: Record<ScoredRound, () => AnyAction[]> = {
 /**
  * Replays the server's results (state.tournament.simulation) round by round:
  * each round's results, then its score against the picks for the next round,
- * then the flag that starts the next round (which re-runs the effect).
+ * then the action that starts the next round (which re-runs the effect).
  * The round and picks are read from the store, not the render: a second run of
  * the effect (StrictMode) or a remount replays the next unplayed round, never
  * one already played.
@@ -36,16 +36,18 @@ export const PlayTournamentGames = () => {
   const dispatch = useDispatch();
   const store = useStore<RootState>();
 
-  // Subscribed only so the effect re-runs when a round's flag flips or the
+  // Subscribed only so the effect re-runs when the round changes or the
   // results arrive; the effect reads everything from one live snapshot.
-  const appState = useSelector((state: RootState) => state.appState);
+  const currentRound = useSelector(
+    (state: RootState) => state.appState.currentRound
+  );
   const storedSimulation = useSelector(
     (state: RootState) => state.tournament.simulation
   );
 
   useEffect(() => {
     const state = store.getState();
-    const round = getReplayRound(state.appState);
+    const round = state.appState.currentRound;
     if (round === null) return;
     const { simulation } = state.tournament;
     if (!simulation) {
@@ -66,7 +68,7 @@ export const PlayTournamentGames = () => {
       })
     );
     AFTER_ROUND[round]().forEach((action) => dispatch(action));
-  }, [dispatch, store, appState, storedSimulation]);
+  }, [dispatch, store, currentRound, storedSimulation]);
 
   return null;
 };

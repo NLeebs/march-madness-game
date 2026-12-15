@@ -6,7 +6,7 @@ import {
   TournamentRound,
   TournamentTeam,
 } from "@/types";
-import { RootState } from "@/store";
+import { RootState, showsPickBars } from "@/store";
 import { useIsPlayingTournament } from "@/src/hooks";
 import { PlayerPickBar, TeamBar } from "@/src/components";
 import { motion } from "framer-motion";
@@ -38,11 +38,11 @@ export const TournamentMatchupCard: React.FC<TournamentMatchupCardProps> = ({
   teamClickHandler,
   playerPicks,
 }) => {
-  const appState = useSelector((state: RootState) => state.appState);
+  const phase = useSelector((state: RootState) => state.appState.phase);
   // Picks lock once they are sent: the server plays the picks it was sent.
   const isSendingPicks = useIsPlayingTournament();
   const onPick =
-    appState.tournamentSelection && !isSendingPicks ? teamClickHandler : undefined;
+    phase === "picks" && !isSendingPicks ? teamClickHandler : undefined;
 
   return (
     <motion.div
@@ -67,7 +67,7 @@ export const TournamentMatchupCard: React.FC<TournamentMatchupCardProps> = ({
         backgroundColor: teamBarColor,
       }}
     >
-      {(appState.tournamentPlayPlayinGames || appState.tournamentPlayGames) &&
+      {showsPickBars(phase) &&
         round !== "playin" &&
         round !== 1 &&
         matchupIndex % 2 === 0 && (
@@ -108,7 +108,7 @@ export const TournamentMatchupCard: React.FC<TournamentMatchupCardProps> = ({
         />
       </button>
 
-      {(appState.tournamentPlayPlayinGames || appState.tournamentPlayGames) &&
+      {showsPickBars(phase) &&
         round !== "playin" &&
         round !== 1 &&
         matchupIndex % 2 === 1 && (

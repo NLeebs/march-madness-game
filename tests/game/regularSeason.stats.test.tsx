@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { createFastStore } from "./helpers/fastStore";
+import { enterRegularSeason } from "./helpers/phases";
 import { seedMathRandom } from "./helpers/rng";
 import { playSeason, rpiByTeam } from "./helpers/runGame";
 import { measureSeason } from "./helpers/stats";
@@ -34,6 +35,7 @@ describe("regular season statistics", () => {
     configureStoreForLeague(store, league);
     const seeded = seedMathRandom(seed);
     try {
+      enterRegularSeason(store);
       await playSeason(store, league);
     } finally {
       seeded.restore();

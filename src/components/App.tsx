@@ -2,7 +2,13 @@
 import React, { useEffect } from "react";
 import { MotionConfig, AnimatePresence } from "framer-motion";
 import { useDispatch, useSelector } from "react-redux";
-import { uiStateActions, RootState } from "@/store";
+import {
+  isSeasonPhase,
+  isStartPhase,
+  isTournamentPhase,
+  uiStateActions,
+  RootState,
+} from "@/store";
 import {
   StartScreen,
   Tournament,
@@ -21,7 +27,7 @@ import { requireConferenceMap } from "@/src/functions";
 function App() {
   const dispatch = useDispatch();
 
-  const appState = useSelector((state: RootState) => state.appState);
+  const phase = useSelector((state: RootState) => state.appState.phase);
   const teamStatsObject = useSelector((state: RootState) => state.teamStats);
   // A season request that fails after the start screen is gone.
   useRethrowPlaySeasonError();
@@ -47,17 +53,17 @@ function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      {appState.startScreen && <StartScreen />}
+      {isStartPhase(phase) && <StartScreen />}
       <AnimatePresence>
-        {appState.regularSeason && (
+        {isSeasonPhase(phase) && (
           <RegularSeason
             teamStats={requireConferenceMap(teamStatsObject.teamStats)}
           />
         )}
-        {appState.tournament && <Tournament />}
+        {isTournamentPhase(phase) && <Tournament />}
       </AnimatePresence>
       <TournamentReplay />
-      {appState.tournamentRecap && <TournamentRecapDialog />}
+      {phase === "recap" && <TournamentRecapDialog />}
     </MotionConfig>
   );
 }

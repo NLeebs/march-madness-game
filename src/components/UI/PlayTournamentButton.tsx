@@ -29,7 +29,7 @@ export const PlayTournamentButton = () => {
   const [submitError, setSubmitError] = useState<unknown>(null);
   if (submitError) throw submitError;
 
-  const activateTournamentPlay = () => {
+  const submitPicks = () => {
     if (submittedRef.current) return;
     let anonUserId: string | null;
     try {
@@ -57,7 +57,7 @@ export const PlayTournamentButton = () => {
           dispatch(
             tournamentActions.setSimulation({ playin, rounds, roundPoints, score })
           );
-          dispatch(appStateActions.activateTournamentPlayinGamesState());
+          dispatch(appStateActions.activatePlayin());
         },
         onError: (error) => {
           // Other errors are thrown to the error boundary by the hook.
@@ -87,7 +87,7 @@ export const PlayTournamentButton = () => {
     <div className="flex justify-center items-center">
       <button
         disabled={!isAllPicksSelected || isPending}
-        onClick={activateTournamentPlay}
+        onClick={submitPicks}
         className={`relative w-[14rem] rounded-full transition-transform ease-out "hover:scale-110" focus-visible:outline-neutral-300`}
       >
         <div

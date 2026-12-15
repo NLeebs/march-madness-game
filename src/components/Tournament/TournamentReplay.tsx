@@ -10,15 +10,11 @@ import { PlayTournamentGames } from "./PlayTournamentGames";
  * games, then the rounds until the recap. Used by App and the game tests.
  */
 export const TournamentReplay: React.FC = () => {
-  const appState = useSelector((state: RootState) => state.appState);
+  const phase = useSelector((state: RootState) => state.appState.phase);
   return (
     <>
-      {appState.tournament && appState.tournamentPlayPlayinGames && (
-        <PlayPlayinGames />
-      )}
-      {appState.tournament &&
-        appState.tournamentPlayGames &&
-        !appState.tournamentRecap && <PlayTournamentGames />}
+      {phase === "playin" && <PlayPlayinGames />}
+      {phase === "rounds" && <PlayTournamentGames />}
     </>
   );
 };

@@ -4,6 +4,7 @@ import { act, cleanup } from "@testing-library/react";
 import { regularSeasonRecordActions } from "@/store";
 import { createFastStore } from "./helpers/fastStore";
 import { recordActions } from "./helpers/renderWithStore";
+import { enterRegularSeason } from "./helpers/phases";
 import { mulberry32, seedMathRandom } from "./helpers/rng";
 import { simulateSeason } from "@/src/functions/regularSeason/simulateSeason";
 import { playSeason } from "./helpers/runGame";
@@ -111,6 +112,7 @@ describe("PlayRegularSeasonGames season invariants", () => {
     configureStoreForLeague(store, league);
     const seeded = seedMathRandom(seed);
     try {
+      enterRegularSeason(store);
       await playSeason(store, league);
     } finally {
       seeded.restore();
@@ -132,7 +134,7 @@ describe("PlayRegularSeasonGames season invariants", () => {
 
     const state = store.getState();
     expect(state.regularSeasonRecords.weeksPlayed).toBe(30);
-    expect(state.appState.selectionSunday).toBe(true);
+    expect(state.appState.phase).toBe("selectionSunday");
 
     const scheduled: Record<string, number> = {};
     let totalGames = 0;
@@ -190,6 +192,7 @@ describe("PlayRegularSeasonGames pacing", () => {
     } finally {
       seeded.restore();
     }
+    enterRegularSeason(store);
     renderWithStore(React.createElement(PlayRegularSeasonGames), store);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000);
@@ -203,6 +206,6 @@ describe("PlayRegularSeasonGames pacing", () => {
       await vi.advanceTimersByTimeAsync(10_000);
     });
     expect(store.getState().regularSeasonRecords.weeksPlayed).toBe(30);
-    expect(store.getState().appState.selectionSunday).toBe(true);
+    expect(store.getState().appState.phase).toBe("selectionSunday");
   }, GAME_TEST_TIMEOUT);
 });

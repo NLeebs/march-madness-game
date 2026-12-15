@@ -34,7 +34,7 @@ describe("SelectionSunday", () => {
       preloadedState: {
         ...base,
         regularSeasonRecords: { ...base.regularSeasonRecords, weeksPlayed: 30 },
-        appState: { ...base.appState, selectionSunday: true },
+        appState: { ...base.appState, phase: "selectionSunday", currentRound: null },
       },
     });
     const onError = vi.fn();

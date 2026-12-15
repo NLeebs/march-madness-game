@@ -1,10 +1,12 @@
+import { isTournamentPhase, type GamePhase } from "@/store/gamePhase";
 import type { RootState } from "@/store/store";
-import type { TournamentRound } from "@/types";
+import type { ScoredRound, TournamentRound } from "@/types";
 
 /** A small summary of the game state, attached to crash reports. */
 export type GameCrashContext = {
-  /** Names of the appState flags that are true, in key order. */
-  activeFlags: string[];
+  phase: GamePhase;
+  /** The round being replayed, otherwise null. */
+  currentRound: ScoredRound | null;
   /** The selected round while in the tournament, otherwise null. */
   tournamentRound: TournamentRound | null;
   yearId: string;
@@ -15,10 +17,9 @@ export type GameCrashContext = {
 export function summarizeGameState(state: RootState): GameCrashContext {
   const { appState, uiState, tournament, teamStats, regularSeasonRecords } = state;
   return {
-    activeFlags: Object.entries(appState)
-      .filter(([, on]) => on)
-      .map(([flag]) => flag),
-    tournamentRound: appState.tournament ? uiState.selectedRound : null,
+    phase: appState.phase,
+    currentRound: appState.currentRound,
+    tournamentRound: isTournamentPhase(appState.phase) ? uiState.selectedRound : null,
     yearId: tournament.yearId,
     teamCount: Object.values(teamStats.conferenceArrays).reduce(
       (total, teams) => total + teams.length,

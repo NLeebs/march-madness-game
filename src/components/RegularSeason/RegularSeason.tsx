@@ -24,7 +24,7 @@ interface RegularSeasonProps {
 export const RegularSeason: React.FC<RegularSeasonProps> = ({ teamStats }) => {
   const dispatch = useDispatch();
 
-  const appState = useSelector((state: RootState) => state.appState);
+  const phase = useSelector((state: RootState) => state.appState.phase);
 
   // Split conferences for visualization
   const powerConferences = POWER_CONFERENCE_LIST;
@@ -33,18 +33,18 @@ export const RegularSeason: React.FC<RegularSeasonProps> = ({ teamStats }) => {
     powerConferences
   );
 
-  // Ends the fade-in transition. Cleared on unmount, so StrictMode's second run
-  // (or leaving the page early) never leaves a stray timer behind.
+  // Starts the season once the page has mounted hidden, which fades the tables in.
+  // Cleared on unmount, so StrictMode's second run (or leaving the page early) never
+  // leaves a stray timer behind. Runs on every mount; the move only applies from seasonEnter.
   useEffect(() => {
     const timer = setTimeout(() => {
-      dispatch(appStateActions.deactivateTransition());
+      dispatch(appStateActions.activateRegularSeason());
     }, TIMER_TRIGGER_FADE * 1000);
     return () => clearTimeout(timer);
   }, [dispatch]);
 
   const selectionSundayButtonHandler = () => {
-    dispatch(appStateActions.activateTournament());
-    dispatch(appStateActions.activateTournamentSelectionStage());
+    dispatch(appStateActions.activatePicks());
   };
 
   return (
@@ -75,11 +75,9 @@ export const RegularSeason: React.FC<RegularSeasonProps> = ({ teamStats }) => {
           ))}
         </div>
       </motion.div>
-      {!appState.transition &&
-        appState.regularSeason &&
-        !appState.selectionSunday && <PlayRegularSeasonGames />}
-      {appState.selectionSunday && <SelectionSunday />}
-      {appState.selectionSunday && (
+      {phase === "regularSeason" && <PlayRegularSeasonGames />}
+      {phase === "selectionSunday" && <SelectionSunday />}
+      {phase === "selectionSunday" && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
