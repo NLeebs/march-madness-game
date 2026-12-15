@@ -45,7 +45,7 @@ utils/               Server-side: errorHandling/ (AppError hierarchy, handleApiE
 Import alias `@/` = repo root (e.g. `@/src/components`, `@/store`, `@/application/useCases`).
 
 ### Two kinds of state
-- **Game state** lives in Redux (`store/`). The game is a client-side state machine driven by boolean flags in `appStateSlice` (`startScreen -> regularSeason -> selectionSunday -> tournament -> ... -> tournamentRecap`). `App.tsx` renders phases off those flags. The season and Selection Sunday are played by the server (`POST /api/season`); the browser replays `regularSeasonRecords.season` game by game.
+- **Game state** lives in Redux (`store/`). The game is a client-side state machine driven by `phase` in `appStateSlice` (`start -> startExit -> seasonEnter -> regularSeason -> selectionSunday -> picks -> playin -> rounds -> recap`) plus `currentRound` (set only in `rounds`). `App.tsx` renders off the phase; checks that cover several phases use the helpers in `store/gamePhase.ts`. The moves from `start` to `selectionSunday` are guarded in the slice: each applies only from the phase before it, so a late timer can't pull the player back. The season and Selection Sunday are played by the server (`POST /api/season`); the browser replays `regularSeasonRecords.season` game by game.
 - **Server data** (years, stats, dashboards) goes through TanStack Query hooks in `src/hooks/` built on `useApiQuery` (GET `/api/...` via `apiGet`). Query keys are `[camelCaseName, ...params]`.
 
 ### Crashes
