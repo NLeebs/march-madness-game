@@ -1,5 +1,5 @@
 begin;
-select plan(34);
+select plan(36);
 
 select tests.clear_authentication();
 
@@ -127,6 +127,12 @@ insert into public.tournament_games (year_id, round_id, bracket_id)
 values ((select id from fx where name = 'y1'), (select id from fx where name = 'r2'), (select id from fx where name = 'b_user'));
 select is((select array_agg(bracket_id) from stats.pending_brackets), array[(select id from fx where name = 'b_user')],
   'a game on a user bracket requeues it');
+
+-- a pick for an already queued bracket keeps one queue row (conflict path, no error)
+select lives_ok($$select tests.create_pick((select id from fx where name = 'b_user'), (select id from fx where name = 'g3'), (select id from fx where name = 't1'), 1)$$,
+  'a pick for an already queued bracket does not error');
+select is((select count(*) from stats.pending_brackets where bracket_id = (select id from fx where name = 'b_user')), 1::bigint,
+  'an already queued bracket stays queued exactly once');
 
 -- persist_bracket (service role)
 delete from stats.pending_brackets;

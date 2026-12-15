@@ -62,7 +62,7 @@
 | `tournament_round_scoring` | `on_global_input_change` (`insert or update or delete`) | | | separate truncate trigger |
 
   Update/delete/truncate on the first three tables can share one trigger per table (`after update or delete` statement trigger plus a truncate trigger). Trigger names: `stats_<table>_<event>`.
-  Queue inserts use `on conflict do nothing`.
+  Queue inserts use `on conflict (bracket_id) do update set bracket_id = excluded.bracket_id` (row-locks an already queued bracket so the refresh claim waits for the writer).
 
 - [ ] **Step 1: Write the failing test `26_stats_change_tracking.test.sql`**
 

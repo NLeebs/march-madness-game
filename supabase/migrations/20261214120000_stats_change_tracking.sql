@@ -24,6 +24,9 @@
 -- stats.pending_brackets: user brackets that were inserted (or got new picks or
 -- games) and still need their per-user stats computed. No FK: a queued bracket
 -- may be deleted before the refresh, which skips missing ids.
+-- The queue inserts use a no-op DO UPDATE, not DO NOTHING: for an already queued
+-- bracket DO NOTHING takes no lock, so the refresh's claiming DELETE could run before
+-- the writer commits and drop the entry. DO UPDATE row-locks it, so the claim waits.
 
 create table stats.input_versions (
   source text primary key,
@@ -48,7 +51,7 @@ language plpgsql security definer set search_path = '' as $$
 begin
   insert into stats.pending_brackets (bracket_id)
   select id from new_rows where user_id is not null
-  on conflict do nothing;
+  on conflict (bracket_id) do update set bracket_id = excluded.bracket_id;
   perform stats.bump_versions(array['global']);
   return null;
 end $$;
@@ -62,7 +65,7 @@ begin
   from new_rows c
   join public.user_brackets b on b.id = c.bracket_id
   where b.user_id is not null
-  on conflict do nothing;
+  on conflict (bracket_id) do update set bracket_id = excluded.bracket_id;
   perform stats.bump_versions(array['global']);
   return null;
 end $$;
