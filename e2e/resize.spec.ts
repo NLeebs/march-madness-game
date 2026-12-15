@@ -257,7 +257,7 @@ function phaseOf(state: RootState): { label: string; signature: SignaturePhase }
 }
 
 /**
- * The part of the state a resize must leave alone: everything except the window size.
+ * The part of the state a resize must leave alone: all of it, except mid-playback.
  *
  * `midPlayback`: the season is moving on by itself while the resize is in flight (only the
  * extra probe right after the page clock resumes), so only the parts playback never touches are
@@ -269,8 +269,6 @@ function phaseOf(state: RootState): { label: string; signature: SignaturePhase }
  */
 function stablePart(state: RootState, midPlayback: boolean): Record<string, unknown> {
   const copy = JSON.parse(JSON.stringify(state)) as Record<string, Record<string, unknown>>;
-  delete copy.uiState.screenWidth;
-  delete copy.uiState.screenHeight;
   if (midPlayback) {
     delete copy.regularSeasonRecords;
     delete copy.tournament;
@@ -300,8 +298,8 @@ async function resizeAndCompare(
 
   await page.setViewportSize({ width, height: HEIGHT });
   await expect
-    .poll(async () => (await readState(page)).uiState.screenWidth, {
-      message: `${where}: the app did not see the resize`,
+    .poll(() => page.evaluate(() => window.innerWidth), {
+      message: `${where}: the window did not resize`,
       // Mid-playback the season sim holds the main thread, so the resize lands when it ends.
       timeout: midPlayback ? PHASE_TIMEOUTS.season : PICK_ACTION_TIMEOUT_MS,
     })
@@ -329,7 +327,7 @@ async function resizeAndCompare(
 
   await enforceLayout(page, phase.label, "horizontal-scroll", () => assertNoHorizontalScroll(page));
   // On season screens the signature is always { banner: false, columns: [] } (no bracket), so
-  // there the check rests on screenWidth, the unchanged state and the no-sideways-scroll check.
+  // there the check rests on the window's width, the unchanged state and the no-sideways-scroll check.
   if (phase.signature === "season") return;
 
   await assertRoundUnclipped(page, expectedRound);
