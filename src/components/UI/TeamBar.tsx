@@ -2,7 +2,7 @@
 import React from "react";
 import { useSelector } from "react-redux";
 import { TournamentRound } from "@/types";
-import { RootState } from "@/store";
+import { hasReplayStarted, isSeasonPhase, RootState } from "@/store";
 import Image from "next/image";
 import { PingNotification } from "@/src/components";
 import {
@@ -26,7 +26,7 @@ export const TeamBar: React.FC<TeamBarProps> = ({
   score,
   win,
 }) => {
-  const appState = useSelector((state: RootState) => state.appState);
+  const phase = useSelector((state: RootState) => state.appState.phase);
   const teamStats = useSelector(
     (state: RootState) => state.teamStats.teamStats
   );
@@ -62,7 +62,7 @@ export const TeamBar: React.FC<TeamBarProps> = ({
   let teamBarClasses,
     teamBarNameClasses = "";
   if (
-    appState.selectionSunday &&
+    phase === "selectionSunday" &&
     (tournamentTeamsArr.includes(team) ||
       playinTeamsObj.elevenSeeds.includes(team) ||
       playinTeamsObj.sixteenSeeds.includes(team))
@@ -184,16 +184,16 @@ export const TeamBar: React.FC<TeamBarProps> = ({
 
       <div
         data-testid="team-record"
-        className={`${appState.regularSeason && "min-w-50"} ${
+        className={`${isSeasonPhase(phase) && "min-w-50"} ${
           win && "font-bold"
         }`}
       >
-        {appState.regularSeason &&
+        {isSeasonPhase(phase) &&
           `${regularSeasonRecords[team]?.wins}-${regularSeasonRecords[team]?.losses}`}
-        {appState.tournamentPlayGames && score}
+        {hasReplayStarted(phase) && score}
       </div>
 
-      {appState.selectionSunday &&
+      {phase === "selectionSunday" &&
         (tournamentTeamsArr.includes(team) ||
           playinTeamsObj.elevenSeeds.includes(team) ||
           playinTeamsObj.sixteenSeeds.includes(team)) && (

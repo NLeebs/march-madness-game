@@ -1,4 +1,5 @@
 export * from "./appStateSlice";
+export * from "./gamePhase";
 export * from "./regularSeasonRecordSlice";
 export * from "./store";
 export * from "./teamScheduleSlice";

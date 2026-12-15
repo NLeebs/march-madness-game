@@ -113,7 +113,7 @@ test("reload mid-tournament returns to a clean start", async ({ page, game }) =>
   await game.submitPicks();
   await expect.poll(() => requestStarted, { message: "tournament request in flight" }).toBe(true);
   const before = (await readState(page)).appState;
-  expect(before.tournamentSelection, "reloading on the bracket with the tournament request pending").toBe(true);
+  expect(before.phase, "reloading on the bracket with the tournament request pending").toBe("picks");
 
   await page.reload();
 
@@ -122,9 +122,7 @@ test("reload mid-tournament returns to a clean start", async ({ page, game }) =>
     timeout: PHASE_TIMEOUTS.toStart,
   });
   const after = (await readState(page)).appState;
-  expect(after.startScreen).toBe(true);
-  expect(after.tournamentSelection).toBe(false);
-  expect(after.tournamentRecap).toBe(false);
+  expect(after.phase).toBe("start");
   await expect(page.getByTestId("regular-season")).toHaveCount(0);
   await page.unroute("**/api/bracket/simulation");
   await game.start();

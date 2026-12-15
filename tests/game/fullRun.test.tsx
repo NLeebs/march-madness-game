@@ -32,7 +32,7 @@ describe("full game run (season -> Selection Sunday -> tournament)", () => {
   it.each([1, 2])(
     "seed %i: a whole game ends with a 68-team field, one champion and a correct score",
     async (seed) => {
-      const { league, store, actions, flagSequence } = await playFullGame(seed);
+      const { league, store, actions, phaseSequence } = await playFullGame(seed);
       const state = store.getState();
       const { tournament, tournamentPlayersPicks, regularSeasonRecords } = state;
 
@@ -80,22 +80,21 @@ describe("full game run (season -> Selection Sunday -> tournament)", () => {
       });
       expect(tournament.playerScore).toBe(expected);
 
-      // every appState flag that became true, in order, from the season to the recap
-      // (activateTournament clears every flag, so selectionSunday etc. go false again)
-      expect(flagSequence).toEqual([
+      // every phase, in order, from Start to the recap
+      expect(phaseSequence).toEqual([
+        "startExit",
+        "seasonEnter",
         "regularSeason",
         "selectionSunday",
-        "tournament",
-        "tournamentSelection",
-        "tournamentPlayPlayinGames",
-        "tournamentPlayGames",
-        "tournamentPlayRoundOne",
-        "tournamentPlayRoundTwo",
-        "tournamentPlaySweetSixteen",
-        "tournamentPlayEliteEight",
-        "tournamentPlayFinalFour",
-        "tournamentPlayFinals",
-        "tournamentRecap",
+        "picks",
+        "playin",
+        "rounds: 1",
+        "rounds: 2",
+        "rounds: sweet sixteen",
+        "rounds: elite eight",
+        "rounds: final four",
+        "rounds: finals",
+        "recap",
       ]);
     },
     GAME_TEST_TIMEOUT,

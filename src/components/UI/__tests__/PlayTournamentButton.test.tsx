@@ -58,14 +58,13 @@ function chalkStore(): AppStore {
         records,
         season: { weeks: [], selection: selectTournamentField(records, league.conferenceArrays) },
       },
-      appState: { ...base.appState, selectionSunday: true },
+      appState: { ...base.appState, phase: "selectionSunday", currentRound: null },
     },
   });
   renderWithStore(<SelectionSunday />, store).unmount();
   store.dispatch(tournamentActions.setYearId(YEAR_ID));
   store.dispatch(tournamentActions.setFieldToken("t"));
-  store.dispatch(appStateActions.activateTournament());
-  store.dispatch(appStateActions.activateTournamentSelectionStage());
+  store.dispatch(appStateActions.activatePicks());
   store.dispatch(tournamentActions.setRoundOneMatchups());
   pickChalk(store);
   return store;
@@ -135,7 +134,7 @@ describe("PlayTournamentButton", () => {
       fireEvent.click(submitButton());
 
       await waitFor(() =>
-        expect(store.getState().appState.tournamentPlayPlayinGames).toBe(true)
+        expect(store.getState().appState.phase).toBe("playin")
       );
       expect(fetchMock).toHaveBeenCalledTimes(1);
       const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -149,7 +148,7 @@ describe("PlayTournamentButton", () => {
       });
       const { bracketId: _bracketId, ...played } = RESULT;
       expect(tournament.simulation).toEqual(played);
-      expect(store.getState().appState.tournamentSelection).toBe(false);
+      expect(store.getState().appState.phase).toBe("playin");
     },
     GAME_TEST_TIMEOUT
   );
@@ -166,13 +165,12 @@ describe("PlayTournamentButton", () => {
 
       const pending = await screen.findByRole("button", { name: "Tipping off..." });
       expect(pending).toBeDisabled();
-      expect(store.getState().appState.tournamentSelection).toBe(true);
-      expect(store.getState().appState.tournamentPlayPlayinGames).toBe(false);
+      expect(store.getState().appState.phase).toBe("picks");
       expect(store.getState().tournament.simulation).toBeNull();
 
       respond(jsonResponse(201, RESULT));
       await waitFor(() =>
-        expect(store.getState().appState.tournamentPlayPlayinGames).toBe(true)
+        expect(store.getState().appState.phase).toBe("playin")
       );
     },
     GAME_TEST_TIMEOUT
@@ -226,7 +224,7 @@ describe("PlayTournamentButton", () => {
         fireEvent.click(submitButton());
 
         await waitFor(() =>
-          expect(store.getState().appState.tournamentPlayPlayinGames).toBe(true)
+          expect(store.getState().appState.phase).toBe("playin")
         );
         const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
         expect(JSON.parse(init.body as string).anonUserId).toBeNull();
@@ -357,7 +355,7 @@ describe("PlayTournamentButton", () => {
           }),
           expect.objectContaining({ boundary: "game" })
         );
-        expect(store.getState().appState.tournamentPlayPlayinGames).toBe(false);
+        expect(store.getState().appState.phase).toBe("picks");
         expect(store.getState().tournament.simulation).toBeNull();
         expect(toast).not.toHaveBeenCalled();
       } finally {
@@ -396,7 +394,7 @@ describe("PlayTournamentButton", () => {
       ).not.toBeInTheDocument();
       expect(reportCrash).not.toHaveBeenCalled();
       await waitFor(() => expect(submitButton()).toBeEnabled());
-      expect(store.getState().appState.tournamentSelection).toBe(true);
+      expect(store.getState().appState.phase).toBe("picks");
 
       fireEvent.click(submitButton());
       await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));

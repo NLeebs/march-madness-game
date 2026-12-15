@@ -38,7 +38,7 @@ Full run is ~5.8 min with 2 workers including the build (local 14-core machine);
 
 - With `NEXT_PUBLIC_E2E=1` (set only by the Playwright web server; compiled out of normal builds), `src/utils/exposeStoreForE2e.ts` puts a read-only `getState` on `window.__MADNESS_E2E__`. Read it with `readState(page)` (`e2e/support/state.ts`).
 - Rule: use it for **expected values only** (what the game says should be true: the schedule, the field, the picks tree). Assert from what is on screen. A test must never pass by reading the store back and comparing it with itself.
-- There is no mid-tournament state to observe: the server plays the whole tournament in one request and the browser replays the result. The only state between picks and results is the bracket with that request pending (`appState.tournamentSelection`, button "Tipping off..."); the reload test in `game-flow.spec.ts` holds the request open there.
+- There is no mid-tournament state to observe: the server plays the whole tournament in one request and the browser replays the result. The only state between picks and results is the bracket with that request pending (`appState.phase === "picks"`, button "Tipping off..."); the reload test in `game-flow.spec.ts` holds the request open there.
 
 ## Tags and projects
 

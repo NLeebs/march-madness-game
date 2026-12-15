@@ -23,7 +23,8 @@ import {
 } from "@/src/utils/crashReporting";
 
 const game: GameCrashContext = {
-  activeFlags: ["regularSeason"],
+  phase: "regularSeason",
+  currentRound: null,
   tournamentRound: null,
   yearId: "y1",
   teamCount: 10,
@@ -37,7 +38,8 @@ beforeEach(() => {
 describe("summarizeGameState", () => {
   it("summarizes a fresh store", () => {
     expect(summarizeGameState(createAppStore().getState())).toEqual({
-      activeFlags: ["startScreen", "loading"],
+      phase: "start",
+      currentRound: null,
       tournamentRound: null,
       yearId: "",
       teamCount: 0,
@@ -45,12 +47,12 @@ describe("summarizeGameState", () => {
     });
   });
 
-  it("reports the selected round, year and team count during the tournament", () => {
+  it("reports the replayed and selected rounds, year and team count during the tournament", () => {
     const league = buildLeague();
     const base = createAppStore().getState();
     const state = {
       ...base,
-      appState: { ...base.appState, startScreen: false, loading: false, tournament: true },
+      appState: { phase: "rounds" as const, currentRound: "elite eight" as const, loading: false },
       uiState: { ...base.uiState, selectedRound: "sweet sixteen" as const },
       tournament: { ...base.tournament, yearId: "y1" },
       teamStats: { ...base.teamStats, conferenceArrays: league.conferenceArrays },
@@ -58,7 +60,8 @@ describe("summarizeGameState", () => {
     };
     const teamCount = Object.values(league.conferenceArrays).flat().length;
     expect(summarizeGameState(state)).toEqual({
-      activeFlags: ["tournament"],
+      phase: "rounds",
+      currentRound: "elite eight",
       tournamentRound: "sweet sixteen",
       yearId: "y1",
       teamCount,

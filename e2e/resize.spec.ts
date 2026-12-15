@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { TournamentRound } from "@/types";
 import type { RootState } from "@/store/store";
+import { isSeasonPhase, isTournamentPhase } from "@/store/gamePhase";
 import { test, expect } from "./support/test";
 import { readState } from "./support/state";
 import { GAME_BUDGET_MS, PHASE_TIMEOUTS, PICK_ACTION_TIMEOUT_MS } from "./support/timeouts";
@@ -17,7 +18,6 @@ import {
 import { showRound } from "./checks/picks";
 import { checkHighlights, checkScore } from "./checks/results";
 import {
-  AMOUNT_SEASON_GAMES,
   LARGE_BREAK_POINT,
   MEDIUM_BREAK_POINT,
   SMALL_BREAK_POINT,
@@ -232,28 +232,27 @@ function expectedSignature(width: number, phase: SignaturePhase, selectedRound: 
 }
 
 /**
- * True while the regular season is still settling: weeks left to play, or all played but
- * Selection Sunday not yet on (`activateSelectionSunday` runs in an effect after the last week)
- * or the field not yet picked (SelectionSunday's effect adds the teams and seeds them in one go).
+ * True while the regular season is still settling: fading in or playing (Selection Sunday starts
+ * in an effect after the last week), or on Selection Sunday with the field not yet picked
+ * (SelectionSunday's effect adds the teams and seeds them in one go).
  */
 function seasonPlaying(state: RootState): boolean {
+  const { phase } = state.appState;
   return (
-    state.appState.regularSeason &&
-    !state.appState.tournament &&
-    (state.regularSeasonRecords.weeksPlayed < AMOUNT_SEASON_GAMES ||
-      !state.appState.selectionSunday ||
-      state.tournament.tournamentTeams.length === 0)
+    phase === "seasonEnter" ||
+    phase === "regularSeason" ||
+    (phase === "selectionSunday" && state.tournament.tournamentTeams.length === 0)
   );
 }
 
 /** Which game phase the page is in, read from the store. */
 function phaseOf(state: RootState): { label: string; signature: SignaturePhase } {
-  if (!state.appState.tournament) {
+  if (!isTournamentPhase(state.appState.phase)) {
     return { label: seasonPlaying(state) ? "regular season" : "selection sunday", signature: "season" };
   }
   // Same names GamePage uses for its own checks, so KNOWN_LAYOUT_ISSUES entries cover both.
   if (state.uiState.isRecapDialogOpen) return { label: "recap", signature: "bracket" };
-  if (state.appState.tournamentRecap) return { label: "tournament finished", signature: "bracket" };
+  if (state.appState.phase === "recap") return { label: "tournament finished", signature: "bracket" };
   return { label: "bracket picks", signature: "bracket" };
 }
 
@@ -262,9 +261,10 @@ function phaseOf(state: RootState): { label: string; signature: SignaturePhase }
  *
  * `midPlayback`: the season is moving on by itself while the resize is in flight (only the
  * extra probe right after the page clock resumes), so only the parts playback never touches are
- * compared: picks, UI, team stats, schedule and the app flags other than `selectionSunday`. Left
- * out are the week results (`regularSeasonRecords`), the end-of-season flag and `tournament`
- * (Selection Sunday fills in the field and seeds once the last week lands). The main phase-1
+ * compared: picks, UI, team stats, schedule and the app state. Left out are the week results
+ * (`regularSeasonRecords`) and `tournament` (Selection Sunday fills in the field and seeds once
+ * the last week lands), and the season phases count as one, so moving on to Selection Sunday is
+ * fine but leaving the season fails. The main phase-1
  * sweep runs with the clock paused, the season frozen, and compares the full state.
  */
 function stablePart(state: RootState, midPlayback: boolean): Record<string, unknown> {
@@ -274,7 +274,7 @@ function stablePart(state: RootState, midPlayback: boolean): Record<string, unkn
   if (midPlayback) {
     delete copy.regularSeasonRecords;
     delete copy.tournament;
-    delete copy.appState.selectionSunday;
+    if (isSeasonPhase(state.appState.phase)) copy.appState.phase = "season";
   }
   return copy;
 }
@@ -296,7 +296,7 @@ async function resizeAndCompare(
   const midPlayback = !options.seasonFrozen && seasonPlaying(before);
   const where = `${phase.label} @${width}px`;
   const expectedRound: TournamentRound =
-    before.appState.tournament && width > TOURNAMENT_BREAK_POINT ? 1 : before.uiState.selectedRound;
+    isTournamentPhase(before.appState.phase) && width > TOURNAMENT_BREAK_POINT ? 1 : before.uiState.selectedRound;
 
   await page.setViewportSize({ width, height: HEIGHT });
   await expect
@@ -440,7 +440,7 @@ if (process.env.E2E_MEASURE_SIGNATURES) {
       .poll(
         async () => {
           const s = await readState(page);
-          if (s.appState.regularSeason && !s.appState.transition) return true;
+          if (s.appState.phase === "regularSeason") return true;
           await page.clock.runFor(100);
           return false;
         },

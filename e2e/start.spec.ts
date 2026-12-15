@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { isSeasonPhase } from "@/store/gamePhase";
 import { test, expect } from "./support/test";
 import { readState } from "./support/state";
 import { PHASE_TIMEOUTS } from "./support/timeouts";
@@ -11,7 +12,7 @@ test("starts the latest year and reaches the regular season", async ({ page, bac
   await startButton(page).click();
   await expect(page.getByTestId("regular-season")).toBeVisible({ timeout: PHASE_TIMEOUTS.toSeason });
   expect(backend.requestedPaths).toContain("/api/team-statistics/e2e00000-0000-4000-8000-000000002025");
-  expect((await readState(page)).appState.regularSeason).toBe(true);
+  expect(isSeasonPhase((await readState(page)).appState.phase)).toBe(true);
 });
 
 test.describe("slow team stats", () => {

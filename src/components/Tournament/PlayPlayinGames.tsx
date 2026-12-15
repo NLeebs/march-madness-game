@@ -26,9 +26,9 @@ export const PlayPlayinGames = () => {
     if (!simulation) {
       throw new GameDataError("no tournament results", { phase: "playin" });
     }
-    // activateTournamentStandardGames clears the flag, so a second run of this
-    // effect (StrictMode) replays nothing.
-    if (!state.appState.tournamentPlayPlayinGames) return;
+    // activateRound ends the play-in phase, so a second run of this effect
+    // (StrictMode) replays nothing.
+    if (state.appState.phase !== "playin") return;
     simulation.playin.forEach((result) => {
       const { gameIndex, winningTeam, seedType } = result;
       dispatch(
@@ -40,7 +40,7 @@ export const PlayPlayinGames = () => {
       );
       dispatch(tournamentActions.setPlayinGameResults(result));
     });
-    dispatch(appStateActions.activateTournamentStandardGames());
+    dispatch(appStateActions.activateRound(1));
   }, [dispatch, store, storedSimulation]);
 
   return null;

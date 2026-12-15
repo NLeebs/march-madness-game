@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { createFastStore } from "../helpers/fastStore";
+import { enterRegularSeason } from "../helpers/phases";
 import { seedMathRandom } from "../helpers/rng";
 import { playSeason } from "../helpers/runGame";
 import { buildLeague, configureStoreForLeague } from "@/tests/factories";
@@ -19,6 +20,7 @@ describe("regular season draw order", () => {
     const seeded = seedMathRandom(1);
     let draws = 0;
     try {
+      enterRegularSeason(store);
       await playSeason(store, league);
       draws = seeded.calls();
     } finally {

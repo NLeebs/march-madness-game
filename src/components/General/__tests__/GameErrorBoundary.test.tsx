@@ -60,9 +60,7 @@ describe("GameErrorBoundary", () => {
       expect.objectContaining({
         boundary: "game",
         userId: "u1",
-        game: expect.objectContaining({
-          activeFlags: expect.arrayContaining(["startScreen"]),
-        }),
+        game: expect.objectContaining({ phase: "start" }),
       })
     );
   });

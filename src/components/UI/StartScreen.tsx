@@ -17,7 +17,7 @@ import {
 import { ConferenceMap } from "@/models";
 
 export const StartScreen = () => {
-  const appState = useSelector((state: RootState) => state.appState);
+  const phase = useSelector((state: RootState) => state.appState.phase);
   const teamScheduleObj = useSelector((state: RootState) => state.teamSchedule);
   const isAppLoading = useSelector(
     (state: RootState) => state.appState.loading
@@ -93,7 +93,7 @@ export const StartScreen = () => {
     <div className="w-screen h-[calc(100vh-5rem)] pb-4 flex flex-col justify-center items-center">
       <div
         className={`flex flex-col items-center transition-opacity duration-500 ${
-          appState.transition && "opacity-0"
+          phase === "startExit" && "opacity-0"
         }`}
       >
         <h1>Madness</h1>

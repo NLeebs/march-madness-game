@@ -47,7 +47,7 @@ function run(
         records,
         season: { weeks: [], selection: selectTournamentField(records, league.conferenceArrays) },
       },
-      appState: { ...base.appState, selectionSunday: true },
+      appState: { ...base.appState, phase: "selectionSunday", currentRound: null },
       tournament: { ...base.tournament, tournamentTeams },
     },
   });

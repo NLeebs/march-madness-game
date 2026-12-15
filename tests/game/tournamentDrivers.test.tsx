@@ -81,7 +81,7 @@ describe("playTournament invariants", () => {
       const mine = actions.slice(before);
       const { tournament, tournamentPlayersPicks, appState } = store.getState();
       const picks = tournamentPlayersPicks.picks as unknown as Record<string, ByRegion>;
-      expect(appState.tournamentRecap).toBe(true);
+      expect(appState.phase).toBe("recap");
 
       // play-in winners occupy the four placeholder slots; placeholders are gone
       const r1 = tournament.roundOneMatchups as unknown as ByRegion & {
@@ -146,22 +146,20 @@ describe("playTournament invariants", () => {
       });
       expect(tournament.playerScore).toBe(expected);
 
-      // phase flags and the recap dialog
+      // phase moves and the recap dialog
       const phases = mine
-        .map((a: AnyAction) => a.type as string)
-        .filter((t) => t.startsWith("appState/"))
-        .map((t) => t.replace("appState/", ""));
+        .filter((a: AnyAction) => a.type.startsWith("appState/"))
+        .map((a) => [a.type.replace("appState/", ""), a.payload]);
       expect(phases).toEqual([
-        "activateTournament",
-        "activateTournamentSelectionStage",
-        "activateTournamentPlayinGamesState",
-        "activateTournamentStandardGames",
-        "activateTournamentRoundTwo",
-        "activateTournamentSweetSixteen",
-        "activateTournamentEliteEight",
-        "activateTournamentFinalFour",
-        "activateTournamentFinals",
-        "activateTournamentRecap",
+        ["activatePicks", undefined],
+        ["activatePlayin", undefined],
+        ["activateRound", 1],
+        ["activateRound", 2],
+        ["activateRound", "sweet sixteen"],
+        ["activateRound", "elite eight"],
+        ["activateRound", "final four"],
+        ["activateRound", "finals"],
+        ["activateRecap", undefined],
       ]);
       expect(mine.filter((a) => a.type === "uiState/toggleRecapDialog")).toHaveLength(1);
       expect(store.getState().uiState.isRecapDialogOpen).toBe(true);
@@ -249,13 +247,13 @@ describe("drivers replay the stored simulation", () => {
       const simulation = store.getState().tournament.simulation!;
       const picks = store.getState().tournamentPlayersPicks.picks;
       const next: { type: string; payload?: unknown }[][] = [
-        [{ type: "appState/activateTournamentRoundTwo", payload: undefined }],
-        [{ type: "appState/activateTournamentSweetSixteen", payload: undefined }],
-        [{ type: "appState/activateTournamentEliteEight", payload: undefined }],
-        [{ type: "appState/activateTournamentFinalFour", payload: undefined }],
-        [{ type: "appState/activateTournamentFinals", payload: undefined }],
+        [{ type: "appState/activateRound", payload: 2 }],
+        [{ type: "appState/activateRound", payload: "sweet sixteen" }],
+        [{ type: "appState/activateRound", payload: "elite eight" }],
+        [{ type: "appState/activateRound", payload: "final four" }],
+        [{ type: "appState/activateRound", payload: "finals" }],
         [
-          { type: "appState/activateTournamentRecap", payload: undefined },
+          { type: "appState/activateRecap", payload: undefined },
           { type: "uiState/toggleRecapDialog", payload: undefined },
         ],
       ];
@@ -267,7 +265,7 @@ describe("drivers replay the stored simulation", () => {
           },
           { type: "tournament/setPlayinGameResults", payload: r },
         ]),
-        { type: "appState/activateTournamentStandardGames", payload: undefined },
+        { type: "appState/activateRound", payload: 1 },
         ...ROUNDS.flatMap((r, i) => {
           const round = r as ScoredRound;
           return [
@@ -327,10 +325,10 @@ class CatchError extends React.Component<
 describe("drivers without a simulation", () => {
   const renderDriverWithoutSimulation = (driver: React.ReactElement, roundOne: boolean) => {
     const { store } = fieldStore(1);
-    store.dispatch(appStateActions.activateTournament());
+    store.dispatch(appStateActions.activatePicks());
     store.dispatch(tournamentActions.setRoundOneMatchups());
-    store.dispatch(appStateActions.activateTournamentPlayinGamesState());
-    if (roundOne) store.dispatch(appStateActions.activateTournamentStandardGames());
+    store.dispatch(appStateActions.activatePlayin());
+    if (roundOne) store.dispatch(appStateActions.activateRound(1));
     const errors: unknown[] = [];
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
@@ -349,7 +347,7 @@ describe("drivers without a simulation", () => {
       expect(e).toBeInstanceOf(GameDataError);
       expect((e as Error).message).toBe("no tournament results");
     });
-    expect(store.getState().appState.tournamentPlayRoundTwo).toBe(false);
+    expect(store.getState().appState).toMatchObject({ phase: "rounds", currentRound: 1 });
   });
 
   it("PlayPlayinGames with no simulation crashes with GameDataError", () => {
@@ -357,16 +355,16 @@ describe("drivers without a simulation", () => {
     // StrictMode runs the effect twice, so the boundary catches the error twice.
     expect(errors).toHaveLength(2);
     errors.forEach((e) => expect(e).toBeInstanceOf(GameDataError));
-    expect(store.getState().appState.tournamentPlayGames).toBe(false);
+    expect(store.getState().appState.phase).toBe("playin");
   });
 });
 
 describe("TournamentReplay", () => {
   // A remount partway through the replay (e.g. the page mounts again with the same store)
   // must resume at the next unplayed round: never replay a round, never skip one.
-  it.each(["appState/activateTournamentStandardGames", "appState/activateTournamentSweetSixteen", "appState/activateTournamentFinals"])(
-    "TournamentReplay mounted after %s resumes with the rest of the replay",
-    async (cutType) => {
+  it.each<ScoredRound>([1, "sweet sixteen", "finals"])(
+    "TournamentReplay mounted at the start of round %s resumes with the rest of the replay",
+    async (round) => {
       // A full replay, recorded.
       const full = fieldStore(6);
       const seeded = seedMathRandom(6);
@@ -375,7 +373,9 @@ describe("TournamentReplay", () => {
         await playTournament(full.store);
         cleanup();
         const replay = full.actions.slice(before);
-        const cut = replay.findIndex((a) => a.type === cutType);
+        const cut = replay.findIndex(
+          (a) => a.type === "appState/activateRound" && a.payload === round,
+        );
         expect(cut).toBeGreaterThanOrEqual(0);
 
         // The same game, stopped at the cut: the first part dispatched straight to the store.
@@ -415,7 +415,7 @@ describe("TournamentReplay", () => {
         .slice(before)
         .filter((a) => a.type.startsWith("tournament") || a.type.startsWith("appState/activate"));
       expect(replayed).toEqual([]);
-      expect(store.getState().appState.tournamentRecap).toBe(true);
+      expect(store.getState().appState.phase).toBe("recap");
     } finally {
       seeded.restore();
     }

@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { RootState, uiStateActions } from "@/store";
+import { hasReplayStarted, RootState, uiStateActions } from "@/store";
 import { Button, PlayerScore, RestartGameButton } from "@/src/components";
 import { PRIMARY_COLOR } from "@/src/constants";
 
@@ -19,9 +19,9 @@ export const TournamentActions: React.FC<{ clipRoot?: React.RefObject<HTMLElemen
   clipRoot,
 }) => {
   const dispatch = useDispatch();
-  const appState = useSelector((state: RootState) => state.appState);
-  const started = appState.tournamentPlayGames || appState.tournamentRecap;
-  const buttonsHidden = !appState.tournamentRecap;
+  const phase = useSelector((state: RootState) => state.appState.phase);
+  const started = hasReplayStarted(phase);
+  const buttonsHidden = phase !== "recap";
   const buttonsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -48,7 +48,7 @@ export const TournamentActions: React.FC<{ clipRoot?: React.RefObject<HTMLElemen
       data-testid="tournament-actions"
       className="flex flex-col justify-start items-center gap-4 mb-4"
     >
-      {appState.tournamentPlayGames && <PlayerScore />}
+      {started && <PlayerScore />}
       {started && (
         <div
           ref={buttonsRef}

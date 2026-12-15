@@ -1,105 +1,62 @@
 // Redux
-import { createSlice } from "@reduxjs/toolkit";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import type { ScoredRound } from "@/types";
+import type { GamePhase, PhaseState } from "./gamePhase";
 
-export interface AppState {
-  startScreen: boolean;
+export type AppState = PhaseState & {
+  /** The team data for the chosen year is loading. Not about where the player is. */
   loading: boolean;
-  transition: boolean;
-  regularSeason: boolean;
-  selectionSunday: boolean;
-  tournament: boolean;
-  tournamentSelection: boolean;
-  tournamentPlayPlayinGames: boolean;
-  tournamentPlayGames: boolean;
-  tournamentPlayRoundOne: boolean;
-  tournamentPlayRoundTwo: boolean;
-  tournamentPlaySweetSixteen: boolean;
-  tournamentPlayEliteEight: boolean;
-  tournamentPlayFinalFour: boolean;
-  tournamentPlayFinals: boolean;
-  tournamentRecap: boolean;
-}
-
-const initalState: AppState = {
-  startScreen: true,
-  loading: true,
-  transition: false,
-  regularSeason: false,
-  selectionSunday: false,
-  tournament: false,
-  tournamentSelection: false,
-  tournamentPlayPlayinGames: false,
-  tournamentPlayGames: false,
-  tournamentPlayRoundOne: false,
-  tournamentPlayRoundTwo: false,
-  tournamentPlaySweetSixteen: false,
-  tournamentPlayEliteEight: false,
-  tournamentPlayFinalFour: false,
-  tournamentPlayFinals: false,
-  tournamentRecap: false,
 };
+
+const getInitialState = (): AppState => ({
+  phase: "start",
+  currentRound: null,
+  loading: true,
+});
+
+type SinglePhase = Exclude<GamePhase, "rounds">;
+
+/**
+ * A move that only applies from the phase it belongs to. These are the moves
+ * driven by timers and by the season's replay: a late one must not pull the
+ * player out of wherever they are by then.
+ */
+const moveFrom =
+  (from: SinglePhase, to: SinglePhase) =>
+  (state: AppState): AppState =>
+    state.phase === from ? { phase: to, currentRound: null, loading: state.loading } : state;
 
 const appStateSlice = createSlice({
   name: "appState",
-  initialState: initalState,
+  initialState: getInitialState,
   reducers: {
-    restartGame: () => initalState,
-    activateStartScreen(state) {
-      (Object.keys(state) as (keyof AppState)[]).forEach((key) => (state[key] = false));
-      state.startScreen = true;
-    },
+    restartGame: getInitialState,
+    activateStartScreen: (): AppState => ({ phase: "start", currentRound: null, loading: false }),
+    activateStartExit: moveFrom("start", "startExit"),
+    activateSeasonEnter: moveFrom("startExit", "seasonEnter"),
+    activateRegularSeason: moveFrom("seasonEnter", "regularSeason"),
+    activateSelectionSunday: moveFrom("regularSeason", "selectionSunday"),
+    activatePicks: (): AppState => ({ phase: "picks", currentRound: null, loading: false }),
+    activatePlayin: (state): AppState => ({
+      phase: "playin",
+      currentRound: null,
+      loading: state.loading,
+    }),
+    activateRound: (state, action: PayloadAction<ScoredRound>): AppState => ({
+      phase: "rounds",
+      currentRound: action.payload,
+      loading: state.loading,
+    }),
+    activateRecap: (state): AppState => ({
+      phase: "recap",
+      currentRound: null,
+      loading: state.loading,
+    }),
     loadingStarted(state) {
       state.loading = true;
     },
     loadingComplete(state) {
       state.loading = false;
-    },
-    activateTransition(state) {
-      state.transition = true;
-    },
-    deactivateTransition(state) {
-      state.transition = false;
-    },
-    activateRegularSeason(state) {
-      state.startScreen = false;
-      state.regularSeason = true;
-    },
-    activateSelectionSunday(state) {
-      state.selectionSunday = true;
-    },
-    activateTournament(state) {
-      (Object.keys(state) as (keyof AppState)[]).forEach((key) => (state[key] = false));
-      state.tournament = true;
-    },
-    activateTournamentSelectionStage(state) {
-      state.tournamentSelection = true;
-    },
-    activateTournamentPlayinGamesState(state) {
-      state.tournamentSelection = false;
-      state.tournamentPlayPlayinGames = true;
-    },
-    activateTournamentStandardGames(state) {
-      state.tournamentPlayPlayinGames = false;
-      state.tournamentPlayGames = true;
-      state.tournamentPlayRoundOne = true;
-    },
-    activateTournamentRoundTwo(state) {
-      state.tournamentPlayRoundTwo = true;
-    },
-    activateTournamentSweetSixteen(state) {
-      state.tournamentPlaySweetSixteen = true;
-    },
-    activateTournamentEliteEight(state) {
-      state.tournamentPlayEliteEight = true;
-    },
-    activateTournamentFinalFour(state) {
-      state.tournamentPlayFinalFour = true;
-    },
-    activateTournamentFinals(state) {
-      state.tournamentPlayFinals = true;
-    },
-    activateTournamentRecap(state) {
-      state.tournamentRecap = true;
     },
   },
 });

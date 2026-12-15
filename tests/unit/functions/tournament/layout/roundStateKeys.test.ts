@@ -1,9 +1,10 @@
 import { describe, it, expect } from "vitest";
+import { SCORED_ROUNDS } from "@/src/functions/tournament/roundConfig";
+import type { PhaseState } from "@/store/gamePhase";
 import {
   ROUND_STATE_KEYS,
   showsResults,
   type DisplayRound,
-  type ResultsFlags,
 } from "@/src/functions/tournament/layout/roundStateKeys";
 
 describe("ROUND_STATE_KEYS", () => {
@@ -21,39 +22,34 @@ describe("ROUND_STATE_KEYS", () => {
   });
 });
 
-const NONE: ResultsFlags = {
-  tournamentPlayRoundTwo: false,
-  tournamentPlaySweetSixteen: false,
-  tournamentPlayEliteEight: false,
-  tournamentPlayFinalFour: false,
-  tournamentPlayFinals: false,
-  tournamentRecap: false,
-};
+const PICKS: PhaseState = { phase: "picks", currentRound: null };
+const PLAYIN: PhaseState = { phase: "playin", currentRound: null };
+const RECAP: PhaseState = { phase: "recap", currentRound: null };
+const LATER_ROUNDS = SCORED_ROUNDS.slice(1);
 
 describe("showsResults", () => {
   it.each<DisplayRound>(["playin", 1])("%s always shows results", (round) => {
-    expect(showsResults(round, NONE)).toBe(true);
+    expect(showsResults(round, PICKS)).toBe(true);
   });
 
-  const OWN_FLAG: [DisplayRound, keyof ResultsFlags][] = [
-    [2, "tournamentPlayRoundTwo"],
-    ["sweet sixteen", "tournamentPlaySweetSixteen"],
-    ["elite eight", "tournamentPlayEliteEight"],
-    ["final four", "tournamentPlayFinalFour"],
-    ["finals", "tournamentPlayFinals"],
-  ];
-  it.each(OWN_FLAG)("%s shows picks until %s is on", (round, flag) => {
-    expect(showsResults(round, NONE)).toBe(false);
-    expect(showsResults(round, { ...NONE, [flag]: true })).toBe(true);
-    expect(showsResults(round, { ...NONE, tournamentRecap: true })).toBe(true);
+  it.each(LATER_ROUNDS)("%s shows picks before the rounds start", (round) => {
+    expect(showsResults(round, PICKS)).toBe(false);
+    expect(showsResults(round, PLAYIN)).toBe(false);
+  });
+
+  it.each(LATER_ROUNDS)("%s shows results once its games have started", (round) => {
+    const showing = SCORED_ROUNDS.filter((currentRound) =>
+      showsResults(round, { phase: "rounds", currentRound })
+    );
+    expect(showing).toEqual(SCORED_ROUNDS.slice(SCORED_ROUNDS.indexOf(round)));
   });
 
   it("champion shows results only in the recap", () => {
-    expect(showsResults("champion", { ...NONE, tournamentPlayFinals: true })).toBe(false);
-    expect(showsResults("champion", { ...NONE, tournamentRecap: true })).toBe(true);
+    expect(showsResults("champion", { phase: "rounds", currentRound: "finals" })).toBe(false);
+    expect(showsResults("champion", RECAP)).toBe(true);
   });
 
-  it("a round ignores the other rounds' flags", () => {
-    expect(showsResults(2, { ...NONE, tournamentPlaySweetSixteen: true })).toBe(false);
+  it.each<DisplayRound>(["playin", ...SCORED_ROUNDS, "champion"])("%s shows results in the recap", (round) => {
+    expect(showsResults(round, RECAP)).toBe(true);
   });
 });

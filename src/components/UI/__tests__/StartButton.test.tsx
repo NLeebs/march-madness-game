@@ -8,6 +8,7 @@ import { AuthContext } from "@/src/components/Context/AuthProvider";
 import { GameErrorBoundary } from "@/src/components/General/GameErrorBoundary";
 import {
   appStateActions,
+  isStartPhase,
   regularSeasonRecordActions,
   teamScheduleActions,
   teamStatsActions,
@@ -60,7 +61,7 @@ function leagueStore(): AppStore {
 function Harness({ showButton, followAppState }: { showButton: boolean; followAppState: boolean }) {
   useRethrowPlaySeasonError();
   useRecoverFromSeasonRateLimit();
-  const startScreen = useSelector((state: RootState) => state.appState.startScreen);
+  const startScreen = useSelector((state: RootState) => isStartPhase(state.appState.phase));
   const visible = showButton && (!followAppState || startScreen);
   return visible ? <StartButton yearId={YEAR_ID} tournamentScoringRuleId="rules" /> : null;
 }
@@ -129,8 +130,8 @@ describe("StartButton", () => {
 
       fireEvent.click(startButton());
 
-      // the transition starts with the request, as before
-      expect(store.getState().appState.transition).toBe(true);
+      // the start screen starts fading out with the request, as before
+      expect(store.getState().appState.phase).toBe("startExit");
       await waitFor(() => expect(store.getState().regularSeasonRecords.season).not.toBeNull());
       expect(fetchMock).toHaveBeenCalledTimes(1);
       const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -295,6 +296,7 @@ describe("StartButton", () => {
         },
       });
     const MESSAGE = "Too many games from your network. Try again in a minute.";
+    const BACK_ON_START = { phase: "start", currentRound: null, loading: false };
     const TRANSITION_MS = TIMER_BETWEEN_APP_STATES * 1000;
 
     beforeEach(() => {
@@ -317,11 +319,7 @@ describe("StartButton", () => {
         expect(toast).toHaveBeenCalledTimes(1);
         await vi.advanceTimersByTimeAsync(TRANSITION_MS);
 
-        const { appState } = store.getState();
-        expect(appState.startScreen).toBe(true);
-        expect(appState.regularSeason).toBe(false);
-        expect(appState.transition).toBe(false);
-        expect(appState.loading).toBe(false);
+        expect(store.getState().appState).toEqual(BACK_ON_START);
         expect(toast).toHaveBeenCalledTimes(1);
         expect(toast).toHaveBeenCalledWith(MESSAGE);
         expect(screen.queryByRole("heading", { name: "Something went wrong" })).toBeNull();
@@ -331,7 +329,7 @@ describe("StartButton", () => {
         fireEvent.click(startButton());
         await vi.advanceTimersByTimeAsync(TRANSITION_MS * 2);
         expect(fetchMock).toHaveBeenCalledTimes(2);
-        expect(store.getState().appState.regularSeason).toBe(true);
+        expect(store.getState().appState.phase).toBe("seasonEnter");
         expect(store.getState().tournament.fieldToken).toBe("test-token");
         expect(toast).toHaveBeenCalledTimes(1);
       },
@@ -348,17 +346,13 @@ describe("StartButton", () => {
 
         fireEvent.click(startButton());
         await vi.advanceTimersByTimeAsync(TRANSITION_MS * 2);
-        expect(store.getState().appState.regularSeason).toBe(true);
+        expect(store.getState().appState.phase).toBe("seasonEnter");
         hideButton();
 
         respond(rateLimited());
         await vi.advanceTimersByTimeAsync(50);
 
-        const { appState } = store.getState();
-        expect(appState.startScreen).toBe(true);
-        expect(appState.regularSeason).toBe(false);
-        expect(appState.transition).toBe(false);
-        expect(appState.loading).toBe(false);
+        expect(store.getState().appState).toEqual(BACK_ON_START);
         expect(toast).toHaveBeenCalledTimes(1);
         expect(toast).toHaveBeenCalledWith(MESSAGE);
         expect(screen.queryByRole("heading", { name: "Something went wrong" })).toBeNull();
@@ -379,7 +373,7 @@ describe("StartButton", () => {
       // t=0 click 1; its 429 comes back at once
       fireEvent.click(startButton());
       await vi.advanceTimersByTimeAsync(TRANSITION_MS / 2);
-      expect(store.getState().appState.startScreen).toBe(true);
+      expect(store.getState().appState.phase).toBe("start");
       // t=T/2 click 2, inside click 1's transition delay
       fireEvent.click(startButton());
       await vi.advanceTimersByTimeAsync(secondResponseAtMs - TRANSITION_MS / 2);
@@ -390,10 +384,7 @@ describe("StartButton", () => {
     }
 
     function expectBackOnStartScreen(store: AppStore) {
-      const { appState } = store.getState();
-      expect(appState.startScreen).toBe(true);
-      expect(appState.regularSeason).toBe(false);
-      expect(appState.transition).toBe(false);
+      expect(store.getState().appState).toEqual(BACK_ON_START);
       expect(toast).toHaveBeenCalledTimes(2);
       expect(screen.queryByRole("heading", { name: "Something went wrong" })).toBeNull();
       expect(reportCrash).not.toHaveBeenCalled();

@@ -18,6 +18,7 @@ import type {
   RegionPicks,
   PlayinMatchup,
 } from "@/types";
+import { hasReplayStarted } from "@/store";
 import type { RootState } from "@/store";
 
 interface TournamentRoundProps {
@@ -33,7 +34,12 @@ export const TournamentRound: React.FC<TournamentRoundProps> = ({
 }) => {
   const { matchupsKey, picksKey } = ROUND_STATE_KEYS[round];
 
-  const appState = useSelector((state: RootState) => state.appState);
+  const replayStarted = useSelector((state: RootState) =>
+    hasReplayStarted(state.appState.phase)
+  );
+  const isShowingResults = useSelector((state: RootState) =>
+    showsResults(round, state.appState)
+  );
   const screenWidth = useSelector(
     (state: RootState) => state.uiState.screenWidth
   );
@@ -50,7 +56,7 @@ export const TournamentRound: React.FC<TournamentRoundProps> = ({
   const spacing = getRoundSpacing(roundUIPosition, selectedRound, screenWidth);
 
   let matchupElGenerationArr: TournamentRoundMatchups | RegionPicks;
-  if (showsResults(round, appState)) {
+  if (isShowingResults) {
     matchupElGenerationArr = matchupObj as TournamentRoundMatchups;
   } else {
     matchupElGenerationArr = playerPicksObj;
@@ -133,13 +139,13 @@ export const TournamentRound: React.FC<TournamentRoundProps> = ({
     <motion.div
       initial={false}
       animate={{
-        rowGap: appState.tournamentPlayGames
+        rowGap: replayStarted
           ? spacing.playGap
           : spacing.selectGap,
-        paddingTop: appState.tournamentPlayGames
+        paddingTop: replayStarted
           ? spacing.playPaddingTop
           : spacing.selectPaddingTop,
-        paddingBottom: appState.tournamentPlayGames
+        paddingBottom: replayStarted
           ? spacing.playPaddingBottom
           : spacing.selectPaddingBottom,
       }}

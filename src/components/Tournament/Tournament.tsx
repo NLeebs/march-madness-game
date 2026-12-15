@@ -21,7 +21,7 @@ export const Tournament = () => {
   const dispatch = useDispatch();
   const store = useStore<RootState>();
 
-  const appState = useSelector((state: RootState) => state.appState);
+  const phase = useSelector((state: RootState) => state.appState.phase);
   const screenWidth = useSelector(
     (state: RootState) => state.uiState.screenWidth
   );
@@ -88,7 +88,7 @@ export const Tournament = () => {
             roundUIPosition={0}
           />
         </div>
-        {appState.tournamentSelection && <PlayTournamentButton />}
+        {phase === "picks" && <PlayTournamentButton />}
         {/* Score, See Recap and Play Again sit under the champion in both layouts. On narrow
             screens they are off screen while an early round is selected; that's intended, and
             they are inert then, so Tab doesn't land on them. */}

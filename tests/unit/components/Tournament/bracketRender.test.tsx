@@ -161,8 +161,7 @@ beforeAll(async () => {
   try {
     const pickStage = () => {
       const { store } = fieldStore(1);
-      store.dispatch(appStateActions.activateTournament());
-      store.dispatch(appStateActions.activateTournamentSelectionStage());
+      store.dispatch(appStateActions.activatePicks());
       store.dispatch(tournamentActions.setRoundOneMatchups());
       return store;
     };
@@ -223,7 +222,7 @@ describe("Tournament narrow actions", () => {
   // Mid-replay: the results are stored and replaying, the recap not reached yet.
   const replayState = (): BaseState => ({
     ...base.recap,
-    appState: { ...base.recap.appState, tournamentRecap: false },
+    appState: { ...base.recap.appState, phase: "rounds", currentRound: "finals" },
   });
   const phases: [string, () => BaseState][] = [
     ["selection", () => base.selection],
