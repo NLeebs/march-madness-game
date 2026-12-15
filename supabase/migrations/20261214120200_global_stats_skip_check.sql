@@ -1,30 +1,23 @@
 -- Skip checks for the global stats jobs (DIAGNOSIS finding 29).
 --
 -- refresh_global_team_stats, refresh_global_conference_stats and
--- refresh_seed_matchup_stats now return boolean: false when the 'global' input
--- version (bumped by the statement triggers in 20261214120000) equals the value
--- recorded after the job's last run, true after a rebuild. The bodies are the
--- originals, unchanged. The version is read first, before any input, and that
--- value is recorded, so a change that commits mid-run is picked up next time.
+-- refresh_seed_matchup_stats now return boolean: false when
+-- stats.input_changes has no row for the job (the statement triggers in
+-- 20261214120000 add one on every input change), true after a rebuild. The bodies
+-- are the originals, unchanged. The change rows are claimed first, before any
+-- input is read, so a change that commits mid-run is picked up next time.
 -- A missing log row (or `delete from stats.refresh_log;`) forces a rebuild.
 
 drop function stats.refresh_global_team_stats();
 
 create function stats.refresh_global_team_stats() returns boolean
 language plpgsql security invoker set search_path = '' as $$
-declare
-  v bigint;
 begin
   -- a manual run must not overlap the cron run
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('stats.refresh_global_team_stats'));
 
-  -- read the version before any input (see header)
-  select iv.version into v from stats.input_versions iv where iv.source = 'global';
-  if v is null then
-    raise exception 'stats.input_versions has no global row';
-  end if;
-
-  if not stats.inputs_changed('global_team_stats', pg_catalog.jsonb_build_object('version', v)) then
+  -- claim before reading any input (see header)
+  if not stats.claim_input_changes('global_team_stats') then
     return false;
   end if;
 
@@ -119,7 +112,7 @@ begin
          excluded.second_rounds, excluded.tournament_appearances, excluded.upsets_caused,
          excluded.times_upset);
 
-  perform stats.record_refresh('global_team_stats', pg_catalog.jsonb_build_object('version', v));
+  perform stats.record_refresh('global_team_stats');
   return true;
 end $$;
 
@@ -130,19 +123,12 @@ drop function stats.refresh_global_conference_stats();
 
 create function stats.refresh_global_conference_stats() returns boolean
 language plpgsql security invoker set search_path = '' as $$
-declare
-  v bigint;
 begin
   -- a manual run must not overlap the cron run
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('stats.refresh_global_conference_stats'));
 
-  -- read the version before any input (see header)
-  select iv.version into v from stats.input_versions iv where iv.source = 'global';
-  if v is null then
-    raise exception 'stats.input_versions has no global row';
-  end if;
-
-  if not stats.inputs_changed('global_conference_stats', pg_catalog.jsonb_build_object('version', v)) then
+  -- claim before reading any input (see header)
+  if not stats.claim_input_changes('global_conference_stats') then
     return false;
   end if;
 
@@ -196,7 +182,7 @@ begin
     select 1 from conf_stats c
     where c.year_id = s.year_id and c.conference_id = s.conference_id);
 
-  perform stats.record_refresh('global_conference_stats', pg_catalog.jsonb_build_object('version', v));
+  perform stats.record_refresh('global_conference_stats');
   return true;
 end $$;
 
@@ -207,19 +193,12 @@ drop function stats.refresh_seed_matchup_stats();
 
 create function stats.refresh_seed_matchup_stats() returns boolean
 language plpgsql security invoker set search_path = '' as $$
-declare
-  v bigint;
 begin
   -- a manual run must not overlap the cron run
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('stats.refresh_seed_matchup_stats'));
 
-  -- read the version before any input (see header)
-  select iv.version into v from stats.input_versions iv where iv.source = 'global';
-  if v is null then
-    raise exception 'stats.input_versions has no global row';
-  end if;
-
-  if not stats.inputs_changed('seed_matchup_stats', pg_catalog.jsonb_build_object('version', v)) then
+  -- claim before reading any input (see header)
+  if not stats.claim_input_changes('seed_matchup_stats') then
     return false;
   end if;
 
@@ -266,7 +245,7 @@ begin
     where c.year_id = s.year_id and c.round_id = s.round_id
       and c.higher_seed = s.higher_seed and c.lower_seed = s.lower_seed);
 
-  perform stats.record_refresh('seed_matchup_stats', pg_catalog.jsonb_build_object('version', v));
+  perform stats.record_refresh('seed_matchup_stats');
   return true;
 end $$;
 

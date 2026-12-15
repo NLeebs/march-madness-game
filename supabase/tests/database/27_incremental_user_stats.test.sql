@@ -182,7 +182,7 @@ select ok(not pg_temp.queued('a1'), 'and removes it from the queue');
 -- a refresh that errors keeps the queue: incremental path (claim, then roll back)
 insert into stats.pending_brackets (bracket_id) values (pg_temp.fx('a3'));
 create temp table log_before_inc as
-  select job, fingerprint, refreshed_at from stats.refresh_log
+  select job, refreshed_at from stats.refresh_log
   where job in ('user_bracket_stats', 'user_total_stats');
 do $$ begin
   begin
@@ -194,16 +194,16 @@ do $$ begin
 end $$;
 select ok(pg_temp.queued('a3'), 'a failed incremental refresh leaves the claimed bracket queued');
 select results_eq(
-  $q$select job, fingerprint, refreshed_at from stats.refresh_log
+  $q$select job, refreshed_at from stats.refresh_log
      where job in ('user_bracket_stats', 'user_total_stats') order by job$q$,
-  $q$select job, fingerprint, refreshed_at from log_before_inc order by job$q$,
+  $q$select job, refreshed_at from log_before_inc order by job$q$,
   'a failed incremental refresh records nothing');
 
 -- and the full path
 insert into stats.pending_brackets (bracket_id) values (pg_temp.fx('a2'));
-update stats.input_versions set version = version + 1 where source = 'user_full';
+insert into stats.input_changes (job) values ('user_bracket_stats');
 create temp table log_before as
-  select job, fingerprint, refreshed_at from stats.refresh_log
+  select job, refreshed_at from stats.refresh_log
   where job in ('user_bracket_stats', 'user_total_stats');
 do $$ begin
   begin
@@ -214,10 +214,12 @@ do $$ begin
   end;
 end $$;
 select ok(pg_temp.queued('a2'), 'a failed refresh leaves the queue intact');
+select is((select count(*) from stats.input_changes where job = 'user_bracket_stats'), 1::bigint,
+  'a failed refresh leaves the claimed change for the next run');
 select results_eq(
-  $q$select job, fingerprint, refreshed_at from stats.refresh_log
+  $q$select job, refreshed_at from stats.refresh_log
      where job in ('user_bracket_stats', 'user_total_stats') order by job$q$,
-  $q$select job, fingerprint, refreshed_at from log_before order by job$q$,
+  $q$select job, refreshed_at from log_before order by job$q$,
   'a failed refresh records nothing');
 
 -- deleting a user re-ranks the year on the next run
@@ -247,11 +249,6 @@ delete from stats.refresh_log where job in ('user_bracket_stats', 'user_total_st
 select stats.refresh_user_stats();
 select is((select count(*) from public.user_bracket_stats where bracket_id = pg_temp.fx('a1')), 1::bigint,
   'delete from stats.refresh_log forces a full rebuild');
-
--- a missing user_full counter fails loudly
-delete from stats.input_versions where source = 'user_full';
-select throws_ok('select stats.refresh_user_stats()', 'P0001',
-  'stats.input_versions has no user_full row', 'a missing user_full row raises a clear error');
 
 select * from finish();
 rollback;

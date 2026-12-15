@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **Superseded in part (2026-12-15):** the `stats.input_versions` counters were replaced by the append-only `stats.input_changes` log after the PR #36 review. See "Revision after review" in the spec.
+
 **Goal:** Stats cron jobs do a constant-size read when nothing changed, per-user stats are computed only for newly saved brackets, and the global jobs skip when their inputs are unchanged (findings 27, 28, 29, 30).
 
 **Architecture:** Statement-level triggers on the input tables queue new signed-in brackets in `stats.pending_brackets` and bump counters in `stats.input_versions` (`user_full`, `global`). `stats.refresh_user_stats()` runs a full rebuild when `user_full` moved (or a log row is missing), otherwise computes only the queued brackets, their `(user, year)` totals, and re-ranks those years. Global jobs compare `global` with their recorded version.

@@ -2,6 +2,26 @@
 
 Date: 2026-12-14. Status: draft for approval.
 
+## Revision after review (2026-12-15)
+
+The PR #36 review found that the counter rows in `stats.input_versions` made writers wait for each other. This section replaces every mention of `input_versions`, `user_full`, `global` and recorded versions below.
+
+Problems, all reproduced locally:
+
+- Any open transaction that had touched a tracked table made every bracket save hang until its timeout.
+- Saves deadlocked with team edits (row locks and foreign-key checks taken in the opposite order to the counter lock), and mixed transactions deadlocked on the two counter rows.
+- `anon` and `authenticated` still had write grants on `teams` and `rounds`. Statement-level triggers fire even when RLS filters out every row, so anyone could force full rebuilds.
+
+Changes:
+
+- `stats.input_changes(id, job)` replaces the counters. Triggers append one row per affected job: `user_bracket_stats` and `user_total_stats` where the table below says `user_full`; `global_team_stats`, `global_conference_stats` and `seed_matchup_stats` where it says `global`.
+- `stats.claim_input_changes(job)` replaces the version comparison. It deletes the job's rows before any input is read and returns true when it deleted any or the job has no `refresh_log` row. A row that isn't committed yet is invisible to the delete and stays for the next run; a failed run rolls the delete back. This doesn't depend on commit order, which is why neither a sequence nor "highest id seen" is used.
+- The migration seeds one row per job, so each job's first run after deploy is a full rebuild. `refresh_log.fingerprint` is dropped.
+- Insert, update and delete on `teams` and `rounds` are revoked from the client roles.
+- Considered and rejected: taking the counter locks in a fixed order. It fixes the deadlocks but saves would still hang behind an open transaction.
+
+Tests: 28 (second session through dblink: no waiting, no lost change), 22 (client grants), 12 (claim).
+
 ## Why
 
 The app must stay on the Supabase free plan. The stats jobs read the whole history of brackets, picks and games, so their cost grows with every bracket ever saved:

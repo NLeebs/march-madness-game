@@ -33,8 +33,8 @@ select ok(
 
 select ok(
   not exists (select 1 from unnest(array['anon','authenticated','service_role']) r
-              where has_table_privilege(r, 'stats.input_versions', 'select')),
-  'API roles cannot read stats.input_versions'
+              where has_table_privilege(r, 'stats.input_changes', 'select')),
+  'API roles cannot read stats.input_changes'
 );
 
 select ok(

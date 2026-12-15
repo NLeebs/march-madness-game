@@ -4,10 +4,10 @@
 -- user_bracket_stats and user_total_stats for every bracket whenever the input
 -- fingerprint moved, i.e. after every save. It now has two paths:
 --
--- Full: when the 'user_full' version (bumped by updates, deletes, truncates and
--- team/round edits, see 20261214120000_stats_change_tracking.sql) differs from
--- what either per-user job recorded, or a log row is missing. It clears the
--- queue, rebuilds both tables exactly as before (including the delete sweeps)
+-- Full: when stats.input_changes has a row for either per-user job (written by
+-- updates, deletes, truncates and team/round edits, see
+-- 20261214120000_stats_change_tracking.sql), or a log row is missing. It clears
+-- the queue, rebuilds both tables exactly as before (including the delete sweeps)
 -- and re-ranks every year. `delete from stats.refresh_log;` forces this path.
 --
 -- Incremental: otherwise. It claims the queued brackets with one
@@ -17,10 +17,9 @@
 -- (user, year) pairs from all of those users' brackets in those years, and
 -- re-ranks the affected years. Nothing queued: returns false without writing.
 --
--- Order: the 'user_full' version is read first, before any input, and that value
--- is recorded. A change that commits after the read is either seen by the
--- computation (harmless) or has bumped the version again (the next run sees it),
--- so no change is lost.
+-- Order: the change rows are claimed first, before any input is read. A change
+-- that commits after the claim may already be seen by the computation
+-- (harmless), but its row is still there for the next run, so none is lost.
 --
 -- The value queries are the ones from 20261109210015 and 20261109210319 with
 -- filters added; the rank() windows moved to stats.rank_user_total_stats so a
@@ -30,6 +29,29 @@ drop function stats.refresh_user_stats();
 drop function stats.refresh_user_bracket_stats(jsonb);
 drop function stats.refresh_user_total_stats(jsonb);
 drop function stats.inputs_fingerprint();
+drop function stats.inputs_changed(text, jsonb);
+drop function stats.record_refresh(text, jsonb);
+-- refresh_log now only says that a job has run, and when.
+alter table stats.refresh_log drop column fingerprint;
+
+-- True when the job must rebuild: something changed since its last run, or it
+-- has no log row. Consumes the job's change rows, so call it once per run,
+-- before reading any input.
+create function stats.claim_input_changes(p_job text) returns boolean
+language plpgsql security invoker set search_path = '' as $$
+begin
+  delete from stats.input_changes where job = p_job;
+  return found or not exists (select 1 from stats.refresh_log where job = p_job);
+end $$;
+revoke execute on function stats.claim_input_changes(text) from public, anon, authenticated, service_role;
+
+create function stats.record_refresh(p_job text) returns void
+language sql security invoker set search_path = '' as $$
+  insert into stats.refresh_log (job, refreshed_at)
+  values (p_job, clock_timestamp())
+  on conflict (job) do update set refreshed_at = excluded.refreshed_at;
+$$;
+revoke execute on function stats.record_refresh(text) from public, anon, authenticated, service_role;
 
 -- user_bracket_stats for the given brackets (null = every non-anonymous
 -- bracket). Ids that are anonymous or no longer exist are skipped. No delete
@@ -359,7 +381,8 @@ revoke execute on function stats.rank_user_total_stats(uuid[])
 create function stats.refresh_user_stats() returns boolean
 language plpgsql security invoker set search_path = '' as $$
 declare
-  v_fp jsonb;
+  v_brackets_changed boolean;
+  v_totals_changed boolean;
   v_ids uuid[];
   v_user_ids uuid[];
   v_year_ids uuid[];
@@ -367,15 +390,11 @@ begin
   -- a manual run must not overlap the cron run
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('stats.refresh_user_stats'));
 
-  -- read the version before any input (see header)
-  select jsonb_build_object('version', v.version) into v_fp
-  from stats.input_versions v where v.source = 'user_full';
-  if v_fp is null then
-    raise exception 'stats.input_versions has no user_full row';
-  end if;
+  -- claim before reading any input (see header); both claims must run
+  v_brackets_changed := stats.claim_input_changes('user_bracket_stats');
+  v_totals_changed := stats.claim_input_changes('user_total_stats');
 
-  if stats.inputs_changed('user_bracket_stats', v_fp)
-     or stats.inputs_changed('user_total_stats', v_fp) then
+  if v_brackets_changed or v_totals_changed then
     -- the rebuild covers everything queued so far; later saves stay queued
     delete from stats.pending_brackets;
 
@@ -416,8 +435,8 @@ begin
     end if;
   end if;
 
-  perform stats.record_refresh('user_bracket_stats', v_fp);
-  perform stats.record_refresh('user_total_stats', v_fp);
+  perform stats.record_refresh('user_bracket_stats');
+  perform stats.record_refresh('user_total_stats');
   return true;
 end $$;
 

@@ -1,12 +1,11 @@
 begin;
-select plan(36);
+select plan(38);
 
 select tests.clear_authentication();
 
-select has_table('stats', 'input_versions', 'stats.input_versions exists');
+select has_table('stats', 'input_changes', 'stats.input_changes exists');
 select has_table('stats', 'pending_brackets', 'stats.pending_brackets exists');
-select is((select count(*) from stats.input_versions where source in ('user_full', 'global')), 2::bigint,
-  'both counters are seeded');
+select hasnt_table('stats', 'input_versions', 'there is no shared counter row for writers to queue up on');
 
 -- every stats trigger, by table (these tables have no other user triggers)
 select triggers_are('public', 'user_brackets',
@@ -43,19 +42,18 @@ insert into fx values
   ('t1', tests.create_team('CT Team 1', (select id from fx where name = 'y1'), (select id from fx where name = 'conf'))),
   ('t2', tests.create_team('CT Team 2', (select id from fx where name = 'y1'), (select id from fx where name = 'conf')));
 
--- counter snapshot: other files may have bumped the counters, so compare deltas
-create temp table base (source text primary key, version bigint);
-create function pg_temp.snap() returns void language plpgsql as $$
-begin
-  delete from base;
-  insert into base select source, version from stats.input_versions;
-end $$;
-create function pg_temp.d(p_source text) returns bigint language sql as $$
-  select (select version from stats.input_versions where source = p_source)
-       - (select version from base where source = p_source);
+-- other files may have left change rows, so clear them before each case
+create function pg_temp.snap() returns void language sql as $$
+  delete from stats.input_changes;
 $$;
-grant all on base to anon, authenticated, service_role;
-grant execute on function pg_temp.snap(), pg_temp.d(text) to anon, authenticated, service_role;
+-- change rows waiting for one per-user job ('user') or one global job ('global')
+create function pg_temp.d(p_kind text) returns bigint language sql as $$
+  select count(*) from stats.input_changes
+  where job = case p_kind when 'user' then 'user_bracket_stats' when 'global' then 'global_team_stats' end;
+$$;
+create function pg_temp.marked_jobs() returns text[] language sql as $$
+  select array_agg(distinct job order by job) from stats.input_changes;
+$$;
 
 create function pg_temp.payload(p_owner uuid, p_anon uuid, p_rules uuid, p_games int, p_team uuid)
 returns jsonb language sql as $$
@@ -90,14 +88,14 @@ select pg_temp.snap();
 insert into fx values ('b_user', tests.create_bracket((select id from fx where name = 'user_a'), (select id from fx where name = 'y1')));
 select ok(exists (select 1 from stats.pending_brackets where bracket_id = (select id from fx where name = 'b_user')),
   'a user bracket is queued');
-select is(pg_temp.d('global'), 1::bigint, 'a user bracket bumps global');
-select is(pg_temp.d('user_full'), 0::bigint, 'a user bracket does not bump user_full');
+select is(pg_temp.d('global'), 1::bigint, 'a user bracket marks the global jobs');
+select is(pg_temp.d('user'), 0::bigint, 'a user bracket does not mark the per-user jobs');
 
 delete from stats.pending_brackets;
 select pg_temp.snap();
 insert into fx values ('b_anon', tests.create_anon_bracket(gen_random_uuid(), (select id from fx where name = 'y1')));
 select is((select count(*) from stats.pending_brackets), 0::bigint, 'an anonymous bracket is not queued');
-select is(pg_temp.d('global'), 1::bigint, 'an anonymous bracket bumps global');
+select is(pg_temp.d('global'), 1::bigint, 'an anonymous bracket marks the global jobs');
 
 -- inserting children of a claimed bracket
 insert into fx values
@@ -113,8 +111,8 @@ select tests.create_pick((select id from fx where name = 'b_user'), (select id f
   (select id from fx where name = 't1'), 1);
 select is((select array_agg(bracket_id) from stats.pending_brackets), array[(select id from fx where name = 'b_user')],
   'a pick on a user bracket requeues it');
-select is(pg_temp.d('global'), 1::bigint, 'a pick insert bumps global');
-select is(pg_temp.d('user_full'), 0::bigint, 'a pick insert does not bump user_full');
+select is(pg_temp.d('global'), 1::bigint, 'a pick insert marks the global jobs');
+select is(pg_temp.d('user'), 0::bigint, 'a pick insert does not mark the per-user jobs');
 
 delete from stats.pending_brackets;
 select tests.create_pick((select id from fx where name = 'b_anon'), (select id from fx where name = 'g2'),
@@ -144,7 +142,7 @@ select tests.clear_authentication();
 select is((select count(*) from stats.pending_brackets where bracket_id = (select id from fx where name = 'p_user')), 1::bigint,
   'persist_bracket as service_role queues the bracket');
 select is((select count(*) from stats.pending_brackets), 1::bigint, 'only that bracket is queued');
-select is(pg_temp.d('user_full'), 0::bigint, 'persist_bracket does not bump user_full');
+select is(pg_temp.d('user'), 0::bigint, 'persist_bracket does not mark the per-user jobs');
 
 delete from stats.pending_brackets;
 select tests.authenticate_as_service_role();
@@ -156,42 +154,47 @@ select is((select count(*) from stats.pending_brackets), 0::bigint, 'an anonymou
 -- changes to the stats inputs
 select pg_temp.snap();
 update public.user_brackets set score = score + 1 where id = (select id from fx where name = 'b_user');
-select is(pg_temp.d('user_full'), 1::bigint, 'a bracket update bumps user_full');
-select is(pg_temp.d('global'), 1::bigint, 'a bracket update bumps global');
+select is(pg_temp.d('user'), 1::bigint, 'a bracket update marks the per-user jobs');
+select is(pg_temp.d('global'), 1::bigint, 'a bracket update marks the global jobs');
+select is(pg_temp.marked_jobs(),
+  array['global_conference_stats', 'global_team_stats', 'seed_matchup_stats', 'user_bracket_stats', 'user_total_stats'],
+  'a bracket update marks every job');
 
 select pg_temp.snap();
 delete from public.user_picks where bracket_id = (select id from fx where name = 'p_user');
-select is(pg_temp.d('user_full'), 1::bigint, 'a pick delete bumps user_full');
+select is(pg_temp.d('user'), 1::bigint, 'a pick delete marks the per-user jobs');
 
 select pg_temp.snap();
 update public.tournament_games set winning_team_id = (select id from fx where name = 't2')
 where id = (select id from fx where name = 'g3');
-select is(pg_temp.d('user_full'), 1::bigint, 'a game update bumps user_full');
+select is(pg_temp.d('user'), 1::bigint, 'a game update marks the per-user jobs');
 
 select pg_temp.snap();
 update public.teams set conference_id = (select id from fx where name = 'conf2')
 where id = (select id from fx where name = 't2');
-select is(pg_temp.d('user_full'), 1::bigint, 'a team update bumps user_full');
+select is(pg_temp.d('user'), 1::bigint, 'a team update marks the per-user jobs');
 
 select pg_temp.snap();
 update public.rounds set round_name = round_name where id = (select id from fx where name = 'r1');
-select is(pg_temp.d('user_full'), 1::bigint, 'a round update bumps user_full');
+select is(pg_temp.d('user'), 1::bigint, 'a round update marks the per-user jobs');
 
 insert into public.tournament_round_scoring (round_id, score) values ((select id from fx where name = 'r1'), 1);
 select pg_temp.snap();
 update public.tournament_round_scoring set score = score where round_id = (select id from fx where name = 'r1');
-select is(pg_temp.d('global'), 1::bigint, 'a round scoring update bumps global');
-select is(pg_temp.d('user_full'), 0::bigint, 'a round scoring update does not bump user_full');
+select is(pg_temp.d('global'), 1::bigint, 'a round scoring update marks the global jobs');
+select is(pg_temp.d('user'), 0::bigint, 'a round scoring update does not mark the per-user jobs');
+select is(pg_temp.marked_jobs(), array['global_conference_stats', 'global_team_stats', 'seed_matchup_stats'],
+  'a round scoring update marks every global job');
 
 select pg_temp.snap();
 delete from auth.users where id = (select id from fx where name = 'user_a');
-select ok(pg_temp.d('user_full') >= 1, 'deleting a user (cascade) bumps user_full');
-select ok(pg_temp.d('global') >= 1, 'deleting a user (cascade) bumps global');
+select ok(pg_temp.d('user') >= 1, 'deleting a user (cascade) marks the per-user jobs');
+select ok(pg_temp.d('global') >= 1, 'deleting a user (cascade) marks the global jobs');
 
 select pg_temp.snap();
 update public.user_picks set picked_team_seed = picked_team_seed
 where bracket_id = (select id from fx where name = 'b_anon');
-select is(pg_temp.d('user_full'), 1::bigint, 'any pick update bumps user_full, even on an anonymous bracket');
+select is(pg_temp.d('user'), 1::bigint, 'any pick update marks the per-user jobs, even on an anonymous bracket');
 
 select * from finish();
 rollback;
