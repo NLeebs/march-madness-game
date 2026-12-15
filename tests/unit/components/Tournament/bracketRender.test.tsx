@@ -16,7 +16,7 @@
  *   the finals cell (finding 47 reversed; no copy above the grid).
  * Update the snapshot only for an intended visual change.
  */
-import React from "react";
+import React, { Profiler } from "react";
 import { describe, it, expect, afterEach, beforeAll, beforeEach, vi } from "vitest";
 import { act, cleanup } from "@testing-library/react";
 import { appStateActions, tournamentActions, uiStateActions } from "@/store";
@@ -94,7 +94,19 @@ vi.mock("@/src/components/UI/PingNotification", () => ({
   PingNotification: () => <i data-stub="PingNotification" />,
 }));
 
-afterEach(() => cleanup());
+/** The bracket reads the window's width (useBracketWidth). */
+const setWindowWidth = (width: number) => vi.stubGlobal("innerWidth", width);
+
+const resizeWindow = (width: number) =>
+  act(async () => {
+    setWindowWidth(width);
+    window.dispatchEvent(new Event("resize"));
+  });
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 /**
  * One line per element in document order; runs of stubbed matchups collapse to one line,
@@ -184,7 +196,7 @@ function storeFrom(state: BaseState): AppStore {
 }
 
 function setView(store: AppStore, screenWidth: number, round: TournamentRound) {
-  store.dispatch(uiStateActions.screenSize({ screenWidth, screenHeight: 900 }));
+  setWindowWidth(screenWidth);
   store.dispatch(uiStateActions.selectRound({ newRound: round }));
 }
 
@@ -366,11 +378,43 @@ describe("Tournament across the break point", () => {
     const button = container.querySelector('[data-stub="PlayTournamentButton"]');
     expect(finals).not.toBeNull();
     expect(button).not.toBeNull();
-    await act(async () => {
-      store.dispatch(uiStateActions.screenSize({ screenWidth: to, screenHeight: 900 }));
-    });
+    await resizeWindow(to);
     expect(container.querySelector('[data-testid="bracket-column-finals"]')).toBe(finals);
     expect(container.querySelector('[data-stub="PlayTournamentButton"]')).toBe(button);
+  });
+
+  it("widening past 2350 selects round 1", async () => {
+    const store = storeFrom(base.selection);
+    setView(store, 1440, "elite eight");
+    await act(async () => {
+      renderWithStore(<Tournament />, store);
+    });
+    expect(store.getState().uiState.selectedRound).toBe("elite eight");
+    await resizeWindow(2351);
+    expect(store.getState().uiState.selectedRound).toBe(1);
+  });
+});
+
+describe("Tournament resize", () => {
+  it("a resize within a range renders nothing", async () => {
+    const store = storeFrom(base.selection);
+    setView(store, 1440, 1);
+    const onRender = vi.fn();
+    await act(async () => {
+      renderWithStore(
+        <Profiler id="bracket" onRender={onRender}>
+          <Tournament />
+        </Profiler>,
+        store,
+      );
+    });
+    onRender.mockClear();
+
+    await resizeWindow(1500);
+    expect(onRender).not.toHaveBeenCalled();
+
+    await resizeWindow(1701);
+    expect(onRender).toHaveBeenCalled();
   });
 });
 

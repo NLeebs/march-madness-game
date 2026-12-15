@@ -12,6 +12,7 @@ import {
   TOURNAMENT_ROUND_BUTTON_WITH_BACK_BUTTON_WIDTH,
   NON_CTA_BUTTON_COLOR,
 } from "@/src/constants";
+import { useBracketWidth } from "@/src/hooks";
 import {
   areRoundPicksComplete,
   getRoundButtonState,
@@ -46,9 +47,7 @@ export const RoundSelectButton: React.FC<RoundSelectButtonProps> = ({
   const playerPicksObj = useSelector(
     (state: RootState) => state.tournamentPlayersPicks.picks
   );
-  const screenWidth = useSelector(
-    (state: RootState) => state.uiState.screenWidth
-  );
+  const screenWidth = useBracketWidth();
   const selectedRound = useSelector(
     (state: RootState) => state.uiState.selectedRound
   );

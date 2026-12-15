@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { TournamentMatchup } from "@/src/components";
 import { motion } from "framer-motion";
 import { TOURNAMENT_BREAK_POINT } from "@/src/constants";
+import { useBracketWidth } from "@/src/hooks";
 import {
   getRoundSpacing,
   requireRegionGames,
@@ -40,9 +41,7 @@ export const TournamentRound: React.FC<TournamentRoundProps> = ({
   const isShowingResults = useSelector((state: RootState) =>
     showsResults(round, state.appState)
   );
-  const screenWidth = useSelector(
-    (state: RootState) => state.uiState.screenWidth
-  );
+  const screenWidth = useBracketWidth();
   const selectedRound = useSelector(
     (state: RootState) => state.uiState.selectedRound
   );
