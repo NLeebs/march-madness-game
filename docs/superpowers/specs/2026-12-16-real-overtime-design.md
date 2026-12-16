@@ -1,6 +1,6 @@
 # Real overtime, halftime fouls, and overtime/buzzer-beater badges (findings 51, 52)
 
-Status: awaiting approval. Size: one PR from `main` (`feat/real-overtime`).
+Status: approved 2026-12-16. Size: one PR from `main` (`feat/real-overtime`).
 
 ## Why
 
