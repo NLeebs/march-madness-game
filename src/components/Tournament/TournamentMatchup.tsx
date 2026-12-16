@@ -8,8 +8,12 @@ import type {
   TournamentRegion,
   TournamentRound,
 } from "@/types";
-import { RootState, tournamentPlayersPicksActions } from "@/store";
-import { TournamentMatchupCard } from "@/src/components";
+import {
+  RootState,
+  hasReplayStarted,
+  tournamentPlayersPicksActions,
+} from "@/store";
+import { GameBadge, TournamentMatchupCard } from "@/src/components";
 import {
   ALL_PLAYIN_PLACEHOLDERS,
   GameDataError,
@@ -114,6 +118,11 @@ export const TournamentMatchup: React.FC<TournamentMatchupProps> = ({
     (state: RootState) => state.teamStats.conferenceArrays
   );
 
+  const replayStarted = useSelector((state: RootState) =>
+    hasReplayStarted(state.appState.phase)
+  );
+  const winner = matchup.find((team) => team.win);
+
   const { nextRoundRegion, teamIndex } = getNextRoundInfo(round, region, index);
   const { teamBarHeight, teamBarColor } = getChampionStyles(
     round,
@@ -183,10 +192,16 @@ export const TournamentMatchup: React.FC<TournamentMatchupProps> = ({
 
   return (
     <div
-      className="matchup-container w-teamBar"
+      className="matchup-container relative w-teamBar"
       style={{ backgroundColor: NON_CTA_BUTTON_COLOR }}
     >
       {matchupElements}
+      {replayStarted && winner && (
+        <GameBadge
+          overtimes={winner.overtimes}
+          buzzerBeater={winner.buzzerBeater}
+        />
+      )}
     </div>
   );
 };
