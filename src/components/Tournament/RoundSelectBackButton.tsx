@@ -6,13 +6,12 @@ import { TournamentRound } from "@/types";
 import { RootState, uiStateActions } from "@/store";
 import { LeftChevronSVG } from "@/src/components";
 import { NON_CTA_BUTTON_COLOR, XXXL_LARGE_BREAK_POINT } from "@/src/constants";
+import { useBracketWidth } from "@/src/hooks";
 
 export const RoundSelectBackButton = () => {
   const dispatch = useDispatch();
 
-  const screenWidth = useSelector(
-    (state: RootState) => state.uiState.screenWidth
-  );
+  const screenWidth = useBracketWidth();
   const selectedRound = useSelector(
     (state: RootState) => state.uiState.selectedRound
   );

@@ -24,6 +24,7 @@ import { buildLeague, configureStoreForLeague } from "@/tests/factories";
 import { createFastStore } from "@/tests/game/helpers/fastStore";
 import { mulberry32 } from "@/tests/game/helpers/rng";
 import { GAME_TEST_TIMEOUT } from "@/tests/game/helpers/timeout";
+import { setWindowWidth } from "@/tests/game/helpers/windowWidth";
 import { TIMER_BETWEEN_APP_STATES } from "@/src/constants";
 
 vi.mock("@/src/utils/crashReporting", async (importOriginal) => {
@@ -109,6 +110,7 @@ let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  setWindowWidth(1440);
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -283,6 +285,37 @@ describe("StartButton", () => {
     },
     GAME_TEST_TIMEOUT
   );
+
+  describe("at the window's width", () => {
+    const ball = () => startButton().querySelector("svg")!;
+
+    it.each([
+      [639, "300"],
+      [640, "400"],
+    ])("at %ipx the ball is %s", (width, size) => {
+      setWindowWidth(width);
+      renderButton(leagueStore());
+      expect(ball().getAttribute("width")).toBe(size);
+    });
+
+    it.each([
+      [1023, false],
+      [1024, true],
+    ])("at %ipx the ball follows the mouse: %s", (width, follows) => {
+      setWindowWidth(width);
+      renderButton(leagueStore());
+      const wrapper = ball().parentElement!;
+      const still = wrapper.style.transform;
+      expect(still).toBe("rotate(deg)");
+
+      // straight below the window's center
+      fireEvent.mouseMove(window, {
+        clientX: window.innerWidth / 2,
+        clientY: window.innerHeight,
+      });
+      expect(wrapper.style.transform).toBe(follows ? "rotate(90deg)" : still);
+    });
+  });
 
   describe("a rate-limited season request (429)", () => {
     const rateLimited = () =>

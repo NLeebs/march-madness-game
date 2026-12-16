@@ -12,6 +12,7 @@ import {
 import { motion } from "framer-motion";
 import styles from "@/src/components/Tournament/css/Tournament.module.css";
 import { TOURNAMENT_BREAK_POINT } from "@/src/constants";
+import { useBracketWidth } from "@/src/hooks";
 import { BRACKET_ROUNDS, getRoundLayout } from "@/src/functions/tournament";
 
 /** The top half's columns run outside-in; the bottom half mirrors them. */
@@ -22,9 +23,7 @@ export const Tournament = () => {
   const store = useStore<RootState>();
 
   const phase = useSelector((state: RootState) => state.appState.phase);
-  const screenWidth = useSelector(
-    (state: RootState) => state.uiState.screenWidth
-  );
+  const screenWidth = useBracketWidth();
   const selectedRound = useSelector(
     (state: RootState) => state.uiState.selectedRound
   );

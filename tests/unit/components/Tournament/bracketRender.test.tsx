@@ -16,7 +16,7 @@
  *   the finals cell (finding 47 reversed; no copy above the grid).
  * Update the snapshot only for an intended visual change.
  */
-import React from "react";
+import React, { Profiler } from "react";
 import { describe, it, expect, afterEach, beforeAll, beforeEach, vi } from "vitest";
 import { act, cleanup } from "@testing-library/react";
 import { appStateActions, tournamentActions, uiStateActions } from "@/store";
@@ -29,6 +29,7 @@ import { pickChalk, playTournament } from "@/tests/game/helpers/runGame";
 import { createFastStore } from "@/tests/game/helpers/fastStore";
 import { mulberry32, seedMathRandom } from "@/tests/game/helpers/rng";
 import { renderWithStore } from "@/tests/game/helpers/renderWithStore";
+import { setWindowWidth } from "@/tests/game/helpers/windowWidth";
 
 const MOTION_ONLY_PROPS = new Set([
   "initial",
@@ -94,7 +95,18 @@ vi.mock("@/src/components/UI/PingNotification", () => ({
   PingNotification: () => <i data-stub="PingNotification" />,
 }));
 
-afterEach(() => cleanup());
+const resizeWindow = (width: number) =>
+  act(async () => {
+    setWindowWidth(width);
+    window.dispatchEvent(new Event("resize"));
+  });
+
+beforeEach(() => setWindowWidth(1024));
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 /**
  * One line per element in document order; runs of stubbed matchups collapse to one line,
@@ -184,7 +196,7 @@ function storeFrom(state: BaseState): AppStore {
 }
 
 function setView(store: AppStore, screenWidth: number, round: TournamentRound) {
-  store.dispatch(uiStateActions.screenSize({ screenWidth, screenHeight: 900 }));
+  setWindowWidth(screenWidth);
   store.dispatch(uiStateActions.selectRound({ newRound: round }));
 }
 
@@ -366,11 +378,43 @@ describe("Tournament across the break point", () => {
     const button = container.querySelector('[data-stub="PlayTournamentButton"]');
     expect(finals).not.toBeNull();
     expect(button).not.toBeNull();
-    await act(async () => {
-      store.dispatch(uiStateActions.screenSize({ screenWidth: to, screenHeight: 900 }));
-    });
+    await resizeWindow(to);
     expect(container.querySelector('[data-testid="bracket-column-finals"]')).toBe(finals);
     expect(container.querySelector('[data-stub="PlayTournamentButton"]')).toBe(button);
+  });
+
+  it("widening past 2350 selects round 1", async () => {
+    const store = storeFrom(base.selection);
+    setView(store, 1440, "elite eight");
+    await act(async () => {
+      renderWithStore(<Tournament />, store);
+    });
+    expect(store.getState().uiState.selectedRound).toBe("elite eight");
+    await resizeWindow(2351);
+    expect(store.getState().uiState.selectedRound).toBe(1);
+  });
+});
+
+describe("Tournament resize", () => {
+  it("a resize within a range renders nothing", async () => {
+    const store = storeFrom(base.selection);
+    setView(store, 1440, 1);
+    const onRender = vi.fn();
+    await act(async () => {
+      renderWithStore(
+        <Profiler id="bracket" onRender={onRender}>
+          <Tournament />
+        </Profiler>,
+        store,
+      );
+    });
+    onRender.mockClear();
+
+    await resizeWindow(1500);
+    expect(onRender).not.toHaveBeenCalled();
+
+    await resizeWindow(1701);
+    expect(onRender).toHaveBeenCalled();
   });
 });
 

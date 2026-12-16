@@ -1,12 +1,11 @@
 "use client";
-import React, { useEffect } from "react";
+import React from "react";
 import { MotionConfig, AnimatePresence } from "framer-motion";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import {
   isSeasonPhase,
   isStartPhase,
   isTournamentPhase,
-  uiStateActions,
   RootState,
 } from "@/store";
 import {
@@ -25,31 +24,12 @@ import { requireConferenceMap } from "@/src/functions";
 // 9. Winner animations
 
 function App() {
-  const dispatch = useDispatch();
-
   const phase = useSelector((state: RootState) => state.appState.phase);
   const teamStatsObject = useSelector((state: RootState) => state.teamStats);
   // A season request that fails after the start screen is gone.
   useRethrowPlaySeasonError();
   // A rate-limited season request goes back to the start screen with a toast.
   useRecoverFromSeasonRateLimit();
-
-  useEffect(() => {
-    function handleResize() {
-      const screenSizeObj = {
-        screenWidth: window.innerWidth,
-        screenHeight: window.innerHeight,
-      };
-      dispatch(uiStateActions.screenSize(screenSizeObj));
-    }
-
-    window.addEventListener("resize", handleResize);
-    handleResize();
-
-    return () => {
-      window.removeEventListener("resize", handleResize);
-    };
-  }, [dispatch]);
 
   return (
     <MotionConfig reducedMotion="user">
