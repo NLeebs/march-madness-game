@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { mapBracketToPayloadGames } from "@/application/mappers/mapBracketToPayload";
 import { GameDataError } from "@/src/functions/generic/GameDataError";
-import { TournamentRound, TournamentRoundMatchups } from "@/types";
+import { GameFlags, TournamentRound, TournamentRoundMatchups } from "@/types";
 import {
   buildTournamentTeam as makeTeam,
   buildMatchup as makeMatchup,
@@ -62,6 +62,35 @@ describe("mapBracketToPayloadGames", () => {
       expect(pick).toEqual({ picked_team_id: "Duke-uuid", picked_team_seed: 1 });
       expect(game).not.toHaveProperty("year_id");
       expect(game).not.toHaveProperty("bracket_id");
+    });
+
+    it("leaves the overtime and buzzer-beater flags out of the row", () => {
+      const rowsFor = (flags: Partial<GameFlags>) =>
+        mapBracketToPayloadGames({
+          bracket: makeEmptyTournamentState({
+            roundOneMatchups: {
+              ...emptyRoundMatchups(),
+              east: [
+                makeMatchup(
+                  { ...makeTeam("Duke", "1", { win: true, score: 80 }), ...flags },
+                  makeTeam("FGCU", "16", { win: false, score: 78 })
+                ),
+              ],
+            },
+          }),
+          picks: makeEmptyPicksState({
+            roundTwoPicks: {
+              ...emptyRegionPicks(),
+              east: [[{ team: "Duke", seed: "1" }]],
+            },
+          }).picks,
+          teamIdMap: makeTeamIdMap(["Duke", "FGCU"]),
+          roundIdMap: ROUND_IDS,
+        });
+
+      const flagged = rowsFor({ overtimes: 2, buzzerBeater: true });
+      expect(flagged).toHaveLength(1);
+      expect(flagged).toStrictEqual(rowsFor({}));
     });
 
     it("should determine favored/underdog by lower seed number", () => {

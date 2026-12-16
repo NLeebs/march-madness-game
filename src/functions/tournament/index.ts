@@ -1,3 +1,4 @@
+export * from "./gameFlags";
 export * from "./getTournamentGameResultObj";
 export * from "./roundConfig";
 export * from "./seedTournament";

@@ -1,4 +1,5 @@
 import { GameDataError } from "@/src/functions/generic";
+import { happenedFlags } from "@/src/functions/tournament/gameFlags";
 import {
   PLAYIN_ROUND_ONE_SLOTS,
   ROUND_CONFIG,
@@ -6,6 +7,7 @@ import {
 } from "@/src/functions/tournament/roundConfig";
 import type {
   BracketMatchups,
+  GameFlags,
   PlayInGameWinner,
   ScoredRound,
   TournamentGameResult,
@@ -15,21 +17,23 @@ import type {
 } from "@/types";
 
 /** Scores are optional because the play-in driver dispatches none today (finding 54). */
-export type PlayinGameResult = PlayInGameWinner & {
-  winningScore?: number;
-  losingScore?: number;
-};
+export type PlayinGameResult = PlayInGameWinner &
+  Partial<GameFlags> & {
+    winningScore?: number;
+    losingScore?: number;
+  };
 
-/** Copies a game, setting score/win on both teams from the winner. */
+/** Copies a game, setting score/win on both teams and the flags on the winner. */
 function scoreGame(
   game: TournamentMatchup,
   winningTeam: string,
   winningScore: number | undefined,
-  losingScore: number | undefined
+  losingScore: number | undefined,
+  flags: Partial<GameFlags>
 ): TournamentMatchup {
   return game.map((team) =>
     team.team === winningTeam
-      ? { ...team, score: winningScore, win: true }
+      ? { ...team, score: winningScore, win: true, ...happenedFlags(flags) }
       : { ...team, score: losingScore, win: false }
   );
 }
@@ -82,7 +86,8 @@ export function applyPlayinResult(
     playinGames[gameIndex],
     winningTeam,
     winningScore,
-    losingScore
+    losingScore,
+    result
   );
 
   return {
@@ -157,7 +162,8 @@ export function applyGameResult(
     currentRegionGames[result.gameIndex],
     result.winningTeam,
     result.winningScore,
-    result.losingScore
+    result.losingScore,
+    result
   );
 
   return {

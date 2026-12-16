@@ -3,8 +3,12 @@ import { GameDataError, playGame } from "@/src/functions";
 import {
   DOG,
   FAV,
+  FLOOR_FOUL,
+  MISS_OWN_REBOUND,
+  THREE,
   TO,
   TWO,
+  TWO_FREE_THROWS,
   buildSide,
   playCounted,
   playScript,
@@ -70,10 +74,12 @@ describe("playGame rules", () => {
       const low = playCounted(favored, underdog, () => 0.4);
       expect([low.result.favoredScore, low.result.underdogScore]).toEqual([1, 0]);
       expect(low.draws).toBe(draws);
+      expect(low.result).toMatchObject({ overtimes: 10, buzzerBeater: false });
 
       const high = playCounted(favored, underdog, () => 0.6);
       expect([high.result.favoredScore, high.result.underdogScore]).toEqual([0, 1]);
       expect(high.draws).toBe(draws);
+      expect(high.result).toMatchObject({ overtimes: 10, buzzerBeater: false });
     }
   );
 
@@ -128,5 +134,100 @@ describe("playGame rules", () => {
     const result = playScript("4", FAV, ...turnovers, DOG, TWO);
 
     expect([result.favoredScore, result.underdogScore]).toEqual([0, 2]);
+  });
+
+  const turnovers = (count: number) => Array.from({ length: count }, () => TO);
+
+  it.each([
+    {
+      name: "tied, makes the last shot",
+      possessions: "1",
+      script: [FAV, TO, TWO],
+      score: [0, 2],
+      flags: { overtimes: 0, buzzerBeater: true },
+    },
+    {
+      name: "behind, makes a three",
+      possessions: "1",
+      script: [FAV, TWO, THREE],
+      score: [2, 3],
+      flags: { overtimes: 0, buzzerBeater: true },
+    },
+    {
+      name: "putback",
+      possessions: "1",
+      script: [FAV, MISS_OWN_REBOUND, TWO],
+      score: [2, 0],
+      flags: { overtimes: 0, buzzerBeater: true },
+    },
+    {
+      name: "floor foul, then makes it",
+      possessions: "1",
+      script: [FAV, TO, FLOOR_FOUL, TWO],
+      score: [0, 2],
+      flags: { overtimes: 0, buzzerBeater: true },
+    },
+    {
+      name: "already ahead",
+      possessions: "2",
+      script: [DOG, TO, TWO, TO, TWO],
+      score: [4, 0],
+      flags: { overtimes: 0, buzzerBeater: false },
+    },
+    {
+      name: "makes it but still loses",
+      possessions: "1",
+      script: [FAV, THREE, TWO],
+      score: [3, 2],
+      flags: { overtimes: 0, buzzerBeater: false },
+    },
+    {
+      name: "wins on free throws",
+      possessions: "1",
+      script: [FAV, TO, TWO_FREE_THROWS],
+      score: [0, 2],
+      flags: { overtimes: 0, buzzerBeater: false },
+    },
+    {
+      name: "tied at the buzzer, wins overtime on its last shot",
+      possessions: "1",
+      script: [FAV, TWO, TWO, FAV, TWO],
+      score: [4, 2],
+      flags: { overtimes: 1, buzzerBeater: true },
+    },
+    {
+      name: "wins overtime before the last possession",
+      possessions: "6",
+      script: [FAV, ...turnovers(12), FAV, TWO, TO],
+      score: [2, 0],
+      flags: { overtimes: 1, buzzerBeater: false },
+    },
+    {
+      name: "second overtime",
+      possessions: "1",
+      script: [FAV, TO, TO, FAV, TO, DOG, TWO],
+      score: [0, 2],
+      flags: { overtimes: 2, buzzerBeater: true },
+    },
+    {
+      name: "ties the last overtime at the buzzer, then wins the coin flip",
+      possessions: "6",
+      script: [
+        FAV,
+        ...turnovers(12),
+        ...Array.from({ length: 9 }, () => [FAV, TO, TO]).flat(),
+        FAV,
+        TWO,
+        TWO,
+        [0.6],
+      ],
+      score: [2, 3],
+      flags: { overtimes: 10, buzzerBeater: false },
+    },
+  ])("flags: $name", ({ possessions, script, score, flags }) => {
+    const result = playScript(possessions, ...script);
+
+    expect([result.favoredScore, result.underdogScore]).toEqual(score);
+    expect(result).toMatchObject(flags);
   });
 });

@@ -5,7 +5,7 @@ import {
   OVERTIME_SHARE_OF_GAME,
   PERCENT_FOULS_THAT_SHOOT_FT,
 } from "@/src/constants";
-import { GameResult } from "@/types";
+import { PlayedGame } from "@/types";
 import { TeamStats } from "@/models";
 import { requirePlayableStats } from "@/src/functions/teamStatsData/requirePlayableStats";
 
@@ -23,9 +23,10 @@ interface Side {
   fouls: number; // fouls committed by this side
 }
 
-// "switch" = possession changes, "keep" = same team shoots again,
+// "made" = a two or three went in and possession changes,
+// "switch" = possession changes any other way, "keep" = same team shoots again,
 // "replay" = floor foul: the possession does not count (poss -= 1).
-type PossessionOutcome = "switch" | "keep" | "replay";
+type PossessionOutcome = "made" | "switch" | "keep" | "replay";
 
 // Returns true if the last free throw was missed.
 const shootFreeThrows = (
@@ -101,7 +102,7 @@ const playPossession = (
       : offense.threePointPercentage;
   if (shotPercentage >= rng()) {
     offense.score += potentialPoints;
-    return "switch";
+    return "made";
   }
   return rebound(defense, rng);
 };
@@ -110,7 +111,7 @@ export const playGame = (
   team1Stats: TeamStats,
   team2Stats: TeamStats,
   rng: () => number = Math.random
-): GameResult => {
+): PlayedGame => {
   requirePlayableStats(team1Stats);
   requirePlayableStats(team2Stats);
 
@@ -250,13 +251,21 @@ export const playGame = (
   const tipOff = (): boolean => rng() < 0.5;
   let favoredHasPossession = tipOff();
 
+  // Whether the latest possession was a made two or three that put a tied or
+  // trailing team ahead. After the last period, that is a buzzer beater.
+  let tookLeadOnShot = false;
+
   const playPeriod = (length: number): void => {
     for (let poss = 1; poss <= length; poss++) {
-      const outcome = favoredHasPossession
-        ? playPossession(favored, underdog, rng)
-        : playPossession(underdog, favored, rng);
+      const [offense, defense] = favoredHasPossession
+        ? [favored, underdog]
+        : [underdog, favored];
+      const wasAhead = offense.score > defense.score;
+      const outcome = playPossession(offense, defense, rng);
+      tookLeadOnShot =
+        outcome === "made" && !wasAhead && offense.score > defense.score;
       if (outcome === "replay") poss -= 1;
-      else if (outcome === "switch") {
+      else if (outcome !== "keep") {
         favoredHasPossession = !favoredHasPossession;
       }
     }
@@ -295,5 +304,7 @@ export const playGame = (
     underdogTeam: teamUnderdog.name,
     underdogScore: underdog.score,
     underdogRPI: +teamUnderdog.rpi,
+    overtimes,
+    buzzerBeater: tookLeadOnShot,
   };
 };

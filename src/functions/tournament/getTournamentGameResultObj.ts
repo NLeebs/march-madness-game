@@ -1,7 +1,13 @@
-import { GameResult, TournamentGameResult, TournamentRegion } from "@/types";
+import { happenedFlags } from "@/src/functions/tournament/gameFlags";
+import {
+  GameFlags,
+  GameResult,
+  TournamentGameResult,
+  TournamentRegion,
+} from "@/types";
 
 export const getTournamentGameResultObj = (
-  resultObj: GameResult,
+  resultObj: GameResult & Partial<GameFlags>,
   gameIndex: number,
   region: TournamentRegion | null = null
 ): TournamentGameResult => {
@@ -25,5 +31,6 @@ export const getTournamentGameResultObj = (
     winningTeam,
     winningScore,
     losingScore,
+    ...happenedFlags(resultObj),
   };
 };
