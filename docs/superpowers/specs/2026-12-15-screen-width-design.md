@@ -15,7 +15,7 @@ Every resize event puts the window width in Redux, which re-renders about 50 bra
 
 ## Design
 
-- `useBracketWidth()` (`src/hooks/`) reads `window.innerWidth` through `useSyncExternalStore` and one shared resize listener. It returns the same number for every width between two breakpoints: the narrowest whole width that lays out the same way. It is correct on the first render. `Tournament`, `TournamentRound`, `RoundSelectButton` and `RoundSelectBackButton` use it.
+- `useBracketWidth()` (`src/hooks/`) reads the width from `min-width` media queries through `useSyncExternalStore` and one shared resize listener. It does not use `window.innerWidth`, which iOS Safari shrinks during a pinch zoom. It returns the same number for every width between two breakpoints: the narrowest whole width that lays out the same way. It is correct on the first render. `Tournament`, `TournamentRound`, `RoundSelectButton` and `RoundSelectBackButton` use it.
 - `StartButton` uses `useMediaQuery` with `min-width` for its 640px and 1024px checks. It starts small and corrects itself after mounting, as today.
 - `screenWidth`, `screenHeight`, the `screenSize` action and `App`'s resize listener are removed.
 

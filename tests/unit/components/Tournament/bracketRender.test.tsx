@@ -29,6 +29,7 @@ import { pickChalk, playTournament } from "@/tests/game/helpers/runGame";
 import { createFastStore } from "@/tests/game/helpers/fastStore";
 import { mulberry32, seedMathRandom } from "@/tests/game/helpers/rng";
 import { renderWithStore } from "@/tests/game/helpers/renderWithStore";
+import { setWindowWidth } from "@/tests/game/helpers/windowWidth";
 
 const MOTION_ONLY_PROPS = new Set([
   "initial",
@@ -94,14 +95,13 @@ vi.mock("@/src/components/UI/PingNotification", () => ({
   PingNotification: () => <i data-stub="PingNotification" />,
 }));
 
-/** The bracket reads the window's width (useBracketWidth). */
-const setWindowWidth = (width: number) => vi.stubGlobal("innerWidth", width);
-
 const resizeWindow = (width: number) =>
   act(async () => {
     setWindowWidth(width);
     window.dispatchEvent(new Event("resize"));
   });
+
+beforeEach(() => setWindowWidth(1024));
 
 afterEach(() => {
   cleanup();

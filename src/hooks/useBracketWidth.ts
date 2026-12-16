@@ -21,36 +21,27 @@ const BRACKET_BREAK_POINTS = [
 // One resize listener for all the bracket's pieces, so they update in one pass.
 const callbacks = new Set<() => void>();
 
-// The width at the last resize, kept while anything is subscribed. Reading innerWidth on every
-// render would pick up iOS Safari's pinch zoom, which shrinks it without firing a resize.
-let measuredWidth: number | null = null;
-
 function handleResize() {
-  measuredWidth = measureWidth();
   callbacks.forEach((callback) => callback());
 }
 
 function subscribe(callback: () => void): () => void {
-  if (callbacks.size === 0) {
-    measuredWidth = measureWidth();
-    window.addEventListener("resize", handleResize);
-  }
+  if (callbacks.size === 0) window.addEventListener("resize", handleResize);
   callbacks.add(callback);
   return () => {
     callbacks.delete(callback);
-    if (callbacks.size === 0) {
-      measuredWidth = null;
-      window.removeEventListener("resize", handleResize);
-    }
+    if (callbacks.size === 0) window.removeEventListener("resize", handleResize);
   };
 }
 
-function measureWidth(): number {
-  const passed = BRACKET_BREAK_POINTS.find((breakPoint) => window.innerWidth > breakPoint);
+// Media queries, not innerWidth: iOS Safari's pinch zoom shrinks innerWidth, and a bracket
+// measured while zoomed in would keep the narrow layout after zooming back out.
+function getWidth(): number {
+  const passed = BRACKET_BREAK_POINTS.find(
+    (breakPoint) => window.matchMedia(`(min-width: ${breakPoint + 1}px)`).matches,
+  );
   return passed === undefined ? 0 : passed + 1;
 }
-
-const getWidth = () => measuredWidth ?? measureWidth();
 
 const getServerWidth = () => 0;
 

@@ -1,13 +1,12 @@
 import { StrictMode } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { useBracketWidth } from "@/src/hooks/useBracketWidth";
-
-const setWidth = (width: number) => vi.stubGlobal("innerWidth", width);
+import { pinchZoomTo, setWindowWidth } from "@/tests/game/helpers/windowWidth";
 
 const resizeTo = (width: number) =>
   act(() => {
-    setWidth(width);
+    setWindowWidth(width);
     window.dispatchEvent(new Event("resize"));
   });
 
@@ -28,6 +27,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+beforeEach(() => setWindowWidth(1440));
+
 describe("useBracketWidth", () => {
   it.each([
     [390, 0],
@@ -45,13 +46,13 @@ describe("useBracketWidth", () => {
     [2351, 2351],
     [2560, 2351],
   ])("returns one number per range: %i -> %i", (width, expected) => {
-    setWidth(width);
+    setWindowWidth(width);
     const { result } = renderHook(() => useBracketWidth());
     expect(result.current).toBe(expected);
   });
 
   it("is right on the first render", () => {
-    setWidth(2400);
+    setWindowWidth(2400);
     const rendered: number[] = [];
     renderHook(() => {
       rendered.push(useBracketWidth());
@@ -60,7 +61,7 @@ describe("useBracketWidth", () => {
   });
 
   it("re-renders only when a breakpoint is crossed", () => {
-    setWidth(1100);
+    setWindowWidth(1100);
     let renders = 0;
     const { result } = renderHook(() => {
       renders++;
@@ -77,18 +78,31 @@ describe("useBracketWidth", () => {
     expect(result.current).toBe(1401);
   });
 
-  // iOS Safari shrinks innerWidth during a pinch zoom and fires no resize.
-  it("keeps its width when innerWidth changes without a resize", () => {
-    setWidth(1180);
-    const { result, rerender } = renderHook(() => useBracketWidth());
-    setWidth(737);
-    rerender();
-    expect(result.current).toBe(1025);
-    const { result: mountedLater } = renderHook(() => useBracketWidth());
-    expect(mountedLater.current).toBe(1025);
-    resizeTo(737);
-    expect(result.current).toBe(0);
-    expect(mountedLater.current).toBe(0);
+  describe("pinch zoom", () => {
+    it("keeps its width when the player zooms after it mounts", () => {
+      setWindowWidth(1180);
+      const { result, rerender } = renderHook(() => useBracketWidth());
+      pinchZoomTo(737);
+      rerender();
+      expect(result.current).toBe(1025);
+    });
+
+    it("ignores a zoom from before it mounts", () => {
+      setWindowWidth(1180);
+      pinchZoomTo(737);
+      const { result } = renderHook(() => useBracketWidth());
+      expect(result.current).toBe(1025);
+    });
+
+    it("ignores the zoom when a resize fires while zoomed in", () => {
+      setWindowWidth(1180);
+      const { result } = renderHook(() => useBracketWidth());
+      pinchZoomTo(737);
+      act(() => {
+        window.dispatchEvent(new Event("resize"));
+      });
+      expect(result.current).toBe(1025);
+    });
   });
 
   it("shares one listener and removes it with the last user", () => {
@@ -113,9 +127,9 @@ describe("useBracketWidth", () => {
   });
 
   it("sees a resize that happened while nothing was mounted", () => {
-    setWidth(390);
+    setWindowWidth(390);
     renderHook(() => useBracketWidth()).unmount();
-    setWidth(2400);
+    setWindowWidth(2400);
     const { result } = renderHook(() => useBracketWidth());
     expect(result.current).toBe(2351);
   });

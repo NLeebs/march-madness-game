@@ -24,6 +24,7 @@ import { buildLeague, configureStoreForLeague } from "@/tests/factories";
 import { createFastStore } from "@/tests/game/helpers/fastStore";
 import { mulberry32 } from "@/tests/game/helpers/rng";
 import { GAME_TEST_TIMEOUT } from "@/tests/game/helpers/timeout";
+import { setWindowWidth } from "@/tests/game/helpers/windowWidth";
 import { TIMER_BETWEEN_APP_STATES } from "@/src/constants";
 
 vi.mock("@/src/utils/crashReporting", async (importOriginal) => {
@@ -106,26 +107,10 @@ const errorBody = {
 };
 
 let fetchMock: ReturnType<typeof vi.fn>;
-let windowWidth: number;
-
-/**
- * jsdom has no matchMedia: answers `(min-width: Npx)` from `windowWidth`, and no to anything
- * else (framer-motion asks for prefers-reduced-motion, through the old addListener).
- */
-function matchMediaStub(query: string) {
-  const minWidth = /^\(min-width: (\d+)px\)$/.exec(query)?.[1];
-  return {
-    matches: minWidth !== undefined && windowWidth >= Number(minWidth),
-    addListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  };
-}
 
 beforeEach(() => {
   vi.clearAllMocks();
-  windowWidth = 1440;
-  vi.stubGlobal("matchMedia", matchMediaStub);
+  setWindowWidth(1440);
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -308,7 +293,7 @@ describe("StartButton", () => {
       [639, "300"],
       [640, "400"],
     ])("at %ipx the ball is %s", (width, size) => {
-      windowWidth = width;
+      setWindowWidth(width);
       renderButton(leagueStore());
       expect(ball().getAttribute("width")).toBe(size);
     });
@@ -317,7 +302,7 @@ describe("StartButton", () => {
       [1023, false],
       [1024, true],
     ])("at %ipx the ball follows the mouse: %s", (width, follows) => {
-      windowWidth = width;
+      setWindowWidth(width);
       renderButton(leagueStore());
       const wrapper = ball().parentElement!;
       const still = wrapper.style.transform;
