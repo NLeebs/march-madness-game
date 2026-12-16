@@ -6,7 +6,10 @@ import { checkGameCounts, checkConferenceChampions } from "./checks/season";
 import { checkCascadeClears } from "./checks/picks";
 import { checkHighlights, checkScore, checkRecap, checkPersistPayload } from "./checks/results";
 import type { GamePage, RecordedPick } from "./support/game";
-import { assertRoundUnclipped } from "./support/layout";
+import { assertDialogCoversBadges, assertRoundUnclipped } from "./support/layout";
+
+// Random games may have no overtime or buzzer beater; the badge check needs badges every time.
+test.use({ backendOptions: { flagEveryGame: true } });
 
 /** Every matchup of the round on show is on screen and not cut off. */
 async function checkShownRoundUnclipped(page: Page): Promise<void> {
@@ -72,6 +75,7 @@ test("plays a full game and restarts into a clean second game @every-size", asyn
   const recap = await game.openRecap();
   await expect(recap).toBeVisible();
   await checkRecap(recap, page);
+  await assertDialogCoversBadges(recap);
   await checkPersistPayload(backend, picks, false, page);
   const started = Date.now();
   await game.restart();
