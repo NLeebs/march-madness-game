@@ -1,6 +1,8 @@
 import {
+  MAX_OVERTIMES,
   SOS_MULTIPLIER,
   NUMBER_OF_TEAMS,
+  OVERTIME_SHARE_OF_GAME,
   PERCENT_FOULS_THAT_SHOOT_FT,
 } from "@/src/constants";
 import { GameResult } from "@/types";
@@ -243,37 +245,46 @@ export const playGame = (
     score: 0,
     fouls: 0,
   };
-  let secondHalf = false;
 
-  // The Tipoff
-  const tip = rng();
-  let favoredHasPossession: boolean;
-  if (tip < 0.5) favoredHasPossession = true;
-  else favoredHasPossession = false;
+  // Below 0.5 is the favorite's ball
+  const tipOff = (): boolean => rng() < 0.5;
+  let favoredHasPossession = tipOff();
+
+  const playPeriod = (length: number): void => {
+    for (let poss = 1; poss <= length; poss++) {
+      const outcome = favoredHasPossession
+        ? playPossession(favored, underdog, rng)
+        : playPossession(underdog, favored, rng);
+      if (outcome === "replay") poss -= 1;
+      else if (outcome === "switch") {
+        favoredHasPossession = !favoredHasPossession;
+      }
+    }
+  };
 
   //// The Game
-  for (let poss = 1; poss <= possessions; poss++) {
-    // Halftime Logic
-    if (poss === halftime + 1 && secondHalf === false) {
-      secondHalf = true;
-      favored.fouls = 0;
-      underdog.fouls = 0;
-    }
+  playPeriod(halftime);
+  favored.fouls = 0;
+  underdog.fouls = 0;
+  playPeriod(halftime);
 
-    const outcome = favoredHasPossession
-      ? playPossession(favored, underdog, rng)
-      : playPossession(underdog, favored, rng);
-    if (outcome === "replay") poss -= 1;
-    else if (outcome === "switch") favoredHasPossession = !favoredHasPossession;
+  //// Overtime
+  // Fouls carry over from the second half.
+  const overtimeLength = Math.max(
+    1,
+    Math.round(possessions * OVERTIME_SHARE_OF_GAME)
+  );
+  let overtimes = 0;
+  while (favored.score === underdog.score && overtimes < MAX_OVERTIMES) {
+    overtimes++;
+    favoredHasPossession = tipOff();
+    playPeriod(overtimeLength);
   }
 
-  // Buzzer Beater!
-  while (favored.score === underdog.score) {
-    const offense = favoredHasPossession ? favored : underdog;
-    if (offense.threePointPercentage >= rng()) {
-      offense.score += 1;
-      favoredHasPossession = !favoredHasPossession;
-    }
+  // Still tied: a coin flip, so a game always ends, even if neither team can score.
+  if (favored.score === underdog.score) {
+    if (rng() < 0.5) favored.score++;
+    else underdog.score++;
   }
 
   // Return game result object

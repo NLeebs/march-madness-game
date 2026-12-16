@@ -47,3 +47,55 @@ export function playCounted(
   });
   return { result, draws };
 }
+
+// Scripts for `playScript`: the random numbers each event draws. Both sides
+// have the same stats, so an event reads the same whoever has the ball.
+export const FAV = [0.4]; // tip to the favorite
+export const DOG = [0.6]; // tip to the underdog
+export const TO = [0.4];
+export const TWO = [0.6, 0.6, 0.6, 0.6];
+export const THREE = [0.6, 0.8, 0.6, 0.6];
+export const TWO_FREE_THROWS = [0.6, 0.6, 0.2, 0.05, 0.6, 0.6];
+export const FLOOR_FOUL = [0.6, 0.6, 0.2, 0.6];
+export const MISS_OWN_REBOUND = [0.6, 0.6, 0.6, 0.8, 0.8];
+
+/**
+ * Plays two identical sides through the scripted events, in order. Throws if
+ * the game needs more numbers than the script has, or leaves any unused.
+ */
+export function playScript(
+  possessions: string,
+  ...events: readonly (readonly number[])[]
+): ReturnType<typeof playGame> {
+  const offense = {
+    "two-point-attempt-percentage": 0.7,
+    "two-point-percentage": 0.7,
+    "three-point-percentage": 0.7,
+    "free-throw-percentage": 0.7,
+    "draw-foul-percentage": 0.3,
+    "offensive-rebound-percentage": 0,
+  };
+  const defense = {
+    "opp-two-point-percentage": 0.7,
+    "opp-three-point-percentage": 0.7,
+    "defensive-rebound-percentage": 0.7,
+    "commit-foul-percentage": 0.3,
+    "cause-turnover-percentage": 0.5,
+  };
+  const script = events.flat();
+  let next = 0;
+  const { result } = playCounted(
+    buildSide("Favorite", "1", possessions, offense, defense),
+    buildSide("Underdog", "2", possessions, offense, defense),
+    () => {
+      if (next >= script.length) {
+        throw new Error(`playScript: the script ran out after ${next} numbers`);
+      }
+      return script[next++];
+    }
+  );
+  if (next !== script.length) {
+    throw new Error(`playScript: used ${next} of ${script.length} numbers`);
+  }
+  return result;
+}

@@ -68,6 +68,10 @@ export const POINTS_PER_WIN = 75;
 
 // Game Stats
 export const PERCENT_FOULS_THAT_SHOOT_FT = 0.09;
+// 5 minutes of a 40-minute game
+export const OVERTIME_SHARE_OF_GAME = 1 / 8;
+// A game still tied after this many overtimes is decided by a coin flip
+export const MAX_OVERTIMES = 10;
 
 // Tournament
 export const NUMBER_OF_TOURNAMENT_TEAMS = 68;

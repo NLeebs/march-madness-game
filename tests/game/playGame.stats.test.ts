@@ -7,7 +7,9 @@ import { measureGames, outOfTolerance, GameSample, GameMetrics } from "./helpers
 import { GAME_TEST_TIMEOUT } from "./helpers/timeout";
 
 /*
- * Expected values were measured on 2026-11-10 against the unchanged playGame:
+ * Expected values were re-measured on 2026-12-16, when real overtime replaced the one-team
+ * shootout that decided every tied game by 1 point (DIAGNOSIS finding 51), so one-point games
+ * became rarer (0.0415 before):
  * seeds [11, 22, 33], 30,000 games per seed, fixture buildLeague() (360 teams, RPI 1..360),
  * pairs drawn uniformly from the whole league with a separate mulberry32(seed + 1000)
  * stream (so pair choice does not depend on playGame's draw count); playGame gets
@@ -18,32 +20,32 @@ import { GAME_TEST_TIMEOUT } from "./helpers/timeout";
  * as the spread of 120 independent 30,000-game runs (fresh pairs and fresh game stream);
  * a new run compared with a 3-seed mean has SE about 1.15x that (sqrt(1 + 1/3)).
  * Checked against 300 simulated draw reorders (same pairs, fresh game stream per seed):
- * 0 failures, largest deviation 0.84 of its tolerance. A real gameplay change shifts the
+ * 0 failures, largest deviation 0.89 of its tolerance. A real gameplay change shifts the
  * score means by several SE and fails (e.g. +0.02 three-point % or +0.01 forced-turnover %
  * on every team fails every time); changes of a few SE or less may pass.
  */
 const EXPECTED: GameMetrics = {
-  favoredWinRate: 0.8458,
-  favoredWinRateByGap: { small: 0.6557, medium: 0.7934, large: 0.9585 },
-  meanWinningScore: 72.1591,
-  sdWinningScore: 11.6523,
-  meanLosingScore: 50.9267,
-  sdLosingScore: 11.7373,
-  meanMargin: 21.2324,
-  sdMargin: 14.7803,
-  oneScoreMarginRate: 0.0415,
+  favoredWinRate: 0.847,
+  favoredWinRateByGap: { small: 0.657, medium: 0.7971, large: 0.9575 },
+  meanWinningScore: 72.2014,
+  sdWinningScore: 11.5634,
+  meanLosingScore: 51.002,
+  sdLosingScore: 11.8362,
+  meanMargin: 21.1995,
+  sdMargin: 14.6902,
+  oneScoreMarginRate: 0.0297,
 };
 
 const TOLERANCE: GameMetrics = {
-  favoredWinRate: 0.009,
-  favoredWinRateByGap: { small: 0.032, medium: 0.0165, large: 0.0085 },
-  meanWinningScore: 0.29,
-  sdWinningScore: 0.21,
-  meanLosingScore: 0.32,
-  sdLosingScore: 0.23,
-  meanMargin: 0.39,
-  sdMargin: 0.32,
-  oneScoreMarginRate: 0.0056,
+  favoredWinRate: 0.0091,
+  favoredWinRateByGap: { small: 0.034, medium: 0.016, large: 0.0082 },
+  meanWinningScore: 0.31,
+  sdWinningScore: 0.23,
+  meanLosingScore: 0.34,
+  sdLosingScore: 0.25,
+  meanMargin: 0.41,
+  sdMargin: 0.25,
+  oneScoreMarginRate: 0.0043,
 };
 
 const SEEDS = [11, 22, 33];
