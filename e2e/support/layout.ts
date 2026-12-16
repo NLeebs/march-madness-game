@@ -265,6 +265,37 @@ export async function waitForLayoutToSettle(page: Page, frames = 10, timeout = 1
   );
 }
 
+/**
+ * The open dialog's grey backdrop covers every game badge on screen, and each badge still sits
+ * above its own team cards. Fails if no badge is on screen.
+ */
+export async function assertDialogCoversBadges(dialog: Locator): Promise<void> {
+  const { checked, problems } = await dialog.evaluate((el) => {
+    const backdrop = el.nextElementSibling;
+    if (!backdrop) throw new Error("dialog has no backdrop");
+    const problems: string[] = [];
+    let checked = 0;
+    document.querySelectorAll<HTMLElement>('[data-testid="game-badge"]').forEach((badge) => {
+      const box = badge.getBoundingClientRect();
+      // elementsFromPoint skips pointer-events: none, which the badge has.
+      badge.style.pointerEvents = "auto";
+      const stack = document.elementsFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      badge.style.pointerEvents = "";
+      const badgeAt = stack.indexOf(badge);
+      if (badgeAt === -1) return; // off screen or clipped
+      checked += 1;
+      const backdropAt = stack.indexOf(backdrop);
+      if (backdropAt === -1 || backdropAt > badgeAt) problems.push("badge shows above the dialog backdrop");
+      const game = badge.parentElement;
+      const cardAt = stack.findIndex((hit) => hit !== game && !!game?.contains(hit) && !badge.contains(hit));
+      if (cardAt !== -1 && cardAt < badgeAt) problems.push("badge is hidden behind a team card");
+    });
+    return { checked, problems };
+  });
+  expect(checked, "game badges on screen under the dialog").toBeGreaterThan(0);
+  expect(problems, `of ${checked} badges`).toEqual([]);
+}
+
 /** Layout problems that exist in the app today. Each one is asserted to STILL occur, so a fix forces the entry's removal. */
 export type LayoutCheck = "horizontal-scroll" | "overlap" | "round-navigation";
 export type KnownLayoutIssue = {

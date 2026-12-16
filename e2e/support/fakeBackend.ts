@@ -45,6 +45,8 @@ export type FakeBackendOptions = {
   teamStatsDelayMs?: number;
   /** Replaces the league served by /api/team-statistics (e.g. a deliberately broken one). */
   teamStats?: (yearId: string) => ConferenceMap;
+  /** Mark every tournament game as an overtime buzzer beater, so each played game has a badge. */
+  flagEveryGame?: boolean;
   /** Serve the dashboard endpoints (user-scoped ones for FAKE_USER only; others get 403). */
   dashboard?: boolean;
 };
@@ -233,6 +235,11 @@ export async function installFakeBackend(
         teamStats,
         points: ROUND_POINTS,
       });
+      if (opts.flagEveryGame) {
+        [playin, ...Object.values(rounds)].forEach((games) =>
+          games.forEach((game) => Object.assign(game, { overtimes: 1, buzzerBeater: true })),
+        );
+      }
       const result: PlayTournamentResult = { playin, rounds, roundPoints, score, bracketId: "e2e-bracket" };
       return json(route, result, status);
     }

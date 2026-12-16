@@ -7,6 +7,7 @@ import {
   type PlayinGameResult,
 } from "@/src/functions/tournament/applyGameResult";
 import { buildRoundOneMatchups } from "@/src/functions/tournament/buildRoundOneMatchups";
+import { happenedFlags } from "@/src/functions/tournament/gameFlags";
 import { getTournamentGameResultObj } from "@/src/functions/tournament/getTournamentGameResultObj";
 import { replacePlayinPlaceholder } from "@/src/functions/tournament/picks";
 import {
@@ -94,14 +95,17 @@ export function simulateTournament(
   const playinMatchups = roundOne.playin;
   (Object.keys(playinMatchups) as PlayinSeedType[]).forEach((seedType) => {
     playinMatchups[seedType].forEach((matchup, i) => {
-      const { gameIndex, winningTeam, winningScore, losingScore } =
-        getTournamentGameResultObj(play(matchup[0].team, matchup[1].team), i);
+      const game = getTournamentGameResultObj(
+        play(matchup[0].team, matchup[1].team),
+        i
+      );
       const result: PlayinGameResult = {
-        gameIndex,
-        winningTeam,
+        gameIndex: game.gameIndex,
+        winningTeam: game.winningTeam,
         seedType,
-        winningScore,
-        losingScore,
+        winningScore: game.winningScore,
+        losingScore: game.losingScore,
+        ...happenedFlags(game),
       };
       picks = replacePlayinPlaceholder(picks, result);
       bracket = {

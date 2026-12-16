@@ -17,6 +17,23 @@ import {
   type TournamentFieldSelection,
 } from "@/src/functions/regularSeason/selectTournamentField";
 
+/** Drops the overtime and buzzer-beater flags: the season response doesn't carry them. */
+const toGameResult = ({
+  favoredTeam,
+  underdogTeam,
+  favoredScore,
+  underdogScore,
+  favoredRPI,
+  underdogRPI,
+}: GameResult): GameResult => ({
+  favoredTeam,
+  favoredScore,
+  favoredRPI,
+  underdogTeam,
+  underdogScore,
+  underdogRPI,
+});
+
 export interface SeasonSimulation {
   /** Conference keys, then team keys, in Object.keys order (as teamScheduleConfig). */
   teamArray: TeamSchedule[];
@@ -61,7 +78,9 @@ export function simulateSeason(
   for (let week = 1; week <= AMOUNT_SEASON_GAMES; week++) {
     const results = (gamesByWeek.get(`week${week}`) ?? []).map(
       ([a, b]) =>
-        playGame(teamStats[a.conference][a.team], teamStats[b.conference][b.team], rng)
+        toGameResult(
+          playGame(teamStats[a.conference][a.team], teamStats[b.conference][b.team], rng)
+        )
     );
     results.forEach((result) => applySeasonGameResult(records, result));
     weeks.push(results);

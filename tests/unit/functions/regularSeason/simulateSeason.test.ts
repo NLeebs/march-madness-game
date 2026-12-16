@@ -62,6 +62,13 @@ describe("simulateSeason", () => {
     expect(sim.selection).toEqual(selectTournamentField(sim.records, league.conferenceArrays));
   }, GAME_TEST_TIMEOUT);
 
+  it("games carry no overtime or buzzer-beater flags", () => {
+    const games = simulateSeason(league.teamStats, mulberry32(7)).weeks.flat();
+    expect(games.length).toBeGreaterThan(0);
+    const flagged = games.filter((g) => "overtimes" in g || "buzzerBeater" in g);
+    expect(flagged).toEqual([]);
+  }, GAME_TEST_TIMEOUT);
+
   it("same seed gives the same result", () => {
     const a = simulateSeason(league.teamStats, mulberry32(7));
     const b = simulateSeason(league.teamStats, mulberry32(7));

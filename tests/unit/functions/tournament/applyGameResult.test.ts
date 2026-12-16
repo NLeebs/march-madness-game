@@ -103,6 +103,23 @@ describe("applyPlayinResult", () => {
     ]);
   });
 
+  it("puts the flags on the winner only, and not on its round-one slot", () => {
+    const s = applyPlayinResult(roundOne(), {
+      seedType: "elevenSeeds",
+      gameIndex: 0,
+      winningTeam: "p11d",
+      winningScore: 70,
+      losingScore: 65,
+      overtimes: 2,
+      buzzerBeater: true,
+    });
+    const [loser, winner] = s.playin!.elevenSeeds[0];
+    expect(winner).toMatchObject({ win: true, overtimes: 2, buzzerBeater: true });
+    expect(loser).not.toHaveProperty("overtimes");
+    expect(loser).not.toHaveProperty("buzzerBeater");
+    expect(s.south![4][1]).toStrictEqual({ team: "p11d", seed: 11 });
+  });
+
   it("does not mutate a frozen input", () => {
     const input = deepFreeze(roundOne());
     expect(() =>
@@ -214,6 +231,24 @@ describe("applyGameResult", () => {
       { team: "s32", seed: 8, score: 50, win: false },
       { team: "s33", seed: 9, score: 90, win: true },
     ]);
+  });
+
+  it("puts the flags on the winner only, and not on its next-round slot", () => {
+    const s = applyGameResult(bracket(), 1, {
+      region: "west",
+      gameIndex: 1,
+      winningTeam: "s33",
+      winningScore: 81,
+      losingScore: 79,
+      seed: 9,
+      overtimes: 2,
+      buzzerBeater: true,
+    });
+    const [loser, winner] = s.roundOneMatchups.west![1];
+    expect(winner).toMatchObject({ win: true, overtimes: 2, buzzerBeater: true });
+    expect(loser).not.toHaveProperty("overtimes");
+    expect(loser).not.toHaveProperty("buzzerBeater");
+    expect(s.roundTwoMatchups.west![0][1]).toStrictEqual({ team: "s33", seed: 9 });
   });
 
   it("places eastWest by ROUND_CONFIG teamIndex, not dispatch order: east before west still puts west in slot 0", () => {

@@ -1,4 +1,5 @@
 export * from "./BracketColumn";
+export * from "./GameBadge";
 export * from "./PlayerScore";
 export * from "./PlayPlayinGames";
 export * from "./PlayTournamentGames";

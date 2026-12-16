@@ -1,10 +1,13 @@
 import {
+  MAX_OVERTIMES,
   SOS_MULTIPLIER,
   NUMBER_OF_TEAMS,
+  OVERTIME_SHARE_OF_GAME,
   PERCENT_FOULS_THAT_SHOOT_FT,
 } from "@/src/constants";
-import { GameResult } from "@/types";
+import { PlayedGame } from "@/types";
 import { TeamStats } from "@/models";
+import { requirePlayableStats } from "@/src/functions/teamStatsData/requirePlayableStats";
 
 // One team's possession inputs and running game state. `reboundPercentage` is
 // this side's rebound chance when it is DEFENDING a missed shot.
@@ -20,9 +23,10 @@ interface Side {
   fouls: number; // fouls committed by this side
 }
 
-// "switch" = possession changes, "keep" = same team shoots again,
+// "made" = a two or three went in and possession changes,
+// "switch" = possession changes any other way, "keep" = same team shoots again,
 // "replay" = floor foul: the possession does not count (poss -= 1).
-type PossessionOutcome = "switch" | "keep" | "replay";
+type PossessionOutcome = "made" | "switch" | "keep" | "replay";
 
 // Returns true if the last free throw was missed.
 const shootFreeThrows = (
@@ -98,7 +102,7 @@ const playPossession = (
       : offense.threePointPercentage;
   if (shotPercentage >= rng()) {
     offense.score += potentialPoints;
-    return "switch";
+    return "made";
   }
   return rebound(defense, rng);
 };
@@ -107,7 +111,10 @@ export const playGame = (
   team1Stats: TeamStats,
   team2Stats: TeamStats,
   rng: () => number = Math.random
-): GameResult => {
+): PlayedGame => {
+  requirePlayableStats(team1Stats);
+  requirePlayableStats(team2Stats);
+
   // Functions
   const determineBiasedStat = (
     favoredStat: number,
@@ -239,37 +246,54 @@ export const playGame = (
     score: 0,
     fouls: 0,
   };
-  let secondHalf = false;
 
-  // The Tipoff
-  const tip = rng();
-  let favoredHasPossession: boolean;
-  if (tip < 0.5) favoredHasPossession = true;
-  else favoredHasPossession = false;
+  // Below 0.5 is the favorite's ball
+  const tipOff = (): boolean => rng() < 0.5;
+  let favoredHasPossession = tipOff();
+
+  // Whether the latest possession was a made two or three that put a tied or
+  // trailing team ahead. After the last period, that is a buzzer beater.
+  let tookLeadOnShot = false;
+
+  const playPeriod = (length: number): void => {
+    for (let poss = 1; poss <= length; poss++) {
+      const [offense, defense] = favoredHasPossession
+        ? [favored, underdog]
+        : [underdog, favored];
+      const wasAhead = offense.score > defense.score;
+      const outcome = playPossession(offense, defense, rng);
+      tookLeadOnShot =
+        outcome === "made" && !wasAhead && offense.score > defense.score;
+      if (outcome === "replay") poss -= 1;
+      else if (outcome !== "keep") {
+        favoredHasPossession = !favoredHasPossession;
+      }
+    }
+  };
 
   //// The Game
-  for (let poss = 1; poss <= possessions; poss++) {
-    // Halftime Logic
-    if (poss === halftime && secondHalf === false) {
-      secondHalf = true;
-      favored.fouls = 0;
-      underdog.fouls = 0;
-    }
+  playPeriod(halftime);
+  favored.fouls = 0;
+  underdog.fouls = 0;
+  playPeriod(halftime);
 
-    const outcome = favoredHasPossession
-      ? playPossession(favored, underdog, rng)
-      : playPossession(underdog, favored, rng);
-    if (outcome === "replay") poss -= 1;
-    else if (outcome === "switch") favoredHasPossession = !favoredHasPossession;
+  //// Overtime
+  // Fouls carry over from the second half.
+  const overtimeLength = Math.max(
+    1,
+    Math.round(possessions * OVERTIME_SHARE_OF_GAME)
+  );
+  let overtimes = 0;
+  while (favored.score === underdog.score && overtimes < MAX_OVERTIMES) {
+    overtimes++;
+    favoredHasPossession = tipOff();
+    playPeriod(overtimeLength);
   }
 
-  // Buzzer Beater!
-  while (favored.score === underdog.score) {
-    const offense = favoredHasPossession ? favored : underdog;
-    if (offense.threePointPercentage >= rng()) {
-      offense.score += 1;
-      favoredHasPossession = !favoredHasPossession;
-    }
+  // Still tied: a coin flip, so a game always ends, even if neither team can score.
+  if (favored.score === underdog.score) {
+    if (rng() < 0.5) favored.score++;
+    else underdog.score++;
   }
 
   // Return game result object
@@ -280,5 +304,7 @@ export const playGame = (
     underdogTeam: teamUnderdog.name,
     underdogScore: underdog.score,
     underdogRPI: +teamUnderdog.rpi,
+    overtimes,
+    buzzerBeater: tookLeadOnShot,
   };
 };

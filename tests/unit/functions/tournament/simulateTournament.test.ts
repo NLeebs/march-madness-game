@@ -18,9 +18,13 @@ import {
 import { GameDataError } from "@/src/functions/generic/GameDataError";
 import { buildLeague, chalkPicks } from "@/tests/factories";
 import { mulberry32 } from "@/tests/game/helpers/mulberry32";
+import { GAME_TEST_TIMEOUT } from "@/tests/game/helpers/timeout";
 import { deepFreeze } from "./deepFreeze";
 import type {
+  GameFlags,
   ScoredRound,
+  TournamentMatchup,
+  TournamentRoundMatchups,
 } from "@/types";
 
 const league = buildLeague();
@@ -140,6 +144,53 @@ describe("simulateTournament", () => {
     expect(result.score).toBe(correct);
     expect(correct).toBeGreaterThan(0);
   });
+
+  it("flags overtime games and buzzer beaters on the result and the winner's bracket entry", () => {
+    /** Only the flag keys the object has, so a key set to undefined would show. */
+    const flagsIn = (value: Partial<GameFlags>) =>
+      Object.fromEntries(
+        Object.entries(value).filter(
+          ([key]) => key === "overtimes" || key === "buzzerBeater"
+        )
+      );
+    const winnerOf = (game: TournamentMatchup) => {
+      const winner = game.find((team) => team.win);
+      if (!winner) throw new Error("played game has no winner");
+      return winner;
+    };
+
+    const allFlags: Partial<GameFlags>[] = [];
+    for (let seed = 1; seed <= 20; seed++) {
+      const { bracket, playin, rounds } = simulateTournament({
+        ...buildInput(),
+        rng: mulberry32(seed),
+      });
+      playin.forEach((result) => {
+        const game =
+          bracket.roundOneMatchups.playin![result.seedType][result.gameIndex];
+        expect(flagsIn(winnerOf(game))).toStrictEqual(flagsIn(result));
+        allFlags.push(flagsIn(result));
+      });
+      SCORED_ROUNDS.forEach((round) => {
+        const games = bracket[
+          ROUND_CONFIG[round].matchupsKey
+        ] as TournamentRoundMatchups;
+        rounds[round].forEach((result) => {
+          const region = result.region as "west";
+          const game = games[region]![result.gameIndex];
+          expect(flagsIn(winnerOf(game))).toStrictEqual(flagsIn(result));
+          allFlags.push(flagsIn(result));
+        });
+      });
+    }
+
+    expect(allFlags.some((flags) => "overtimes" in flags)).toBe(true);
+    expect(allFlags.some((flags) => "buzzerBeater" in flags)).toBe(true);
+    allFlags.forEach((flags) => {
+      if ("overtimes" in flags) expect(flags.overtimes).toBeGreaterThan(0);
+      if ("buzzerBeater" in flags) expect(flags.buzzerBeater).toBe(true);
+    });
+  }, GAME_TEST_TIMEOUT);
 
   it("same seed gives the same result", () => {
     const a = simulateTournament({ ...buildInput(), rng: mulberry32(7) });
