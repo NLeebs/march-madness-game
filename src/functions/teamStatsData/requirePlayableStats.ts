@@ -39,11 +39,12 @@ const isNumeric = (value: unknown): boolean =>
 export function requirePlayableStats(team: TeamStats): void {
   const requireStat = (stat: string, value: unknown, isValid: boolean) => {
     if (!isValid) {
-      throw new GameDataError("playGame: team has a bad stat", {
-        team: team.name,
-        stat,
-        value,
-      });
+      // The facts are in the message too: the API answers with only the message,
+      // so that is all the browser's crash report gets.
+      throw new GameDataError(
+        `playGame: ${team.name} has a bad ${stat}: ${String(value)}`,
+        { team: team.name, stat, value }
+      );
     }
   };
 

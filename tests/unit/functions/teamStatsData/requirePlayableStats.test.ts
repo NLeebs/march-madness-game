@@ -57,7 +57,9 @@ const errorFrom = (team: TeamStats): unknown => {
 const expectRejected = (team: TeamStats, stat: string, value: unknown) => {
   const error = errorFrom(team);
   expect(error).toBeInstanceOf(GameDataError);
-  expect((error as GameDataError).message).toBe("playGame: team has a bad stat");
+  expect((error as GameDataError).message).toBe(
+    `playGame: Duke has a bad ${stat}: ${String(value)}`
+  );
   expect((error as GameDataError).details).toEqual({ team: "Duke", stat, value });
 };
 
@@ -77,7 +79,7 @@ describe("requirePlayableStats", () => {
   });
 
   describe.each(PERCENTAGES)("%s %s", (group, stat) => {
-    it.each([NaN, undefined, null, Infinity, "0.3"])("rejects %j", (value) => {
+    it.each([NaN, undefined, null, Infinity, "", "0.3"])("rejects %j", (value) => {
       expectRejected(withPercentage(group, stat, value), stat, value);
     });
   });
