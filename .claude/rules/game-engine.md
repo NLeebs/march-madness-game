@@ -19,6 +19,15 @@ Steps 1-3 and 6 of the game loop run on the server and the browser replays them;
 
 Every part of it is under characterization tests in `tests/game/`. Preserve gameplay unless a change is a deliberate gameplay change. Results (`applyGameResult`) and picks (`getNextRoundInfo`) place a winner in the same next-round slot: `ROUND_CONFIG[round].advance[region].teamIndex` when the region changes, else `gameIndex % 2`. Slots don't depend on dispatch order. The drivers draw no random numbers (since step 9a-2 they only replay `tournament.simulation`); `PlayTournamentGames` replays one round per run of a single effect, taking it from `appState.currentRound`, and `tests/game/tournamentDrivers.test.tsx` pins the whole replay's action sequence. Play-in placeholder regions (seeding, `applyPlayinResult`) all come from `PLAYIN_ROUND_ONE_SLOTS`. The pure tournament functions are also unit-tested in `tests/unit/functions/tournament/` with deep-frozen inputs.
 
+## Game rules in `playGame`
+
+- **Stats check.** Before any draw, `requirePlayableStats` checks every stat used on both teams and throws `GameDataError` (`{ team, stat, value }`) for a missing, empty or non-finite one. A real 0 is allowed. One bad team therefore fails every season of that year.
+- **Halves.** Two periods of `halftime` possessions. Team fouls reset between them. A floor foul replays the possession.
+- **Overtime.** While tied: periods of `max(1, round(possessions / 8))` possessions, each with a new tip (one draw, below 0.5 is the favorite's ball). Fouls carry over from the second half. After `MAX_OVERTIMES` (10) one draw decides it by 1 point, so every game ends.
+- **Flags.** `playGame` returns `PlayedGame`: `GameResult` plus `overtimes` and `buzzerBeater`. They use no draws. A buzzer beater is a made two or three on the deciding period's last possession by a winner who was tied or behind before it; never free throws or the coin flip.
+- **Where the flags go.** Tournament results and the winner's `TournamentTeam` entry carry them only when they happened (`happenedFlags`), never the winner's next-round slot. `TournamentMatchup` shows them as `GameBadge`. They stop at two places: `simulateSeason` drops them from the season response, and `mapBracketToPayloadGames` leaves them out of the database.
+- Test rules with scripted draws: `playScript` and `playCounted` in `tests/game/helpers/scriptedGame.ts`, used by `tests/game/playGameRules.test.ts`.
+
 ## Randomness
 
 - `playGame(team1, team2, rng = Math.random)` and `createSeasonSchedule(teamStats, teamArray, rng = Math.random)` take an optional random source. The app passes nothing, so it uses `Math.random`.
@@ -45,6 +54,8 @@ Changing the order or number of random draws without changing the game (e.g. mov
 2. In that commit, the fixed-contract tests and statistical checks must pass **unchanged**. If a statistical check fails, the gameplay changed, not just the draw order.
 3. Regenerate with `npx vitest run -u tests/game/draworder`. Never run `-u` on any other path.
 4. Say in the PR that the draw order changed and why.
+
+Gameplay changes regenerate pins too, with the same command, one commit per change. The real overtime PR (2026-12-16) did: the halftime fix moved `playGame`, the regular season and the full run; overtime moved the regular season and the full run (and `playGame.stats.test.ts` was re-measured); the flags added two fields to `playGame`. The schedule pin never moved.
 
 ## Helpers and fixture
 
