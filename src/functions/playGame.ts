@@ -5,6 +5,7 @@ import {
 } from "@/src/constants";
 import { GameResult } from "@/types";
 import { TeamStats } from "@/models";
+import { requirePlayableStats } from "@/src/functions/teamStatsData/requirePlayableStats";
 
 // One team's possession inputs and running game state. `reboundPercentage` is
 // this side's rebound chance when it is DEFENDING a missed shot.
@@ -108,6 +109,9 @@ export const playGame = (
   team2Stats: TeamStats,
   rng: () => number = Math.random
 ): GameResult => {
+  requirePlayableStats(team1Stats);
+  requirePlayableStats(team2Stats);
+
   // Functions
   const determineBiasedStat = (
     favoredStat: number,
