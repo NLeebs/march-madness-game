@@ -250,7 +250,7 @@ export const playGame = (
   //// The Game
   for (let poss = 1; poss <= possessions; poss++) {
     // Halftime Logic
-    if (poss === halftime && secondHalf === false) {
+    if (poss === halftime + 1 && secondHalf === false) {
       secondHalf = true;
       favored.fouls = 0;
       underdog.fouls = 0;
