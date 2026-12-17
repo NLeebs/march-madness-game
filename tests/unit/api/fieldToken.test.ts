@@ -48,6 +48,12 @@ const rejects = (fn: () => unknown) => {
 };
 
 describe("fieldToken", () => {
+  it("round trip accepts any hex yearId in uuid form, as before zod 4", () => {
+    const yearId = "11111111-1111-1111-1111-111111111111";
+    const t = signFieldToken({ ...claims, yearId }, { now: NOW, secret: SECRET });
+    expect(verifyFieldToken(t, { now: NOW, secret: SECRET }).yearId).toBe(yearId);
+  });
+
   it("round trip returns yearId, field and issuedAt", () => {
     const t = signFieldToken(claims, { now: NOW, secret: SECRET });
     const v = verifyFieldToken(t, { now: NOW, secret: SECRET });
