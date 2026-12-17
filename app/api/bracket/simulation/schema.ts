@@ -42,7 +42,7 @@ export const SimulationRequestSchema = z
     // Signed by POST /api/season; the year and field come only from it.
     fieldToken: z.string().min(1),
     picks,
-    anonUserId: z.string().uuid().nullable().optional(),
+    anonUserId: z.guid().nullable().optional(),
   })
   .strict();
 

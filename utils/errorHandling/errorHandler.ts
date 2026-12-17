@@ -41,7 +41,7 @@ export function handleApiError(
     }
     if ((error as any).zodError instanceof ZodError) {
       const zodError = (error as any).zodError as ZodError;
-      details = zodError.errors.map((err) => ({
+      details = zodError.issues.map((err) => ({
         field: err.path.join("."),
         message: err.message,
         code: err.code,
@@ -51,7 +51,7 @@ export function handleApiError(
     statusCode = 400;
     message = "Validation error";
     code = "VALIDATION_ERROR";
-    details = error.errors.map((err) => ({
+    details = error.issues.map((err) => ({
       field: err.path.join("."),
       message: err.message,
       code: err.code,

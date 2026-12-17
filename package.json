@@ -22,7 +22,7 @@
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
-    "@hookform/resolvers": "^5.9.2",
+    "@hookform/resolvers": "^7.0.22",
     "@radix-ui/react-label": "^2.1.20",
     "@radix-ui/react-select": "^2.5.0",
     "@radix-ui/react-tabs": "^1.2.5",
@@ -53,7 +53,7 @@
     "tailwindcss": "3.4.19",
     "tailwindcss-animate": "^1.0.7",
     "uuid": "^13.0.2",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
