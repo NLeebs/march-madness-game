@@ -68,11 +68,13 @@ export const UserBracketChart = ({
           <YAxis hide={isMobile} tick={{ fontSize: 12 }} width={40} />
           <Tooltip
             labelFormatter={(label) =>
-              new Date(label).toLocaleDateString(undefined, {
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })
+              typeof label === "string" || typeof label === "number"
+                ? new Date(label).toLocaleDateString(undefined, {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })
+                : label
             }
           />
           <CartesianGrid stroke="#eee" strokeDasharray="3 3" />
