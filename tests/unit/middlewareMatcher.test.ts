@@ -13,6 +13,17 @@ describe("middleware matcher", () => {
     expect(matcher.test("/monitoring?o=1&p=2")).toBe(false);
   });
 
+  it("skips the publicly cached routes, so a refreshed session cookie never rides on a public response", () => {
+    expect(matcher.test("/api/years")).toBe(false);
+    expect(matcher.test("/api/rounds")).toBe(false);
+  });
+
+  it("still runs on other API routes", () => {
+    expect(matcher.test("/api/season")).toBe(true);
+    expect(matcher.test("/api/bracket/simulation")).toBe(true);
+    expect(matcher.test("/api/yearsX")).toBe(true);
+  });
+
   it("still runs on pages", () => {
     expect(matcher.test("/")).toBe(true);
     expect(matcher.test("/dashboard")).toBe(true);
