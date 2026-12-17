@@ -1,4 +1,4 @@
-import { configureStore, Middleware } from "@reduxjs/toolkit";
+import { combineReducers, configureStore, type Middleware } from "@reduxjs/toolkit";
 import teamStatsSlice from "./teamStatsSlice";
 import teamScheduleSlice from "./teamScheduleSlice";
 import appStateSlice from "./appStateSlice";
@@ -7,7 +7,7 @@ import regularSeasonRecordSlice from "./regularSeasonRecordSlice";
 import tournamentSlice from "./tournamentSlice";
 import tournamentPlayersPicksSlice from "./tournamentPlayersPicksSlice";
 
-const reducer = {
+const rootReducer = combineReducers({
   appState: appStateSlice.reducer,
   uiState: uiStateSlice.reducer,
   teamStats: teamStatsSlice.reducer,
@@ -15,15 +15,13 @@ const reducer = {
   regularSeasonRecords: regularSeasonRecordSlice.reducer,
   tournament: tournamentSlice.reducer,
   tournamentPlayersPicks: tournamentPlayersPicksSlice.reducer,
-};
+});
 
-type BaseState = {
-  [K in keyof typeof reducer]: ReturnType<(typeof reducer)[K]>;
-};
+export type RootState = ReturnType<typeof rootReducer>;
 
 export interface CreateAppStoreOptions {
-  preloadedState?: Partial<BaseState>;
-  extraMiddleware?: Middleware[];
+  preloadedState?: Partial<RootState>;
+  extraMiddleware?: Middleware<object, RootState>[];
   /** Redux Toolkit dev-only immutability/serializability checks. Default true. */
   devChecks?: boolean;
 }
@@ -31,7 +29,7 @@ export interface CreateAppStoreOptions {
 export function createAppStore(options: CreateAppStoreOptions = {}) {
   const { preloadedState, extraMiddleware = [], devChecks = true } = options;
   return configureStore({
-    reducer,
+    reducer: rootReducer,
     preloadedState,
     middleware: (getDefaultMiddleware) =>
       (devChecks
@@ -47,5 +45,4 @@ export function createAppStore(options: CreateAppStoreOptions = {}) {
 const store = createAppStore();
 
 export type AppStore = ReturnType<typeof createAppStore>;
-export type RootState = ReturnType<typeof store.getState>;
 export default store;
