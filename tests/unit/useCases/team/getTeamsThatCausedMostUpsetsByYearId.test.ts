@@ -5,9 +5,11 @@ import { buildTeamPerformance } from "@/tests/factories";
 const mockGetTeamsWithMostUpsetsCausedByYear = vi.fn();
 
 vi.mock("@/infrastructure/db/TeamRepository", () => ({
-  TeamRepository: vi.fn().mockImplementation(() => ({
-    getTeamsWithMostUpsetsCausedByYear: mockGetTeamsWithMostUpsetsCausedByYear,
-  })),
+  TeamRepository: vi.fn().mockImplementation(function () {
+    return {
+      getTeamsWithMostUpsetsCausedByYear: mockGetTeamsWithMostUpsetsCausedByYear,
+    };
+  }),
 }));
 
 describe("getTeamsThatCausedMostUpsetsByYearId", () => {

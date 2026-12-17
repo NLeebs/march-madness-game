@@ -5,9 +5,11 @@ import { ConferenceSupabase } from "@/models/appStatsData";
 const mockGetConferenceById = vi.fn();
 
 vi.mock("@/infrastructure/db/ConferenceRepository", () => ({
-  ConferenceRepository: vi.fn().mockImplementation(() => ({
-    getConferenceById: mockGetConferenceById,
-  })),
+  ConferenceRepository: vi.fn().mockImplementation(function () {
+    return {
+      getConferenceById: mockGetConferenceById,
+    };
+  }),
 }));
 
 function buildConference(

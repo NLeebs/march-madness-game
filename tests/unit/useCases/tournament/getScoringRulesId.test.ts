@@ -5,9 +5,11 @@ import { BracketScoringRuleSupabase } from "@/models/appStatsData/BracketScoring
 const mockGetBracketScoringRulesByYearId = vi.fn();
 
 vi.mock("@/infrastructure/db/TournamentRepository", () => ({
-  TournamentRepository: vi.fn().mockImplementation(() => ({
-    getBracketScoringRulesByYearId: mockGetBracketScoringRulesByYearId,
-  })),
+  TournamentRepository: vi.fn().mockImplementation(function () {
+    return {
+      getBracketScoringRulesByYearId: mockGetBracketScoringRulesByYearId,
+    };
+  }),
 }));
 
 describe("getScoringRuleIdByYearId", () => {

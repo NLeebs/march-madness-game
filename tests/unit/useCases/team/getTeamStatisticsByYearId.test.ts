@@ -6,15 +6,19 @@ const mockGetYearById = vi.fn();
 const mockGetTeamStatsByYearId = vi.fn();
 
 vi.mock("@/infrastructure/db/TournamentRepository", () => ({
-  TournamentRepository: vi.fn().mockImplementation(() => ({
-    getYearById: mockGetYearById,
-  })),
+  TournamentRepository: vi.fn().mockImplementation(function () {
+    return {
+      getYearById: mockGetYearById,
+    };
+  }),
 }));
 
 vi.mock("@/infrastructure/db/TeamStatsRepository", () => ({
-  TeamStatsRepository: vi.fn().mockImplementation(() => ({
-    getTeamStatsByYearId: mockGetTeamStatsByYearId,
-  })),
+  TeamStatsRepository: vi.fn().mockImplementation(function () {
+    return {
+      getTeamStatsByYearId: mockGetTeamStatsByYearId,
+    };
+  }),
 }));
 
 const mockYear = buildYear();

@@ -182,7 +182,7 @@ Also fixed in the same review: `authorizeUserAccess` now answers an Auth failure
 ### Tooling & ops
 
 18. **Med - No CI.** Broken builds go straight to production via Vercel.
-19. **Low - Dependency drift.** `eslint-config-next@13.4.7` with `next@14`, Redux Toolkit 1.x, legacy `firebase` still bundled. Address after CI exists.
+19. **Low - Dependency drift.** `eslint-config-next@13.4.7` with `next@14`, Redux Toolkit 1.x, legacy `firebase` still bundled. Address after CI exists. **Being fixed in three PRs** (spec: `docs/superpowers/specs/2026-12-16-dependency-upgrades-design.md`). PR 1 (safe updates): in-range updates and audit fixes (40 -> 15 advisories, the rest need PR 2 or 3), tsconfig options TypeScript 7 keeps (`es2017`, `bundler`, no `baseUrl`), Vitest 5, jsdom 31, Playwright 1.66 (CI e2e back on `ubuntu-latest`). Next: library majors (PR 2), then Next 16 / React 19 / ESLint 9+ / TypeScript 6 (PR 3, also fixes the Geologica font-fallback build error).
 20. **Low - Stale docs.** Root `README.md` is the create-next-app template; `README-API-Error-Handling.md` describes `apiHandler`, which no route uses.
 
 ## Roadmap - small steps

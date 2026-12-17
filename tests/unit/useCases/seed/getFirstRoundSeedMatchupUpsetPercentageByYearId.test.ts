@@ -5,10 +5,12 @@ import { buildSeedPerformance } from "@/tests/factories";
 const mockGetFirstRoundSeedMatchupUpsetPercentagesByYearId = vi.fn();
 
 vi.mock("@/infrastructure/db/SeedRepository", () => ({
-  SeedRepository: vi.fn().mockImplementation(() => ({
-    getFirstRoundSeedMatchupUpsetPercentagesByYearId:
-      mockGetFirstRoundSeedMatchupUpsetPercentagesByYearId,
-  })),
+  SeedRepository: vi.fn().mockImplementation(function () {
+    return {
+      getFirstRoundSeedMatchupUpsetPercentagesByYearId:
+        mockGetFirstRoundSeedMatchupUpsetPercentagesByYearId,
+    };
+  }),
 }));
 
 describe("getFirstRoundSeedMatchupUpsetPercentageByYearId", () => {

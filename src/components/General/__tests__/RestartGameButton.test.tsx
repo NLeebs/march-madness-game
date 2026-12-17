@@ -1,4 +1,4 @@
-import "@testing-library/jest-dom";
+import "@testing-library/jest-dom/vitest";
 import React from "react";
 import { describe, it, expect, vi, beforeEach, beforeAll, afterEach } from "vitest";
 import { render, fireEvent, waitFor } from "@testing-library/react";

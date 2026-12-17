@@ -5,9 +5,11 @@ import { buildTeamPerformance } from "@/tests/factories";
 const mockGetTeamsWithMostFinalFoursByYear = vi.fn();
 
 vi.mock("@/infrastructure/db/TeamRepository", () => ({
-  TeamRepository: vi.fn().mockImplementation(() => ({
-    getTeamsWithMostFinalFoursByYear: mockGetTeamsWithMostFinalFoursByYear,
-  })),
+  TeamRepository: vi.fn().mockImplementation(function () {
+    return {
+      getTeamsWithMostFinalFoursByYear: mockGetTeamsWithMostFinalFoursByYear,
+    };
+  }),
 }));
 
 describe("getTeamsInMostFinalFoursByYear", () => {

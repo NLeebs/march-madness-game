@@ -5,9 +5,11 @@ import { buildUserTotalStats } from "@/tests/factories";
 const mockGetUserTotalStatsByYearId = vi.fn();
 
 vi.mock("@/infrastructure/db/TournamentRepository", () => ({
-  TournamentRepository: vi.fn().mockImplementation(() => ({
-    getUserTotalStatsByYearId: mockGetUserTotalStatsByYearId,
-  })),
+  TournamentRepository: vi.fn().mockImplementation(function () {
+    return {
+      getUserTotalStatsByYearId: mockGetUserTotalStatsByYearId,
+    };
+  }),
 }));
 
 describe("getUserTotalStatsByYearId", () => {

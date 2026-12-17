@@ -23,6 +23,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          check-latest: true
           cache: npm
 
       - run: npm ci
@@ -59,6 +60,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          check-latest: true
           cache: npm
 
       - run: npm ci
@@ -104,9 +106,7 @@ jobs:
 
   e2e:
     name: End-to-end tests
-    # Pinned: ubuntu-latest is now 26.04, which Playwright 1.56.1 cannot install Chromium on.
-    # Move to ubuntu-latest when Playwright is upgraded to a release that supports it.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -114,6 +114,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          check-latest: true
           cache: npm
 
       - run: npm ci

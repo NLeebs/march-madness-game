@@ -5,9 +5,11 @@ import { buildProfile } from "@/tests/factories";
 const mockGetProfileByUserId = vi.fn();
 
 vi.mock("@/infrastructure/db/UserRepository", () => ({
-  UserRepository: vi.fn().mockImplementation(() => ({
-    getProfileByUserId: mockGetProfileByUserId,
-  })),
+  UserRepository: vi.fn().mockImplementation(function () {
+    return {
+      getProfileByUserId: mockGetProfileByUserId,
+    };
+  }),
 }));
 
 describe("getUserProfile", () => {

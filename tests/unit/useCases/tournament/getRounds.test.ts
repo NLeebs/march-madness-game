@@ -16,9 +16,11 @@ vi.mock("@/infrastructure/db/supabaseAnon", () => ({
 }));
 
 vi.mock("@/infrastructure/db/TournamentRepository", () => ({
-  TournamentRepository: vi.fn().mockImplementation(() => ({
-    getRounds: mockGetRounds,
-  })),
+  TournamentRepository: vi.fn().mockImplementation(function () {
+    return {
+      getRounds: mockGetRounds,
+    };
+  }),
 }));
 
 describe("getRounds", () => {

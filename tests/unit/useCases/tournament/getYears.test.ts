@@ -13,15 +13,19 @@ vi.mock("@/infrastructure/db/supabaseAnon", () => ({
 }));
 
 vi.mock("@/infrastructure/db/TournamentRepository", () => ({
-  TournamentRepository: vi.fn().mockImplementation(() => ({
-    getYears: mockGetYears,
-  })),
+  TournamentRepository: vi.fn().mockImplementation(function () {
+    return {
+      getYears: mockGetYears,
+    };
+  }),
 }));
 
 vi.mock("@/infrastructure/db/TeamStatsRepository", () => ({
-  TeamStatsRepository: vi.fn().mockImplementation(() => ({
-    getYears: mockGetTeamStatsYears,
-  })),
+  TeamStatsRepository: vi.fn().mockImplementation(function () {
+    return {
+      getYears: mockGetTeamStatsYears,
+    };
+  }),
 }));
 
 describe("getYears", () => {

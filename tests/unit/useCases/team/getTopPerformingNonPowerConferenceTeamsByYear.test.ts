@@ -5,10 +5,12 @@ import { buildTeamPerformance } from "@/tests/factories";
 const mockGetTopPerformingNonPowerConferenceTeamsByYear = vi.fn();
 
 vi.mock("@/infrastructure/db/TeamRepository", () => ({
-  TeamRepository: vi.fn().mockImplementation(() => ({
-    getTopPerformingNonPowerConferenceTeamsByYear:
-      mockGetTopPerformingNonPowerConferenceTeamsByYear,
-  })),
+  TeamRepository: vi.fn().mockImplementation(function () {
+    return {
+      getTopPerformingNonPowerConferenceTeamsByYear:
+        mockGetTopPerformingNonPowerConferenceTeamsByYear,
+    };
+  }),
 }));
 
 describe("getTopPerformingNonPowerConferenceTeamsByYear", () => {

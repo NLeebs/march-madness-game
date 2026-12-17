@@ -5,9 +5,11 @@ import { TeamPickCountSupabase } from "@/models/appStatsData/TeamPickCountSupaba
 const mockGetTopPickedTeamsByUserIdAndYearId = vi.fn();
 
 vi.mock("@/infrastructure/db/PickRepository", () => ({
-  PickRepository: vi.fn().mockImplementation(() => ({
-    getTopPickedTeamsByUserIdAndYearId: mockGetTopPickedTeamsByUserIdAndYearId,
-  })),
+  PickRepository: vi.fn().mockImplementation(function () {
+    return {
+      getTopPickedTeamsByUserIdAndYearId: mockGetTopPickedTeamsByUserIdAndYearId,
+    };
+  }),
 }));
 
 function buildTeamPickCount(

@@ -5,9 +5,11 @@ import { buildTeam } from "@/tests/factories";
 const mockGetTeamById = vi.fn();
 
 vi.mock("@/infrastructure/db/TeamRepository", () => ({
-  TeamRepository: vi.fn().mockImplementation(() => ({
-    getTeamById: mockGetTeamById,
-  })),
+  TeamRepository: vi.fn().mockImplementation(function () {
+    return {
+      getTeamById: mockGetTeamById,
+    };
+  }),
 }));
 
 describe("getTeamById", () => {

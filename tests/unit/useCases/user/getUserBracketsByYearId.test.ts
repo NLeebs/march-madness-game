@@ -5,9 +5,11 @@ import { buildBracket } from "@/tests/factories";
 const mockGetBracketsByUserIdAndYearId = vi.fn();
 
 vi.mock("@/infrastructure/db/TournamentRepository", () => ({
-  TournamentRepository: vi.fn().mockImplementation(() => ({
-    getBracketsByUserIdAndYearId: mockGetBracketsByUserIdAndYearId,
-  })),
+  TournamentRepository: vi.fn().mockImplementation(function () {
+    return {
+      getBracketsByUserIdAndYearId: mockGetBracketsByUserIdAndYearId,
+    };
+  }),
 }));
 
 describe("getUserBracketsByYearId", () => {
