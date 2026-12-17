@@ -25,18 +25,22 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/infrastructure/db/TournamentRepository", () => ({
-  TournamentRepository: vi.fn().mockImplementation(() => ({
-    getTeamsByYearId: mocks.getTeamsByYearId,
-    getRounds: mocks.getRounds,
-    getRoundPoints: mocks.getRoundPoints,
-    findBracketScoringRulesByYearId: mocks.findBracketScoringRulesByYearId,
-  })),
+  TournamentRepository: vi.fn().mockImplementation(function () {
+    return {
+      getTeamsByYearId: mocks.getTeamsByYearId,
+      getRounds: mocks.getRounds,
+      getRoundPoints: mocks.getRoundPoints,
+      findBracketScoringRulesByYearId: mocks.findBracketScoringRulesByYearId,
+    };
+  }),
 }));
 
 vi.mock("@/infrastructure/db/BracketPersistenceRepository", () => ({
-  BracketPersistenceRepository: vi.fn().mockImplementation(() => ({
-    persistBracket: mocks.persistBracket,
-  })),
+  BracketPersistenceRepository: vi.fn().mockImplementation(function () {
+    return {
+      persistBracket: mocks.persistBracket,
+    };
+  }),
 }));
 
 vi.mock("@/application/useCases/team/GetTeamStatisticsByYearId", () => ({

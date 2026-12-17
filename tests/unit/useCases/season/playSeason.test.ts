@@ -11,9 +11,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/infrastructure/db/TournamentRepository", () => ({
-  TournamentRepository: vi.fn().mockImplementation(() => ({
-    findBracketScoringRulesByYearId: mocks.findBracketScoringRulesByYearId,
-  })),
+  TournamentRepository: vi.fn().mockImplementation(function () {
+    return {
+      findBracketScoringRulesByYearId: mocks.findBracketScoringRulesByYearId,
+    };
+  }),
 }));
 
 vi.mock("@/application/useCases/team/GetTeamStatisticsByYearId", () => ({

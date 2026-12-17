@@ -5,10 +5,12 @@ import { buildTeamPerformance } from "@/tests/factories";
 const mockGetTeamsWithMostTournamentAppearancesByYear = vi.fn();
 
 vi.mock("@/infrastructure/db/TeamRepository", () => ({
-  TeamRepository: vi.fn().mockImplementation(() => ({
-    getTeamsWithMostTournamentAppearancesByYear:
-      mockGetTeamsWithMostTournamentAppearancesByYear,
-  })),
+  TeamRepository: vi.fn().mockImplementation(function () {
+    return {
+      getTeamsWithMostTournamentAppearancesByYear:
+        mockGetTeamsWithMostTournamentAppearancesByYear,
+    };
+  }),
 }));
 
 describe("getTeamsWithMostTournamentAppearancesByYear", () => {

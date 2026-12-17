@@ -5,9 +5,11 @@ import { buildTeamPerformance } from "@/tests/factories";
 const mockGetTeamsWithMostSecondRoundsByYear = vi.fn();
 
 vi.mock("@/infrastructure/db/TeamRepository", () => ({
-  TeamRepository: vi.fn().mockImplementation(() => ({
-    getTeamsWithMostSecondRoundsByYear: mockGetTeamsWithMostSecondRoundsByYear,
-  })),
+  TeamRepository: vi.fn().mockImplementation(function () {
+    return {
+      getTeamsWithMostSecondRoundsByYear: mockGetTeamsWithMostSecondRoundsByYear,
+    };
+  }),
 }));
 
 describe("getTeamsInMostSecondRoundsByYear", () => {

@@ -1,4 +1,4 @@
-import "@testing-library/jest-dom";
+import "@testing-library/jest-dom/vitest";
 import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -306,7 +306,9 @@ describe("StartButton", () => {
       renderButton(leagueStore());
       const wrapper = ball().parentElement!;
       const still = wrapper.style.transform;
-      expect(still).toBe("rotate(deg)");
+      // Before any mouse move the component writes "rotate(deg)", which is invalid CSS, so the
+      // browser (and jsdom 31, unlike 26) drops it: no rotation.
+      expect(still).toBe("");
 
       // straight below the window's center
       fireEvent.mouseMove(window, {
