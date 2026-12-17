@@ -1,6 +1,6 @@
 # Dependency upgrades (finding 19)
 
-Status: approved 2026-12-16 (option 1, three PRs). PR 1 built 2026-12-17. Size: three PRs from `main`, in order.
+Status: approved 2026-12-16 (option 1, three PRs). PR 1 built and merged 2026-12-17 (#40). PR 2 built 2026-12-17. Size: three PRs from `main`, in order.
 
 ## Why
 
@@ -36,6 +36,7 @@ Status: approved 2026-12-16 (option 1, three PRs). PR 1 built 2026-12-17. Size: 
 
 ### PR 2: library majors
 Redux Toolkit 2 + react-redux 9, framer-motion (latest), zod 4 + `@hookform/resolvers`, Firebase, uuid, dotenv, lucide-react, `@supabase/ssr`. React 19 needs the first two before PR 3.
+- As built: every firebase 13 release requires Node >=24.12, and only firebase >=13.4.1 is free of the Firestore/gRPC advisories, so the user chose (2026-12-17) to move to Node 24: `engines.node` is `^24.15.0` (a caret, so Vercel can't pick a newer, untested major), CI and the migration deploy use Node 24, `@types/node` 24. zod 4's `.uuid()` also checks the RFC 9562 version and variant, which would reject ids zod 3 accepted (the `11111111-…` fixtures), so ids use `z.guid()`; form messages and id acceptance are pinned by tests. RTK 2's typing needs the root reducer built with `combineReducers` (RootState comes from it). `@supabase/ssr` 0.10+ hands `setAll` no-cache headers for responses that set auth cookies; the middleware sets them (route handlers can't, and the middleware has already refreshed the session). framer-motion, lucide, uuid and dotenv needed no code changes.
 
 ### PR 3: platform
 Next 16, React 19, `eslint-config-next@16` + ESLint 9/10 flat config (the `next lint` script goes), TypeScript 6. Async `params` in 21 route handlers and async `cookies()` in `supabaseServer.ts`, `middleware.ts` -> `proxy.ts` (Node runtime), `experimental.instrumentationHook` removed, `next/image` defaults reviewed. Next 16 builds with Turbopack by default; Sentry's build plugin must work with it, else `--webpack`. Fixes the Geologica font error.

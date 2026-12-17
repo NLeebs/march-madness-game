@@ -45,6 +45,11 @@ describe("SimulationRequestSchema", () => {
     expect(SimulationRequestSchema.safeParse(buildBody()).success).toBe(true);
   });
 
+  it("accepts any hex anonUserId in uuid form, as before zod 4", () => {
+    const anonUserId = "11111111-1111-1111-1111-111111111111";
+    expect(SimulationRequestSchema.safeParse({ ...buildBody(), anonUserId }).success).toBe(true);
+  });
+
   it("accepts a null or missing anonUserId", () => {
     expect(
       SimulationRequestSchema.safeParse({ ...buildBody(), anonUserId: null })

@@ -26,7 +26,7 @@ const teams = (n: number) => z.array(z.string()).length(n);
 const PayloadSchema = z
   .object({
     v: z.literal(1),
-    yearId: z.string().uuid(),
+    yearId: z.guid(),
     field: z
       .object({
         tournamentTeams: teams(60),

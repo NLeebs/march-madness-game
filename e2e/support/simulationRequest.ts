@@ -53,7 +53,7 @@ export function checkSimulationRequest(
         400,
         "Request validation failed",
         "VALIDATION_ERROR",
-        parsed.error.errors.map((err) => ({
+        parsed.error.issues.map((err) => ({
           field: err.path.join("."),
           message: err.message,
           code: err.code,
