@@ -1,6 +1,6 @@
 # Dependency upgrades (finding 19)
 
-Status: approved 2026-12-16 (option 1, three PRs). Size: three PRs from `main`, in order.
+Status: approved 2026-12-16 (option 1, three PRs). PR 1 built 2026-12-17. Size: three PRs from `main`, in order.
 
 ## Why
 
@@ -32,6 +32,7 @@ Status: approved 2026-12-16 (option 1, three PRs). Size: three PRs from `main`, 
 - tsconfig: `target: es2017`, `moduleResolution: bundler`, no `baseUrl` (paths made relative: `"@/*": ["./*"]`, `"*": ["./types/*"]`). Checked on 2026-12-16: TypeScript 5.8 type-checks clean with them. On TypeScript 6 the deprecations go away. TypeScript 6 also reports `TS2882` on the two `globals.css` side-effect imports. A CSS module declaration fixes that.
 - Test tools: Vitest 5 (+ coverage-v8, jsdom, vite-tsconfig-paths), Playwright latest (CI's `ubuntu-24.04` pin is lifted if the new release installs on `ubuntu-latest`), `@testing-library/jest-dom`, `@types/node` stays on 22 (CI runs Node 22).
 - Nothing the player sees changes.
+- As built: Vite 8 compiles test JSX with oxc, which follows tsconfig's `jsx: "preserve"`, so `vitest.config.js` sets `oxc.jsx.runtime: "automatic"`. Vitest 4+ mocks made from an arrow function can't be called with `new`, so the repository mocks use `function () { return {...} }`. Tests import `@testing-library/jest-dom/vitest` (jest-dom 8 types Vitest 5's `Assertion`). jsdom 31 (unlike 26) drops invalid CSS like a browser, so the start-button test expects no transform before the first mouse move (the component writes `rotate(deg)`, which browsers ignore). recharts 3.11 types tooltip labels as `ReactNode`. React 18.3 and Tailwind 3.4 came in as in-range updates. `@playwright/test` stays pinned exactly.
 
 ### PR 2: library majors
 Redux Toolkit 2 + react-redux 9, framer-motion (latest), zod 4 + `@hookform/resolvers`, Firebase, uuid, dotenv, lucide-react, `@supabase/ssr`. React 19 needs the first two before PR 3.
