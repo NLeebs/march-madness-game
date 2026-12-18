@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 // Direct import, not the barrel: this page must load even when the rest of the app cannot.
 import { CrashScreen } from "@/src/components/General/CrashScreen";
 import { readAnonUserId, reportCrash } from "@/src/utils/crashReporting";
+import type { JSX } from "react";
 
 interface GlobalErrorProps {
   error: Error & { digest?: string };

@@ -5,14 +5,14 @@ import { requireSignedIn } from "@/utils/api/requireSignedIn";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const { id } = await params;
   try {
     await requireSignedIn();
-    const { id } = params;
     const conference = await getConferenceById(id);
     return NextResponse.json(conference, { status: 200 });
   } catch (error) {
-    return handleApiError(error, `/api/conference/${params.id}`);
+    return handleApiError(error, `/api/conference/${id}`);
   }
 }

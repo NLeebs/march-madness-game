@@ -38,7 +38,7 @@ describe("GET /api/profile/[userId]", () => {
       mockGetUserProfile.mockResolvedValue(mockProfile);
 
       const response = await GET(createRequest("user-uuid-123"), {
-        params: { userId: "user-uuid-123" },
+        params: Promise.resolve({ userId: "user-uuid-123" }),
       });
 
       expect(response.status).toBe(200);
@@ -50,7 +50,7 @@ describe("GET /api/profile/[userId]", () => {
       mockGetUserProfile.mockResolvedValue(buildProfile());
 
       await GET(createRequest("specific-user-uuid"), {
-        params: { userId: "specific-user-uuid" },
+        params: Promise.resolve({ userId: "specific-user-uuid" }),
       });
 
       expect(mockGetUserProfile).toHaveBeenCalledWith("specific-user-uuid");
@@ -68,7 +68,7 @@ describe("GET /api/profile/[userId]", () => {
       mockGetUserProfile.mockResolvedValue(profile);
 
       const response = await GET(createRequest("abc-123"), {
-        params: { userId: "abc-123" },
+        params: Promise.resolve({ userId: "abc-123" }),
       });
 
       const json = await parseResponse(response);
@@ -84,7 +84,7 @@ describe("GET /api/profile/[userId]", () => {
       mockGetUserProfile.mockResolvedValue(profile);
 
       const response = await GET(createRequest("user-uuid"), {
-        params: { userId: "user-uuid" },
+        params: Promise.resolve({ userId: "user-uuid" }),
       });
 
       const json = await parseResponse(response);
@@ -99,7 +99,7 @@ describe("GET /api/profile/[userId]", () => {
       );
 
       const response = await GET(createRequest("user-uuid"), {
-        params: { userId: "user-uuid" },
+        params: Promise.resolve({ userId: "user-uuid" }),
       });
 
       expect(response.status).toBe(401);
@@ -116,7 +116,7 @@ describe("GET /api/profile/[userId]", () => {
       );
 
       const response = await GET(createRequest("target-user-uuid"), {
-        params: { userId: "target-user-uuid" },
+        params: Promise.resolve({ userId: "target-user-uuid" }),
       });
 
       expect(response.status).toBe(403);
@@ -133,7 +133,7 @@ describe("GET /api/profile/[userId]", () => {
       );
 
       const response = await GET(createRequest("user-uuid"), {
-        params: { userId: "user-uuid" },
+        params: Promise.resolve({ userId: "user-uuid" }),
       });
 
       expect(response.status).toBe(500);
@@ -148,7 +148,7 @@ describe("GET /api/profile/[userId]", () => {
       mockGetUserProfile.mockRejectedValue(new Error("Something broke"));
 
       const response = await GET(createRequest("test-user-id"), {
-        params: { userId: "test-user-id" },
+        params: Promise.resolve({ userId: "test-user-id" }),
       });
 
       const json = await parseResponse(response);
@@ -171,7 +171,7 @@ describe("GET /api/profile/[userId]", () => {
       );
 
       const response = await GET(createRequest("nonexistent-uuid"), {
-        params: { userId: "nonexistent-uuid" },
+        params: Promise.resolve({ userId: "nonexistent-uuid" }),
       });
 
       expect(response.status).toBe(500);
@@ -185,7 +185,7 @@ describe("GET /api/profile/[userId]", () => {
       mockGetUserProfile.mockResolvedValue(buildProfile());
 
       const response = await GET(createRequest("user-uuid"), {
-        params: { userId: "user-uuid" },
+        params: Promise.resolve({ userId: "user-uuid" }),
       });
 
       expect(response.headers.get("content-type")).toContain(

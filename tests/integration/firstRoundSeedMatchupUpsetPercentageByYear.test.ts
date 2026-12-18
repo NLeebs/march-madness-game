@@ -49,7 +49,7 @@ describe("GET /api/seeds/first-round/upset-percentage/[yearId]", () => {
       );
 
       const response = await GET(createRequest("year-uuid-1"), {
-        params: { yearId: "year-uuid-1" },
+        params: Promise.resolve({ yearId: "year-uuid-1" }),
       });
 
       expect(response.status).toBe(200);
@@ -61,7 +61,7 @@ describe("GET /api/seeds/first-round/upset-percentage/[yearId]", () => {
       mockGetFirstRoundSeedMatchupUpsetPercentageByYearId.mockResolvedValue([]);
 
       await GET(createRequest("specific-year-id"), {
-        params: { yearId: "specific-year-id" },
+        params: Promise.resolve({ yearId: "specific-year-id" }),
       });
 
       expect(
@@ -76,7 +76,7 @@ describe("GET /api/seeds/first-round/upset-percentage/[yearId]", () => {
       mockGetFirstRoundSeedMatchupUpsetPercentageByYearId.mockResolvedValue([]);
 
       const response = await GET(createRequest("year-uuid-1"), {
-        params: { yearId: "year-uuid-1" },
+        params: Promise.resolve({ yearId: "year-uuid-1" }),
       });
 
       expect(response.status).toBe(200);
@@ -92,7 +92,7 @@ describe("GET /api/seeds/first-round/upset-percentage/[yearId]", () => {
       );
 
       const response = await GET(createRequest("year-uuid-1"), {
-        params: { yearId: "year-uuid-1" },
+        params: Promise.resolve({ yearId: "year-uuid-1" }),
       });
 
       expect(response.status).toBe(500);
@@ -109,7 +109,7 @@ describe("GET /api/seeds/first-round/upset-percentage/[yearId]", () => {
       );
 
       const response = await GET(createRequest("test-year-id"), {
-        params: { yearId: "test-year-id" },
+        params: Promise.resolve({ yearId: "test-year-id" }),
       });
 
       const json = await parseResponse(response);
@@ -132,7 +132,7 @@ describe("GET /api/seeds/first-round/upset-percentage/[yearId]", () => {
       );
 
       const response = await GET(createRequest("missing-year-id"), {
-        params: { yearId: "missing-year-id" },
+        params: Promise.resolve({ yearId: "missing-year-id" }),
       });
 
       expect(response.status).toBe(500);
@@ -148,7 +148,7 @@ describe("GET /api/seeds/first-round/upset-percentage/[yearId]", () => {
       ]);
 
       const response = await GET(createRequest("year-uuid-1"), {
-        params: { yearId: "year-uuid-1" },
+        params: Promise.resolve({ yearId: "year-uuid-1" }),
       });
 
       expect(response.headers.get("content-type")).toContain("application/json");
@@ -162,7 +162,7 @@ describe("GET /api/seeds/first-round/upset-percentage/[yearId]", () => {
       );
 
       const response = await GET(createRequest("signed-out-id"), {
-        params: { yearId: "signed-out-id" },
+        params: Promise.resolve({ yearId: "signed-out-id" }),
       });
 
       expect(response.status).toBe(401);

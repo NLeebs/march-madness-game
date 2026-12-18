@@ -15,7 +15,7 @@ import { PRIMARY_COLOR } from "@/src/constants";
  * fully inside it (an early round selected) they are inert: Tab skips them instead of landing
  * on a focus ring nobody can see.
  */
-export const TournamentActions: React.FC<{ clipRoot?: React.RefObject<HTMLElement> }> = ({
+export const TournamentActions: React.FC<{ clipRoot?: React.RefObject<HTMLElement | null> }> = ({
   clipRoot,
 }) => {
   const dispatch = useDispatch();

@@ -7,10 +7,10 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { yearId: string } },
+  { params }: { params: Promise<{ yearId: string }> },
 ) {
+  const { yearId } = await params;
   try {
-    const { yearId } = params;
     const tournamentScoringRuleId = await getScoringRuleIdByYearId(yearId);
 
     return NextResponse.json(
@@ -23,7 +23,7 @@ export async function GET(
   } catch (error) {
     return handleApiError(
       error,
-      `/api/tournament_scoring_rules/${params.yearId}`,
+      `/api/tournament_scoring_rules/${yearId}`,
     );
   }
 }

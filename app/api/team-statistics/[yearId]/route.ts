@@ -4,13 +4,13 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { yearId: string } },
+  { params }: { params: Promise<{ yearId: string }> },
 ) {
+  const { yearId } = await params;
   try {
-    const { yearId } = params;
     const teamStats = await getTeamStatisticsByYearId(yearId);
     return NextResponse.json(teamStats, { status: 200 });
   } catch (error) {
-    return handleApiError(error, `/api/team-statistics/${params.yearId}`);
+    return handleApiError(error, `/api/team-statistics/${yearId}`);
   }
 }

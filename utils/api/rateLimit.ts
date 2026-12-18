@@ -72,12 +72,11 @@ function reportThrottled(
   }
 }
 
-// In Next 14's Node runtime req.ip is undefined, so the first x-forwarded-for
-// entry is used. That is trusted only because Vercel overwrites the header; on
-// another host or proxy it is client-controlled. Requests with neither share
-// one "unknown" bucket.
+// Next 15+ has no req.ip (it was always undefined on the Node runtime), so the
+// first x-forwarded-for entry is used. That is trusted only because Vercel
+// overwrites the header; on another host or proxy it is client-controlled.
+// Requests without it share one "unknown" bucket.
 export function clientIp(req: NextRequest): string {
-  if (req.ip) return req.ip;
   const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   return forwarded || "unknown";
 }

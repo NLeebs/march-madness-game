@@ -5,14 +5,14 @@ import { authorizeUserAccess } from "@/utils/api/authorizeUserAccess";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { userId: string } },
+  { params }: { params: Promise<{ userId: string }> },
 ) {
+  const { userId } = await params;
   try {
-    const { userId } = params;
     await authorizeUserAccess(userId);
     const profile = await getUserProfile(userId);
     return NextResponse.json(profile, { status: 200 });
   } catch (error) {
-    return handleApiError(error, `/api/profile/${params.userId}`);
+    return handleApiError(error, `/api/profile/${userId}`);
   }
 }

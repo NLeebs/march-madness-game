@@ -35,7 +35,7 @@ describe("GET /api/team-statistics/[yearId]", () => {
       mockGetTeamStatisticsByYearId.mockResolvedValue(mockStats);
 
       const response = await GET(createRequest("year-uuid-123"), {
-        params: { yearId: "year-uuid-123" },
+        params: Promise.resolve({ yearId: "year-uuid-123" }),
       });
 
       expect(response.status).toBe(200);
@@ -47,7 +47,7 @@ describe("GET /api/team-statistics/[yearId]", () => {
       mockGetTeamStatisticsByYearId.mockResolvedValue({});
 
       await GET(createRequest("specific-year-uuid"), {
-        params: { yearId: "specific-year-uuid" },
+        params: Promise.resolve({ yearId: "specific-year-uuid" }),
       });
 
       expect(mockGetTeamStatisticsByYearId).toHaveBeenCalledWith(
@@ -63,7 +63,7 @@ describe("GET /api/team-statistics/[yearId]", () => {
       mockGetTeamStatisticsByYearId.mockResolvedValue(mockStats);
 
       const response = await GET(createRequest("year-uuid"), {
-        params: { yearId: "year-uuid" },
+        params: Promise.resolve({ yearId: "year-uuid" }),
       });
 
       const json = await parseResponse(response);
@@ -81,7 +81,7 @@ describe("GET /api/team-statistics/[yearId]", () => {
       );
 
       const response = await GET(createRequest("year-uuid"), {
-        params: { yearId: "year-uuid" },
+        params: Promise.resolve({ yearId: "year-uuid" }),
       });
 
       expect(response.status).toBe(500);
@@ -96,7 +96,7 @@ describe("GET /api/team-statistics/[yearId]", () => {
       );
 
       const response = await GET(createRequest("test-year-id"), {
-        params: { yearId: "test-year-id" },
+        params: Promise.resolve({ yearId: "test-year-id" }),
       });
 
       const json = await parseResponse(response);
@@ -119,7 +119,7 @@ describe("GET /api/team-statistics/[yearId]", () => {
       );
 
       const response = await GET(createRequest("nonexistent-uuid"), {
-        params: { yearId: "nonexistent-uuid" },
+        params: Promise.resolve({ yearId: "nonexistent-uuid" }),
       });
 
       expect(response.status).toBe(500);
@@ -133,7 +133,7 @@ describe("GET /api/team-statistics/[yearId]", () => {
       );
 
       const response = await GET(createRequest("year-uuid"), {
-        params: { yearId: "year-uuid" },
+        params: Promise.resolve({ yearId: "year-uuid" }),
       });
 
       expect(response.status).toBe(500);
@@ -147,7 +147,7 @@ describe("GET /api/team-statistics/[yearId]", () => {
       mockGetTeamStatisticsByYearId.mockResolvedValue({});
 
       const response = await GET(createRequest("year-uuid"), {
-        params: { yearId: "year-uuid" },
+        params: Promise.resolve({ yearId: "year-uuid" }),
       });
 
       expect(response.headers.get("content-type")).toContain(
@@ -159,7 +159,7 @@ describe("GET /api/team-statistics/[yearId]", () => {
       mockGetTeamStatisticsByYearId.mockResolvedValue({});
 
       const response = await GET(createRequest("year-uuid"), {
-        params: { yearId: "year-uuid" },
+        params: Promise.resolve({ yearId: "year-uuid" }),
       });
 
       expect(response.status).toBe(200);

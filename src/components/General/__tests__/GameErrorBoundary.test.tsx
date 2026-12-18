@@ -17,6 +17,7 @@ vi.mock("@/src/utils/crashReporting", async (importOriginal) => {
 
 import { reportCrash, summarizeGameState } from "@/src/utils/crashReporting";
 import { GameErrorBoundary } from "../GameErrorBoundary";
+import type { JSX } from "react";
 
 function ThrowsInRender(): JSX.Element {
   throw new Error("render boom");
