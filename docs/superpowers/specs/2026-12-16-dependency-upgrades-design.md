@@ -1,6 +1,6 @@
 # Dependency upgrades (finding 19)
 
-Status: approved 2026-12-16 (option 1, three PRs). PR 1 built and merged 2026-12-17 (#40). PR 2 built and merged 2026-12-17 (#41). PR 3 detailed and approved 2026-12-18. Size: three PRs from `main`, in order.
+Status: approved 2026-12-16 (option 1, three PRs). PR 1 built and merged 2026-12-17 (#40). PR 2 built and merged 2026-12-17 (#41). PR 3 detailed, approved and built 2026-12-18. Size: three PRs from `main`, in order.
 
 ## Why
 
@@ -90,6 +90,8 @@ Detailed 2026-12-18, after a recon run of the new lint setup on a scratch copy o
 - Unit tests, `tsc`, `npm run lint` (no errors, no warnings without a reason), `npm run build` (no font warning) and the full `npm run e2e` pass. The engine pins are unchanged.
 - The Vercel preview plays a full game, logs in, and saves nothing (preview rule). After merge, production plays and saves a bracket, and Sentry still receives a test crash report from the browser, through `/monitoring`.
 - This doc's status line and finding 19 record PR 3 as built. CLAUDE.md says Next.js 16.
+
+- As built: fixes that work on the old stack came first, so their tests pinned the old code. The start screen's pin tests load data after mount, as the real queries do; with the years already cached the old screen left the year empty (its two effects cancelled out), and the derived year fixes that (pinned). `next build` rewrote `tsconfig.json` (`jsx: react-jsx`, `.next/dev/types` include). `req.ip` is gone from `NextRequest`; it was always undefined on the Node runtime, so the rate limiter's key doesn't change. Sentry 11 builds with Turbopack (source maps upload after the compile step), so no `--webpack`. The engine test helpers keep `AnyAction` (the pins must not change). The images need no config (local paths, default quality). `npm audit`: 0 vulnerabilities.
 
 **Review focus for PR 3:** game start after the `StartScreen` refactor (dispatch count and order), session cookies through the proxy on Node, the server client reading cookies through the awaited store (logged-in API calls still see the session), Sentry under Turbopack, and the dashboard's default year.
 
