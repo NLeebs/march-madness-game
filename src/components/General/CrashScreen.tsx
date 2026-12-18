@@ -19,6 +19,8 @@ export const CrashScreen: React.FC<CrashScreenProps> = ({ buttonText }) => (
     <Button
       text={buttonText}
       backgroundColor={PRIMARY_COLOR}
+      // A full load of / on purpose: the crash screen must work when the app's router can't.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       onClick={() => window.location.assign("/")}
     />
   </main>
