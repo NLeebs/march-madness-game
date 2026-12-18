@@ -4,7 +4,7 @@ import { expect } from "@playwright/test";
 import { mulberry32 } from "../../tests/game/helpers/mulberry32";
 import { checkPickLandsInNextSlot, showRound, teamButton } from "../checks/picks";
 import { BRACKET_ROUNDS, PLAYIN_PLACEHOLDERS, REGION_ORDER } from "./bracketMap";
-import { assertNoHorizontalScroll, assertNoOverlap, assertUsable, enforceLayout } from "./layout";
+import { assertNoHorizontalScroll, assertNoOverlap, assertUsable, enforceLayout, waitForLayoutToSettle } from "./layout";
 import { PHASE_TIMEOUTS, PICK_ACTION_TIMEOUT_MS } from "./timeouts";
 
 export { PHASE_TIMEOUTS };
@@ -36,8 +36,12 @@ export class GamePage {
     await enforceLayout(this.page, phase, "horizontal-scroll", () => assertNoHorizontalScroll(this.page));
   }
 
-  /** No two visible team buttons overlap in the phase just reached. */
+  /**
+   * No two visible team buttons overlap in the phase just reached. Waits for the bracket columns
+   * to stop animating first: mid-animation the columns can pass over each other.
+   */
   async checkNoOverlap(phase: string): Promise<void> {
+    await waitForLayoutToSettle(this.page);
     await enforceLayout(this.page, phase, "overlap", () => assertNoOverlap(this.page, "button.team-selection"));
   }
 
