@@ -5,11 +5,11 @@ import { requireSignedIn } from "@/utils/api/requireSignedIn";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { yearId: string } },
+  { params }: { params: Promise<{ yearId: string }> },
 ) {
+  const { yearId } = await params;
   try {
     await requireSignedIn();
-    const { yearId } = params;
     const firstRoundSeedMatchupUpsetPercentages =
       await getFirstRoundSeedMatchupUpsetPercentageByYearId(yearId);
     return NextResponse.json(firstRoundSeedMatchupUpsetPercentages, {
@@ -18,7 +18,7 @@ export async function GET(
   } catch (error) {
     return handleApiError(
       error,
-      `/api/seeds/first-round/upset-percentage/${params.yearId}`,
+      `/api/seeds/first-round/upset-percentage/${yearId}`,
     );
   }
 }

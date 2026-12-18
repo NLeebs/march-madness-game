@@ -6,8 +6,6 @@ const nextConfig = {
   // Always define the flag so an unset value is inlined as "" and the e2e-only
   // store exposure is compiled out of production builds.
   env: { NEXT_PUBLIC_E2E: process.env.NEXT_PUBLIC_E2E ?? "" },
-  // Next 14 only runs instrumentation.ts (server-side Sentry init) with this flag.
-  experimental: { instrumentationHook: true },
 };
 
 // Source maps upload only when SENTRY_AUTH_TOKEN is set (Vercel build env); other builds skip it.

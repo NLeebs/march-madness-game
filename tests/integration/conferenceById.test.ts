@@ -53,7 +53,7 @@ describe("GET /api/conference/[id]", () => {
       const response = await GET(
         createRequest("11111111-1111-1111-1111-111111111111"),
         {
-          params: { id: "11111111-1111-1111-1111-111111111111" },
+          params: Promise.resolve({ id: "11111111-1111-1111-1111-111111111111" }),
         },
       );
 
@@ -66,7 +66,7 @@ describe("GET /api/conference/[id]", () => {
       mockGetConferenceById.mockResolvedValue(buildConference());
 
       await GET(createRequest("specific-conference-id"), {
-        params: { id: "specific-conference-id" },
+        params: Promise.resolve({ id: "specific-conference-id" }),
       });
 
       expect(mockGetConferenceById).toHaveBeenCalledWith("specific-conference-id");
@@ -85,7 +85,7 @@ describe("GET /api/conference/[id]", () => {
       const response = await GET(
         createRequest("44444444-4444-4444-4444-444444444444"),
         {
-          params: { id: "44444444-4444-4444-4444-444444444444" },
+          params: Promise.resolve({ id: "44444444-4444-4444-4444-444444444444" }),
         },
       );
 
@@ -104,7 +104,7 @@ describe("GET /api/conference/[id]", () => {
       );
 
       const response = await GET(createRequest("conference-uuid"), {
-        params: { id: "conference-uuid" },
+        params: Promise.resolve({ id: "conference-uuid" }),
       });
 
       expect(response.status).toBe(500);
@@ -119,7 +119,7 @@ describe("GET /api/conference/[id]", () => {
       mockGetConferenceById.mockRejectedValue(new Error("Something broke"));
 
       const response = await GET(createRequest("test-conference-id"), {
-        params: { id: "test-conference-id" },
+        params: Promise.resolve({ id: "test-conference-id" }),
       });
 
       const json = await parseResponse(response);
@@ -142,7 +142,7 @@ describe("GET /api/conference/[id]", () => {
       );
 
       const response = await GET(createRequest("nonexistent-id"), {
-        params: { id: "nonexistent-id" },
+        params: Promise.resolve({ id: "nonexistent-id" }),
       });
 
       expect(response.status).toBe(500);
@@ -156,7 +156,7 @@ describe("GET /api/conference/[id]", () => {
       mockGetConferenceById.mockResolvedValue(buildConference());
 
       const response = await GET(createRequest("conference-uuid"), {
-        params: { id: "conference-uuid" },
+        params: Promise.resolve({ id: "conference-uuid" }),
       });
 
       expect(response.headers.get("content-type")).toContain("application/json");
@@ -170,7 +170,7 @@ describe("GET /api/conference/[id]", () => {
       );
 
       const response = await GET(createRequest("signed-out-id"), {
-        params: { id: "signed-out-id" },
+        params: Promise.resolve({ id: "signed-out-id" }),
       });
 
       expect(response.status).toBe(401);

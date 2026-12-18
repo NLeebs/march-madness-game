@@ -5,14 +5,14 @@ import { requireSignedIn } from "@/utils/api/requireSignedIn";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { yearId: string } },
+  { params }: { params: Promise<{ yearId: string }> },
 ) {
+  const { yearId } = await params;
   try {
     await requireSignedIn();
-    const { yearId } = params;
     const topPerformingTeams = await getTopPerformingTeamsByYear(yearId);
     return NextResponse.json(topPerformingTeams, { status: 200 });
   } catch (error) {
-    return handleApiError(error, `/api/teams/top-performers/${params.yearId}`);
+    return handleApiError(error, `/api/teams/top-performers/${yearId}`);
   }
 }

@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/infrastructure/db/supabaseClient";
 import { useAuth } from "@/src/hooks";
@@ -20,9 +20,13 @@ export const NavigationBar = () => {
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
   const [openedTab, setOpenedTab] = useState<"login" | "signup">("login");
 
-  useEffect(() => {
-    if (user) setIsLoginDialogOpen(false);
-  }, [user]);
+  // Close the dialog when someone logs in, however they log in (form, another tab). Adjusting
+  // state during render, not in an effect, so the closed dialog never paints open.
+  const [previousUser, setPreviousUser] = useState(user);
+  if (user !== previousUser) {
+    setPreviousUser(user);
+    if (user && !previousUser) setIsLoginDialogOpen(false);
+  }
 
   const handleHomeClick = () => {
     router.push("/");

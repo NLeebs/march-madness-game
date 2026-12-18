@@ -5,10 +5,10 @@ import { authorizeUserAccess } from "@/utils/api/authorizeUserAccess";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { userId: string; yearId: string } },
+  { params }: { params: Promise<{ userId: string; yearId: string }> },
 ) {
+  const { userId, yearId } = await params;
   try {
-    const { userId, yearId } = params;
     await authorizeUserAccess(userId);
     const topPickedTeams = await getTopPickedTeamsByUserIdAndYearId(
       userId,
@@ -18,7 +18,7 @@ export async function GET(
   } catch (error) {
     return handleApiError(
       error,
-      `/api/pick-count/${params.userId}/${params.yearId}`,
+      `/api/pick-count/${userId}/${yearId}`,
     );
   }
 }

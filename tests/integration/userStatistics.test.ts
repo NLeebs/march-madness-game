@@ -40,7 +40,7 @@ describe("GET /api/user-statistics/[userId]/[yearId]", () => {
 
       const response = await GET(
         createRequest("user-uuid-123", "year-uuid-1"),
-        { params: { userId: "user-uuid-123", yearId: "year-uuid-1" } }
+        { params: Promise.resolve({ userId: "user-uuid-123", yearId: "year-uuid-1" }) }
       );
 
       expect(response.status).toBe(200);
@@ -53,7 +53,7 @@ describe("GET /api/user-statistics/[userId]/[yearId]", () => {
 
       const response = await GET(
         createRequest("user-uuid-123", "year-uuid-1"),
-        { params: { userId: "user-uuid-123", yearId: "year-uuid-1" } }
+        { params: Promise.resolve({ userId: "user-uuid-123", yearId: "year-uuid-1" }) }
       );
 
       expect(response.status).toBe(200);
@@ -64,7 +64,7 @@ describe("GET /api/user-statistics/[userId]/[yearId]", () => {
       mockGetUserTotalStatsByYearId.mockResolvedValue(buildUserTotalStats());
 
       await GET(createRequest("specific-user", "specific-year"), {
-        params: { userId: "specific-user", yearId: "specific-year" },
+        params: Promise.resolve({ userId: "specific-user", yearId: "specific-year" }),
       });
 
       expect(mockGetUserTotalStatsByYearId).toHaveBeenCalledWith(
@@ -85,7 +85,7 @@ describe("GET /api/user-statistics/[userId]/[yearId]", () => {
 
       const response = await GET(
         createRequest("user-uuid-123", "year-uuid-1"),
-        { params: { userId: "user-uuid-123", yearId: "year-uuid-1" } }
+        { params: Promise.resolve({ userId: "user-uuid-123", yearId: "year-uuid-1" }) }
       );
 
       const json = await parseResponse(response);
@@ -105,7 +105,7 @@ describe("GET /api/user-statistics/[userId]/[yearId]", () => {
 
       const response = await GET(
         createRequest("user-uuid-123", "year-uuid-1"),
-        { params: { userId: "user-uuid-123", yearId: "year-uuid-1" } }
+        { params: Promise.resolve({ userId: "user-uuid-123", yearId: "year-uuid-1" }) }
       );
 
       const json = await parseResponse(response);
@@ -124,7 +124,7 @@ describe("GET /api/user-statistics/[userId]/[yearId]", () => {
 
       const response = await GET(
         createRequest("user-uuid-123", "year-uuid-1"),
-        { params: { userId: "user-uuid-123", yearId: "year-uuid-1" } }
+        { params: Promise.resolve({ userId: "user-uuid-123", yearId: "year-uuid-1" }) }
       );
 
       const json = await parseResponse(response);
@@ -141,7 +141,7 @@ describe("GET /api/user-statistics/[userId]/[yearId]", () => {
       );
 
       const response = await GET(createRequest("user-uuid-123", "year-uuid-1"), {
-        params: { userId: "user-uuid-123", yearId: "year-uuid-1" },
+        params: Promise.resolve({ userId: "user-uuid-123", yearId: "year-uuid-1" }),
       });
 
       expect(response.status).toBe(401);
@@ -159,7 +159,7 @@ describe("GET /api/user-statistics/[userId]/[yearId]", () => {
 
       const response = await GET(
         createRequest("target-user-uuid", "year-uuid-1"),
-        { params: { userId: "target-user-uuid", yearId: "year-uuid-1" } }
+        { params: Promise.resolve({ userId: "target-user-uuid", yearId: "year-uuid-1" }) }
       );
 
       expect(response.status).toBe(403);
@@ -177,7 +177,7 @@ describe("GET /api/user-statistics/[userId]/[yearId]", () => {
 
       const response = await GET(
         createRequest("user-uuid-123", "year-uuid-1"),
-        { params: { userId: "user-uuid-123", yearId: "year-uuid-1" } }
+        { params: Promise.resolve({ userId: "user-uuid-123", yearId: "year-uuid-1" }) }
       );
 
       expect(response.status).toBe(500);
@@ -195,7 +195,7 @@ describe("GET /api/user-statistics/[userId]/[yearId]", () => {
 
       const response = await GET(
         createRequest("test-user-id", "test-year-id"),
-        { params: { userId: "test-user-id", yearId: "test-year-id" } }
+        { params: Promise.resolve({ userId: "test-user-id", yearId: "test-year-id" }) }
       );
 
       const json = await parseResponse(response);
@@ -221,7 +221,7 @@ describe("GET /api/user-statistics/[userId]/[yearId]", () => {
 
       const response = await GET(
         createRequest("user-uuid-123", "year-uuid-1"),
-        { params: { userId: "user-uuid-123", yearId: "year-uuid-1" } }
+        { params: Promise.resolve({ userId: "user-uuid-123", yearId: "year-uuid-1" }) }
       );
 
       expect(response.status).toBe(500);
@@ -236,7 +236,7 @@ describe("GET /api/user-statistics/[userId]/[yearId]", () => {
 
       const response = await GET(
         createRequest("user-uuid-123", "year-uuid-1"),
-        { params: { userId: "user-uuid-123", yearId: "year-uuid-1" } }
+        { params: Promise.resolve({ userId: "user-uuid-123", yearId: "year-uuid-1" }) }
       );
 
       expect(response.status).toBe(500);
@@ -251,7 +251,7 @@ describe("GET /api/user-statistics/[userId]/[yearId]", () => {
 
       const response = await GET(
         createRequest("user-uuid-123", "year-uuid-1"),
-        { params: { userId: "user-uuid-123", yearId: "year-uuid-1" } }
+        { params: Promise.resolve({ userId: "user-uuid-123", yearId: "year-uuid-1" }) }
       );
 
       expect(response.headers.get("content-type")).toContain(

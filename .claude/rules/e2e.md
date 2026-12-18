@@ -59,7 +59,7 @@ An untagged test runs on laptop only. `@every-size` (a full game, navigation) ru
 
 `e2e/support/bracketMap.ts` is a copy of `getNextRoundInfo` and the round constants; `tests/unit/e2e/bracketMap.test.ts` fails if it drifts from the app.
 
-**Type-check constraint.** `next build` type-checks `e2e/` with the es5 target: no `for...of` over a `Map`/`Set` (use `Array.from`), and import `mulberry32` from `tests/game/helpers/mulberry32.ts`, not `rng.ts` (which pulls in vitest).
+**Type-check constraint.** `next build` type-checks `e2e/`: import `mulberry32` from `tests/game/helpers/mulberry32.ts`, not `rng.ts` (which pulls in vitest).
 
 ## Phase timeouts
 
@@ -74,7 +74,7 @@ The `errors` fixture fails a test on any `console.error` or uncaught page error.
 
 ## Layout checks and KNOWN_LAYOUT_ISSUES
 
-`e2e/support/layout.ts` has `assertNoHorizontalScroll`, `assertUsable`, `assertNoOverlap`, `assertRoundUnclipped`, `assertDialogCoversBadges` (the recap backdrop covers the game badges) and `layoutSignature`, wrapped by `enforceLayout(page, phase, check, run)`. `assertNoHorizontalScroll` checks the page and the narrow bracket's own scroll box (`bracket-scroll`). Widths below the phone project's 390px are covered by `test.use({ viewport })` (e.g. the 360/375px signed-in nav checks in `auth.spec.ts`, which skip themselves outside the phone project so the laptop project doesn't repeat them at the same width).
+`e2e/support/layout.ts` has `assertNoHorizontalScroll`, `assertUsable`, `assertNoOverlap`, `assertRoundUnclipped`, `assertDialogCoversBadges` (the recap backdrop covers the game badges) and `layoutSignature`, wrapped by `enforceLayout(page, phase, check, run)`. `GamePage.checkNoOverlap` first waits for `waitForLayoutToSettle`: framer-motion animates the bracket columns, and mid-animation they pass over each other (a false overlap that failed main CI once). `assertNoHorizontalScroll` checks the page and the narrow bracket's own scroll box (`bracket-scroll`). Widths below the phone project's 390px are covered by `test.use({ viewport })` (e.g. the 360/375px signed-in nav checks in `auth.spec.ts`, which skip themselves outside the phone project so the laptop project doesn't repeat them at the same width).
 
 **Linux text is wider.** CI runs Chromium on Linux, which rounds text widths up to whole pixels (e.g. the Dashboard button is 104px on Linux, 102.11px on Windows), so a row that fits on Windows by a pixel or two scrolls sideways in CI. Leave a few pixels of room in tight layouts, and check a near-fit on Linux before pushing: `docker run -d --name pw --ipc=host -w /work mcr.microsoft.com/playwright:v1.66.0-noble sleep infinity` (version = `@playwright/test`), copy in `git archive HEAD`, then `npm ci` and `npx playwright test <file> --project=<project>` inside it. In Git Bash set `MSYS_NO_PATHCONV=1` so `/work` isn't rewritten.
 

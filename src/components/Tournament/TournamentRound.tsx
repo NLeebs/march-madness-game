@@ -21,6 +21,7 @@ import type {
 } from "@/types";
 import { hasReplayStarted } from "@/store";
 import type { RootState } from "@/store";
+import type { JSX } from "react";
 
 interface TournamentRoundProps {
   round: TournamentRoundType | "playin";

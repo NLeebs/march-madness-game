@@ -40,7 +40,7 @@ describe("GET /api/team/[id]", () => {
       const response = await GET(
         createRequest("11111111-1111-1111-1111-111111111111"),
         {
-          params: { id: "11111111-1111-1111-1111-111111111111" },
+          params: Promise.resolve({ id: "11111111-1111-1111-1111-111111111111" }),
         },
       );
 
@@ -53,7 +53,7 @@ describe("GET /api/team/[id]", () => {
       mockGetTeamById.mockResolvedValue(buildTeam());
 
       await GET(createRequest("specific-team-id"), {
-        params: { id: "specific-team-id" },
+        params: Promise.resolve({ id: "specific-team-id" }),
       });
 
       expect(mockGetTeamById).toHaveBeenCalledWith("specific-team-id");
@@ -74,7 +74,7 @@ describe("GET /api/team/[id]", () => {
       const response = await GET(
         createRequest("44444444-4444-4444-4444-444444444444"),
         {
-          params: { id: "44444444-4444-4444-4444-444444444444" },
+          params: Promise.resolve({ id: "44444444-4444-4444-4444-444444444444" }),
         },
       );
 
@@ -95,7 +95,7 @@ describe("GET /api/team/[id]", () => {
       );
 
       const response = await GET(createRequest("team-uuid"), {
-        params: { id: "team-uuid" },
+        params: Promise.resolve({ id: "team-uuid" }),
       });
 
       expect(response.status).toBe(500);
@@ -108,7 +108,7 @@ describe("GET /api/team/[id]", () => {
       mockGetTeamById.mockRejectedValue(new Error("Something broke"));
 
       const response = await GET(createRequest("test-team-id"), {
-        params: { id: "test-team-id" },
+        params: Promise.resolve({ id: "test-team-id" }),
       });
 
       const json = await parseResponse(response);
@@ -131,7 +131,7 @@ describe("GET /api/team/[id]", () => {
       );
 
       const response = await GET(createRequest("nonexistent-id"), {
-        params: { id: "nonexistent-id" },
+        params: Promise.resolve({ id: "nonexistent-id" }),
       });
 
       expect(response.status).toBe(500);
@@ -145,7 +145,7 @@ describe("GET /api/team/[id]", () => {
       mockGetTeamById.mockResolvedValue(buildTeam());
 
       const response = await GET(createRequest("team-uuid"), {
-        params: { id: "team-uuid" },
+        params: Promise.resolve({ id: "team-uuid" }),
       });
 
       expect(response.headers.get("content-type")).toContain("application/json");
@@ -159,7 +159,7 @@ describe("GET /api/team/[id]", () => {
       );
 
       const response = await GET(createRequest("signed-out-id"), {
-        params: { id: "signed-out-id" },
+        params: Promise.resolve({ id: "signed-out-id" }),
       });
 
       expect(response.status).toBe(401);

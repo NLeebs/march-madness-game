@@ -1,6 +1,6 @@
 # March Madness Game
 
-A Next.js 14 (App Router) game: simulate a college basketball regular season, seed a 68-team tournament, let the player make bracket picks, simulate the tournament, and score the bracket. Results persist to Supabase and feed stats dashboards. Deployed to Vercel on every push to `main`.
+A Next.js 16 (App Router, React 19) game: simulate a college basketball regular season, seed a 68-team tournament, let the player make bracket picks, simulate the tournament, and score the bracket. Results persist to Supabase and feed stats dashboards. Deployed to Vercel on every push to `main`.
 
 See `docs/DIAGNOSIS.md` for the current health assessment and improvement roadmap.
 
@@ -9,12 +9,12 @@ See `docs/DIAGNOSIS.md` for the current health assessment and improvement roadma
 ```bash
 npm run dev            # local dev server (needs .env.local, see below)
 npm run build          # production build (also generates next-env.d.ts)
-npm run lint           # next lint (eslint next/core-web-vitals)
+npm run lint           # eslint . (flat config eslint.config.mjs, eslint-config-next core-web-vitals; lints tests and e2e too)
 npm test               # vitest in watch mode
 npx vitest run         # single run - use this from Claude / CI
 npx vitest run tests/unit/useCases/team/getTeamById.test.ts   # one file
 npm run e2e            # Playwright e2e (npx playwright test); first run builds the app (~40 s); full run ~4 min
-npx tsc --noEmit       # type-check (2 CSS-module errors are expected until next-env.d.ts exists; run `npm run build` once)
+npx tsc --noEmit       # type-check
 npm run db:types         # regenerate types/database.ts (local DB must be running)
 npm run db:types:check   # fail if types/database.ts is stale (runs in CI)
 ```
@@ -49,10 +49,10 @@ Import alias `@/` = repo root (e.g. `@/src/components`, `@/store`, `@/applicatio
 - **Server data** (years, stats, dashboards) goes through TanStack Query hooks in `src/hooks/` built on `useApiQuery` (GET `/api/...` via `apiGet`). Query keys are `[camelCaseName, ...params]`.
 
 ### Crashes
-`GameErrorBoundary` (around the game in `app/page.tsx`), `app/error.tsx` and `app/global-error.tsx` render `CrashScreen` ("Something went wrong", button does a full load of `/`) and report through `src/utils/crashReporting` (`reportCrash`, never throws) to Sentry, which emails the developer. Sentry is initialized in `instrumentation-client.ts` / `instrumentation.ts` from `sentryInitOptions` (no personal or request data, no tracing). Browser reports go to `/monitoring` (excluded from `middleware.ts`), which `withSentryConfig` rewrites to `app/sentry-tunnel/route.ts`; it forwards only envelopes for our own DSN. Import `CrashScreen` and its `Button` directly, not through barrels, so the crash pages load even when the rest of the app can't. Game logic that rejects bad data throws `GameDataError(message, details)`; `details` (team, conference, counts) shows up as fields on the Sentry event. Errors in event handlers, timers and promises are not caught by the boundaries; a failed tournament request is rethrown during render (`useMutation` `throwOnError`) so the boundary catches it.
+`GameErrorBoundary` (around the game in `app/page.tsx`), `app/error.tsx` and `app/global-error.tsx` render `CrashScreen` ("Something went wrong", button does a full load of `/`) and report through `src/utils/crashReporting` (`reportCrash`, never throws) to Sentry, which emails the developer. Sentry is initialized in `instrumentation-client.ts` / `instrumentation.ts` from `sentryInitOptions` (no personal or request data, no tracing). Browser reports go to `/monitoring` (excluded from the `proxy.ts` matcher), which `withSentryConfig` rewrites to `app/sentry-tunnel/route.ts`; it forwards only envelopes for our own DSN. Import `CrashScreen` and its `Button` directly, not through barrels, so the crash pages load even when the rest of the app can't. Game logic that rejects bad data throws `GameDataError(message, details)`; `details` (team, conference, counts) shows up as fields on the Sentry event. Errors in event handlers, timers and promises are not caught by the boundaries; a failed tournament request is rethrown during render (`useMutation` `throwOnError`) so the boundary catches it.
 
 ### Adding an API endpoint (follow the existing pattern)
-1. Repository method in `infrastructure/db/<Domain>Repository.ts` - throw `new Error("Failed to ...: " + error.message)` on Supabase error. Repositories read with the session client (`createSupabaseServerClient`), so RLS applies (public reference data that a route caches, today `years` and `rounds`, passes the cookie-less `createSupabaseAnonClient()` instead, and its route is left out of the `middleware.ts` matcher so a refreshed session cookie never rides on a `Cache-Control: public` response); only `BracketPersistenceRepository` and `RateLimitRepository` use service role (rules in `.claude/rules/database.md`).
+1. Repository method in `infrastructure/db/<Domain>Repository.ts` - throw `new Error("Failed to ...: " + error.message)` on Supabase error. Repositories read with the session client (`createSupabaseServerClient`), so RLS applies (public reference data that a route caches, today `years` and `rounds`, passes the cookie-less `createSupabaseAnonClient()` instead, and its route is left out of the `proxy.ts` matcher so a refreshed session cookie never rides on a `Cache-Control: public` response); only `BracketPersistenceRepository` and `RateLimitRepository` use service role (rules in `.claude/rules/database.md`).
 2. Use case `application/useCases/<domain>/Get<Thing>.ts`, export from the domain `index.ts`.
 3. Route `app/api/<path>/[param]/route.ts`: `try { ... return NextResponse.json(data, {status: 200}) } catch (e) { return handleApiError(e, "<path>") }`. Call `authorizeUserAccess(userId)` for any user-scoped route, and `requireSignedIn()` (401 `SIGN_IN_REQUIRED`; both answer 503 `AUTH_UNAVAILABLE`, reported to Sentry, when Auth fails rather than saying logged out) first in any dashboard-only route: the dashboard page is hidden from logged-out players only in the browser.
 4. Hook `src/hooks/use<Thing>.ts`: `return useApiQuery<ResultOf<typeof getThing>>([camelCaseName, ...params], path, "fetch <thing>", { enabled: !!param })` (`import type` the use case; if the route wraps the result, type the wrapper instead). It throws `apiError` (server's reason) on `!response.ok`. A query that fails with 401 `SIGN_IN_REQUIRED` or `UNAUTHORIZED_USER_ACCESS` signs the player out locally with a toast (`createQueryClient` -> `src/utils/endExpiredSession.ts`, imported directly, not through the `src/utils` barrel: `app/global-error.tsx` reaches that barrel through `CrashScreen`'s `Button` (`cn`) and must load even when the Supabase client can't).

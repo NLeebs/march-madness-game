@@ -2,8 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useRestartTheGame } from "@/src/hooks/useRestartTheGame";
 import { tournamentActions } from "@/store";
-import { AppError } from "@/utils/errorHandling";
-import { jsonResponse } from "./renderQueryHook";
 
 const dispatch = vi.fn();
 
@@ -26,32 +24,23 @@ afterEach(() => {
 });
 
 describe("useRestartTheGame", () => {
-  it("sets the latest year after restart", async () => {
-    fetchMock.mockResolvedValue(
-      jsonResponse(200, [
-        { id: "a", year: 2024 },
-        { id: "b", year: 2025 },
-      ]),
-    );
+  it("clears the game without fetching the years or setting a year", async () => {
+    // The start screen falls back to the latest year and Start sets the year, so the restart
+    // leaves it clear: a late years fetch would undo a year the player picked meanwhile.
     const { result } = renderHook(() => useRestartTheGame());
 
     await result.current.restartTheGame();
 
-    expect(fetchMock).toHaveBeenCalledWith("/api/years");
-    expect(dispatch).toHaveBeenCalledWith(tournamentActions.setYearId("b"));
-  });
-
-  it("finishes the restart when the years request fails", async () => {
-    fetchMock.mockResolvedValue(jsonResponse(500, "oops"));
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { result } = renderHook(() => useRestartTheGame());
-
-    await expect(result.current.restartTheGame()).resolves.toBeUndefined();
-
-    expect(consoleError).toHaveBeenCalledTimes(1);
-    const [label, error] = consoleError.mock.calls[0];
-    expect(label).toBe("Failed to set default year on restart:");
-    expect(error).toBeInstanceOf(AppError);
-    expect((error as AppError).message).toMatch(/^Failed to fetch years \(500\)/);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(dispatch.mock.calls.map(([action]) => action.type)).toEqual([
+      "appState/restartGame",
+      "uiState/restartGame",
+      "teamSchedule/restartGame",
+      "regularSeasonRecords/restartGame",
+      "tournamentPlayersPicks/restartGame",
+      "tournament/restartGame",
+      "teamStats/restartGame",
+    ]);
+    expect(dispatch).not.toHaveBeenCalledWith(tournamentActions.setYearId(expect.anything()));
   });
 });

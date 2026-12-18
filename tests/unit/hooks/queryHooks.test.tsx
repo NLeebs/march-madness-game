@@ -17,7 +17,7 @@ import { jsonResponse, renderQueryHook } from "./renderQueryHook";
 
 type QueryHookCase = {
   name: string;
-  call: () => { data?: unknown; isSuccess: boolean };
+  useCase: () => { data?: unknown; isSuccess: boolean };
   path: string;
   key: unknown[];
 };
@@ -25,44 +25,44 @@ type QueryHookCase = {
 const BODY = [{ marker: "body" }];
 
 const cases: QueryHookCase[] = [
-  { name: "useYears", call: () => useYears(), path: "/api/years", key: ["years"] },
-  { name: "useConference", call: () => useConference("c1"), path: "/api/conference/c1", key: ["conference", "c1"] },
-  { name: "useTeam", call: () => useTeam("c1"), path: "/api/team/c1", key: ["team", "c1"] },
-  { name: "useProfile", call: () => useProfile("u1"), path: "/api/profile/u1", key: ["profile", "u1"] },
-  { name: "useTeamStatistics", call: () => useTeamStatistics("y1"), path: "/api/team-statistics/y1", key: ["teamStats", "y1"] },
+  { name: "useYears", useCase: () => useYears(), path: "/api/years", key: ["years"] },
+  { name: "useConference", useCase: () => useConference("c1"), path: "/api/conference/c1", key: ["conference", "c1"] },
+  { name: "useTeam", useCase: () => useTeam("c1"), path: "/api/team/c1", key: ["team", "c1"] },
+  { name: "useProfile", useCase: () => useProfile("u1"), path: "/api/profile/u1", key: ["profile", "u1"] },
+  { name: "useTeamStatistics", useCase: () => useTeamStatistics("y1"), path: "/api/team-statistics/y1", key: ["teamStats", "y1"] },
   {
     name: "useTopPickedTeamsByUser",
-    call: () => useTopPickedTeamsByUser("u1", "y1"),
+    useCase: () => useTopPickedTeamsByUser("u1", "y1"),
     path: "/api/pick-count/u1/y1",
     key: ["topPickedTeamsByUser", "u1", "y1"],
   },
   {
     name: "useTournamentScoringRules",
-    call: () => useTournamentScoringRules("y1"),
+    useCase: () => useTournamentScoringRules("y1"),
     path: "/api/tournament-scoring-rules/y1",
     key: ["tournamentScoringRuleId", "y1"],
   },
   {
     name: "useUserBracketsByYearId",
-    call: () => useUserBracketsByYearId("u1", "y1"),
+    useCase: () => useUserBracketsByYearId("u1", "y1"),
     path: "/api/brackets/u1/y1",
     key: ["userBracketsByYearId", "u1", "y1"],
   },
 ];
 
-const disabledCases: { name: string; call: () => unknown }[] = [
-  { name: "useConference('')", call: () => useConference("") },
-  { name: "useTeam('')", call: () => useTeam("") },
-  { name: "useProfile('')", call: () => useProfile("") },
-  { name: "useProfile(undefined)", call: () => useProfile(undefined) },
-  { name: "useTeamStatistics('')", call: () => useTeamStatistics("") },
-  { name: "useTopPickedTeamsByUser('', y1)", call: () => useTopPickedTeamsByUser("", "y1") },
-  { name: "useTopPickedTeamsByUser(u1, '')", call: () => useTopPickedTeamsByUser("u1", "") },
-  { name: "useTournamentScoringRules('')", call: () => useTournamentScoringRules("") },
-  { name: "useUserBracketsByYearId('', y1)", call: () => useUserBracketsByYearId("", "y1") },
-  { name: "useUserBracketsByYearId(u1, '')", call: () => useUserBracketsByYearId("u1", "") },
-  { name: "useUserStatisticsByYearId('', y1)", call: () => useUserStatisticsByYearId("", "y1") },
-  { name: "useUserStatisticsByYearId(u1, '')", call: () => useUserStatisticsByYearId("u1", "") },
+const disabledCases: { name: string; useCase: () => unknown }[] = [
+  { name: "useConference('')", useCase: () => useConference("") },
+  { name: "useTeam('')", useCase: () => useTeam("") },
+  { name: "useProfile('')", useCase: () => useProfile("") },
+  { name: "useProfile(undefined)", useCase: () => useProfile(undefined) },
+  { name: "useTeamStatistics('')", useCase: () => useTeamStatistics("") },
+  { name: "useTopPickedTeamsByUser('', y1)", useCase: () => useTopPickedTeamsByUser("", "y1") },
+  { name: "useTopPickedTeamsByUser(u1, '')", useCase: () => useTopPickedTeamsByUser("u1", "") },
+  { name: "useTournamentScoringRules('')", useCase: () => useTournamentScoringRules("") },
+  { name: "useUserBracketsByYearId('', y1)", useCase: () => useUserBracketsByYearId("", "y1") },
+  { name: "useUserBracketsByYearId(u1, '')", useCase: () => useUserBracketsByYearId("u1", "") },
+  { name: "useUserStatisticsByYearId('', y1)", useCase: () => useUserStatisticsByYearId("", "y1") },
+  { name: "useUserStatisticsByYearId(u1, '')", useCase: () => useUserStatisticsByYearId("u1", "") },
 ];
 
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -77,8 +77,8 @@ afterEach(() => {
 });
 
 describe("query hooks", () => {
-  it.each(cases)("$name fetches $path under its query key", async ({ call, path, key }) => {
-    const { result, queryClient } = renderQueryHook(call);
+  it.each(cases)("$name fetches $path under its query key", async ({ useCase, path, key }) => {
+    const { result, queryClient } = renderQueryHook(useCase);
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -87,8 +87,8 @@ describe("query hooks", () => {
     expect(queryClient.getQueryData(key)).toEqual(BODY);
   });
 
-  it.each(disabledCases)("$name does not fetch", ({ call }) => {
-    renderQueryHook(call);
+  it.each(disabledCases)("$name does not fetch", ({ useCase }) => {
+    renderQueryHook(useCase);
 
     expect(fetchMock).not.toHaveBeenCalled();
   });

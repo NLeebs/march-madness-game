@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useDispatch, useSelector, useStore } from "react-redux";
-import type { AnyAction } from "@reduxjs/toolkit";
+import type { UnknownAction } from "@reduxjs/toolkit";
 import {
   RootState,
   appStateActions,
@@ -12,7 +12,7 @@ import { ROUND_CONFIG } from "@/src/functions/tournament";
 import type { ScoredRound } from "@/types";
 
 /** What to dispatch after a round has been replayed and scored. */
-const AFTER_ROUND: Record<ScoredRound, () => AnyAction[]> = {
+const AFTER_ROUND: Record<ScoredRound, () => UnknownAction[]> = {
   1: () => [appStateActions.activateRound(2)],
   2: () => [appStateActions.activateRound("sweet sixteen")],
   "sweet sixteen": () => [appStateActions.activateRound("elite eight")],

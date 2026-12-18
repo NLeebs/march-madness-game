@@ -1,7 +1,7 @@
 import { type NextRequest } from "next/server";
 import { refreshSupabaseSession } from "@/utils/supabase";
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   return await refreshSupabaseSession(request);
 }
 

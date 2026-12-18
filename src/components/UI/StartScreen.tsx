@@ -14,7 +14,6 @@ import {
   useTeamStatistics,
   useTournamentScoringRules,
 } from "@/src/hooks";
-import { ConferenceMap } from "@/models";
 
 export const StartScreen = () => {
   const phase = useSelector((state: RootState) => state.appState.phase);
@@ -27,13 +26,19 @@ export const StartScreen = () => {
   const tournamentYearId = useSelector(
     (state: RootState) => state.tournament.yearId
   );
-  const [selectedYearId, setSelectedYearId] = useState<string>(
-    tournamentYearId || ""
-  );
-  const [selectedYearTeamStats, setSelectedYearTeamStats] =
-    useState<ConferenceMap | null>(null);
+  // The player's pick; "" until they make one. A new game (the tournament year clearing or
+  // changing) starts again from the latest year.
+  const [pickedYearId, setPickedYearId] = useState<string>("");
+  const [pickFor, setPickFor] = useState(tournamentYearId);
+  if (pickFor !== tournamentYearId) {
+    setPickFor(tournamentYearId);
+    setPickedYearId("");
+  }
 
   const { data: years, isLoading: isLoadingYears } = useYears();
+  const latestYearId = years?.length ? years[years.length - 1].id : "";
+  // The pick wins over the tournament year, so a year already in the store never locks the select.
+  const selectedYearId = pickedYearId || tournamentYearId || latestYearId;
 
   const {
     data: tournamentScoringRuleData,
@@ -44,43 +49,20 @@ export const StartScreen = () => {
     useTeamStatistics(selectedYearId);
 
   useEffect(() => {
-    if (years?.length && !selectedYearId && !tournamentYearId) {
-      const latestYearId = years[years.length - 1].id;
-      setSelectedYearId(latestYearId);
-    }
-  }, [years, selectedYearId, tournamentYearId]);
-
-  useEffect(() => {
-    if (tournamentYearId) {
-      setSelectedYearId(tournamentYearId);
-    } else {
-      setSelectedYearId("");
-      setSelectedYearTeamStats(null);
-      dispatch(appStateActions.loadingStarted());
-    }
+    if (!tournamentYearId) dispatch(appStateActions.loadingStarted());
   }, [tournamentYearId, dispatch]);
 
   useEffect(() => {
     if (teamStats) {
-      setSelectedYearTeamStats(teamStats);
+      dispatch(teamStatsActions.addToStateFromDB(teamStats));
+      dispatch(teamStatsActions.addConferenceArrays(teamStats));
+      dispatch(teamScheduleActions.teamScheduleConfig(teamStats));
+      dispatch(regularSeasonRecordActions.regularSeasonRecordConfig(teamStats));
     }
-  }, [teamStats]);
-
-  useEffect(() => {
-    if (selectedYearTeamStats) {
-      dispatch(teamStatsActions.addToStateFromDB(selectedYearTeamStats));
-      dispatch(teamStatsActions.addConferenceArrays(selectedYearTeamStats));
-      dispatch(teamScheduleActions.teamScheduleConfig(selectedYearTeamStats));
-      dispatch(
-        regularSeasonRecordActions.regularSeasonRecordConfig(
-          selectedYearTeamStats
-        )
-      );
-    }
-  }, [selectedYearTeamStats, dispatch]);
+  }, [teamStats, dispatch]);
 
   const handleSelectYear = (year: string) => {
-    setSelectedYearId(year);
+    setPickedYearId(year);
     dispatch(appStateActions.loadingStarted());
   };
 

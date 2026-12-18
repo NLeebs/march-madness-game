@@ -61,6 +61,7 @@ vi.mock("framer-motion", async () => {
               "data-animate": props.animate === undefined ? undefined : JSON.stringify(props.animate),
             });
           });
+          Component.displayName = `motion.${tag}`;
           cache.set(tag, Component);
         }
         return cache.get(tag);

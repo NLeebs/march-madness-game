@@ -68,6 +68,11 @@ describe.each([
     expect(messages(schema, { ...valid, confirmPassword: "Different123!" })).toEqual([
       { path: "confirmPassword", message: "Passwords don't match" },
     ]);
+    const accented = "Password1ü";
+    expect(messages(schema, { ...valid, password: accented, confirmPassword: accented })).toEqual([
+      { path: "password", message: "Password can only contain letters, numbers, and special characters" },
+      { path: "confirmPassword", message: "Password can only contain letters, numbers, and special characters" },
+    ]);
   });
 });
 

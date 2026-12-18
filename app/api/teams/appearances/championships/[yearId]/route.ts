@@ -5,18 +5,18 @@ import { requireSignedIn } from "@/utils/api/requireSignedIn";
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { yearId: string } },
+  { params }: { params: Promise<{ yearId: string }> },
 ) {
+  const { yearId } = await params;
   try {
     await requireSignedIn();
-    const { yearId } = params;
     const teamsWithMostChampionships =
       await getTeamsWithMostChampionshipsByYear(yearId);
     return NextResponse.json(teamsWithMostChampionships, { status: 200 });
   } catch (error) {
     return handleApiError(
       error,
-      `/api/teams/appearances/championships/${params.yearId}`,
+      `/api/teams/appearances/championships/${yearId}`,
     );
   }
 }
