@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState } from "react";
 import { useAuth, useProfile, useYears } from "@/src/hooks";
 import {
   LineSpacer,
@@ -15,7 +15,8 @@ import {
 import { SECONDARY_COLOR } from "@/src/constants";
 
 export const Dashboard = () => {
-  const [selectedYearId, setSelectedYearId] = useState<string>("");
+  // The player's pick; "" until they make one.
+  const [pickedYearId, setPickedYearId] = useState<string>("");
   // The (private) layout renders this page only once auth has loaded.
   const { user, loading: isLoadingAuth } = useAuth();
 
@@ -24,15 +25,11 @@ export const Dashboard = () => {
   );
   const { data: years, isLoading: isLoadingYears } = useYears();
 
-  useEffect(() => {
-    if (years?.length && !selectedYearId) {
-      const latestYearId = years[years.length - 1].id;
-      setSelectedYearId(latestYearId);
-    }
-  }, [years, selectedYearId]);
+  const latestYearId = years?.length ? years[years.length - 1].id : "";
+  const selectedYearId = pickedYearId || latestYearId;
 
   const handleSelectYear = (year: string) => {
-    setSelectedYearId(year);
+    setPickedYearId(year);
   };
 
   const isLoading = isLoadingAuth || isLoadingProfile || isLoadingYears;
