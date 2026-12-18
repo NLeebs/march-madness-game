@@ -48,7 +48,7 @@ test("choosing the older year plays that year's league", async ({ page, backend 
   await expect(page.getByText("team360", { exact: true })).not.toHaveCount(0);
 });
 
-test("middleware does not hang on the fake Supabase URL", async ({ page }) => {
+test("the proxy does not hang on the fake Supabase URL", async ({ page }) => {
   const started = Date.now();
   await page.goto("/", { waitUntil: "commit" });
   // A real hang on the fake URL lasts far longer than 5 s, so the bound is loose on purpose.

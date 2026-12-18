@@ -2,12 +2,16 @@ import { describe, it, expect, vi } from "vitest";
 
 vi.mock("@/utils/supabase", () => ({ refreshSupabaseSession: vi.fn() }));
 
-import { config } from "@/middleware";
+import { config, proxy } from "@/proxy";
 
 // Next.js anchors each matcher pattern to the whole pathname.
 const matcher = new RegExp(`^${config.matcher[0]}$`);
 
-describe("middleware matcher", () => {
+describe("proxy", () => {
+  it("exports the proxy function", () => {
+    expect(typeof proxy).toBe("function");
+  });
+
   it("skips the Sentry tunnel route", () => {
     expect(matcher.test("/monitoring")).toBe(false);
     expect(matcher.test("/monitoring?o=1&p=2")).toBe(false);
