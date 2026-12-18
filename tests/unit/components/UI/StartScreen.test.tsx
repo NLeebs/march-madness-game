@@ -161,8 +161,7 @@ describe("StartScreen", () => {
     expect(actions).toEqual(["appState/loadingStarted", ...CONFIGURE]);
   });
 
-  it("lets the player pick another year after a restart set the tournament year", () => {
-    // useRestartTheGame sets the tournament year to the latest year while the start screen shows.
+  it("lets the player pick another year when the tournament year is already set", () => {
     const { actions } = setup("y2");
     load("years", "stats:y2");
     actions.length = 0;

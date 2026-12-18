@@ -37,8 +37,7 @@ export const StartScreen = () => {
 
   const { data: years, isLoading: isLoadingYears } = useYears();
   const latestYearId = years?.length ? years[years.length - 1].id : "";
-  // The pick wins over the tournament year: a restart sets that year to the latest while this
-  // screen shows, and the player can still pick another.
+  // The pick wins over the tournament year, so a year already in the store never locks the select.
   const selectedYearId = pickedYearId || tournamentYearId || latestYearId;
 
   const {

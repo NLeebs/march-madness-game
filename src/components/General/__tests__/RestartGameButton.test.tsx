@@ -169,33 +169,17 @@ describe("RestartGameButton", () => {
     );
   });
 
-  it("fetches years from API after dispatching restart actions", async () => {
+  it("does not fetch the years or set a year", async () => {
     const { getByTestId } = renderWithProvider(<RestartGameButton />);
 
-    const button = getByTestId("mock-button");
-    fireEvent.click(button);
+    fireEvent.click(getByTestId("mock-button"));
 
-    await waitFor(() => {
-      expect(globalThis.fetch).toHaveBeenCalledWith("/api/years");
-    });
-  });
-
-  it("dispatches setYearId with latest year after successful fetch", async () => {
-    const { getByTestId } = renderWithProvider(<RestartGameButton />);
-
-    const button = getByTestId("mock-button");
-    fireEvent.click(button);
-
-    await waitFor(() => {
-      expect(mockDispatch).toHaveBeenCalledWith(
-        expect.objectContaining({
-          type: expect.stringContaining("tournament/setYearId"),
-          payload: "year-2025-uuid",
-        })
-      );
-    });
-
-    expect(mockDispatch).toHaveBeenCalledTimes(8);
+    await waitFor(() => expect(getByTestId("mock-button")).not.toBeDisabled());
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(mockDispatch).toHaveBeenCalledTimes(7);
+    expect(mockDispatch).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: "tournament/setYearId" })
+    );
   });
 
   it("prevents multiple rapid clicks during restart", async () => {
@@ -208,56 +192,6 @@ describe("RestartGameButton", () => {
 
     userEvent.click(button);
     expect(mockDispatch).toHaveBeenCalledTimes(7);
-  });
-
-  it("does not dispatch setYearId when fetch returns empty years", async () => {
-    (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-      ok: true,
-      json: () => Promise.resolve([]),
-    });
-
-    const { getByTestId } = renderWithProvider(<RestartGameButton />);
-
-    const button = getByTestId("mock-button");
-    fireEvent.click(button);
-
-    await waitFor(() => {
-      expect(globalThis.fetch).toHaveBeenCalledWith("/api/years");
-    });
-
-    expect(mockDispatch).toHaveBeenCalledTimes(7);
-    expect(mockDispatch).not.toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: expect.stringContaining("tournament/setYearId"),
-      })
-    );
-  });
-
-  it("handles fetch failure gracefully", async () => {
-    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    (globalThis.fetch as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
-      new Error("Network error")
-    );
-
-    const { getByTestId } = renderWithProvider(<RestartGameButton />);
-
-    const button = getByTestId("mock-button");
-    fireEvent.click(button);
-
-    expect(mockDispatch).toHaveBeenCalledTimes(7);
-
-    await waitFor(() => {
-      expect(button).toHaveTextContent("Play Again");
-      expect(button).not.toBeDisabled();
-    });
-
-    expect(consoleSpy).toHaveBeenCalledWith(
-      "Failed to set default year on restart:",
-      expect.any(Error)
-    );
-    expect(mockDispatch).toHaveBeenCalledTimes(7);
-
-    consoleSpy.mockRestore();
   });
 
   it("button has proper accessibility attributes", () => {
