@@ -48,17 +48,31 @@ Report per failed check: the job, the failing step or test, the error lines, and
 
 The `gh` token in this repo **cannot rerun workflow runs**. Ask the user to rerun the failed job from the Actions page, then watch again. Never merge with a failed or pending required check, and do not push a fix without asking.
 
-## 4. Merge and clean up
+## 4. Merge, clean up branches and update local main
+
+Cleanup is part of the job, not optional: the user expects to come back to a repo with only `main`, matching `origin/main`.
 
 ```bash
 gh pr merge <n> --merge --delete-branch        # merge commit, never squash/rebase
-git checkout main && git pull --ff-only
-git branch -d <branch>                         # -D only if -d refuses after a confirmed merge
-git fetch --prune
-git branch -a                                  # expect only main + origin/main
+git checkout main
+git pull --ff-only
+git fetch --prune                              # drops origin/<branch> and other deleted remotes
 ```
 
-Remove any worktree that belonged to the branch (`git worktree list`).
+Then remove the working branches:
+
+1. **Remote PR branch.** `git ls-remote --heads origin <branch>` must print nothing. If it is still there (`--delete-branch` can skip it), run `git push origin --delete <branch>`.
+2. **Local PR branch.** `git branch -d <branch>`. Use `-D` only when `-d` refuses and you have confirmed the PR shows `MERGED` (`gh pr view <n> --json state`).
+3. **Worktrees.** For each `git worktree list` entry on a merged branch: `git worktree remove <path>`.
+4. **Other merged branches.** `git branch --merged main` lists local branches already in main; delete each one except `main` with `git branch -d`. Leave unmerged branches alone, but name them in the report.
+
+Verify:
+
+```bash
+git branch -a                                  # expect main, origin/main, origin/HEAD (+ any unmerged branches you reported)
+git status -sb                                 # expect "## main...origin/main" with no ahead/behind
+git log --oneline -1                           # the merge commit
+```
 
 ## 5. Watch main's CI and the production deploy
 
@@ -92,7 +106,7 @@ You cannot read Vercel build logs. If the PR changed build, Sentry or Next confi
 One message, in this order:
 1. Merged as `<sha>` (PR link), or not merged and why.
 2. Each failed check with its cause (or "all checks green").
-3. Branch cleanup and local main state.
+3. Branch cleanup: remote and local branches deleted (by name), worktrees removed, any unmerged branches left, and local `main` at `<sha>` matching `origin/main`.
 4. Main CI, deploy and migration results, and the smoke-test results.
 5. Anything the user must do (rerun a job, check the build log).
 
@@ -109,3 +123,5 @@ Then update the project memory for the work the PR belonged to (merged date, mer
 | Curling `madnessgame.app` and reading 307 as a failure | Use `www.` or `curl -L` |
 | Plain POST to `/monitoring` → 404 → "tunnel broken" | Send the envelope content type; expect 403 for a foreign DSN |
 | Squash-merging | `--merge` (the repo uses merge commits) |
+| Trusting `--delete-branch` and moving on | Check the remote with `git ls-remote`, delete the local branch, prune, and confirm `main...origin/main` |
+| Deleting an unmerged branch to "tidy up" | Only `git branch -d` branches in `--merged main`; report the others |
