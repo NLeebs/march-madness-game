@@ -1,7 +1,7 @@
 import React from "react";
 import { vi, describe, it, expect, afterEach } from "vitest";
 import { act, cleanup } from "@testing-library/react";
-import type { AnyAction, Middleware } from "@reduxjs/toolkit";
+import type { UnknownAction, Middleware } from "@reduxjs/toolkit";
 import { regularSeasonRecordActions } from "@/store";
 import { compactSeason, expandSeason } from "@/src/functions/regularSeason/seasonWire";
 import { buildLeague, configureStoreForLeague } from "@/tests/factories";
@@ -45,11 +45,11 @@ function setup({ withSeason, extra = [] }: { withSeason: boolean; extra?: Middle
   return { store, actions };
 }
 
-const replayActions = (actions: AnyAction[]) =>
+const replayActions = (actions: UnknownAction[]) =>
   actions.filter((a) => [GAME, WEEK_RESULTS, WEEK, SELECTION_SUNDAY].includes(a.type));
 
 /** Each week's results in one addRegularSeasonWeekResults, then that week's increment. */
-function expectFullReplay(actions: AnyAction[]) {
+function expectFullReplay(actions: UnknownAction[]) {
   const replay = replayActions(actions);
   const expectedTypes = season.weeks.flatMap(() => [WEEK_RESULTS, WEEK]);
   const firstSunday = replay.findIndex((a) => a.type === SELECTION_SUNDAY);
@@ -70,7 +70,7 @@ async function advance(ms: number) {
   });
 }
 
-const weeksIn = (actions: AnyAction[]) => actions.filter((a) => a.type === WEEK).length;
+const weeksIn = (actions: UnknownAction[]) => actions.filter((a) => a.type === WEEK).length;
 
 describe("PlayRegularSeasonGames", () => {
   afterEach(() => {
@@ -163,7 +163,7 @@ describe("PlayRegularSeasonGames", () => {
         .mockImplementation(() => fakeNow() + (slowed ? 400 : 0));
       const slowFirstWeek: Middleware = () => (next) => (action) => {
         const result = next(action);
-        if ((action as AnyAction).type === WEEK) slowed = true;
+        if ((action as UnknownAction).type === WEEK) slowed = true;
         return result;
       };
       const { store, actions } = setup({ withSeason: true, extra: [slowFirstWeek] });
