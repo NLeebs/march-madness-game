@@ -160,4 +160,15 @@ describe("StartScreen", () => {
     load("stats:y2");
     expect(actions).toEqual(["appState/loadingStarted", ...CONFIGURE]);
   });
+
+  it("lets the player pick another year after a restart set the tournament year", () => {
+    // useRestartTheGame sets the tournament year to the latest year while the start screen shows.
+    const { actions } = setup("y2");
+    load("years", "stats:y2");
+    actions.length = 0;
+    fireEvent.change(screen.getByLabelText("year"), { target: { value: "y1" } });
+    expect(screen.getByTestId("start-year")).toHaveTextContent("y1");
+    load("stats:y1");
+    expect(actions).toEqual(["appState/loadingStarted", ...CONFIGURE]);
+  });
 });
