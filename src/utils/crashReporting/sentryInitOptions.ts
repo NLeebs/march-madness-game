@@ -1,5 +1,11 @@
 import type { BrowserOptions } from "@sentry/nextjs";
 
+/**
+ * Where the browser sends crash reports, on our own domain so ad blockers don't drop them.
+ * Vercel builds rewrite it to app/sentry-tunnel/route.ts; proxy.ts leaves it out of its matcher.
+ */
+export const SENTRY_TUNNEL_PATH = "/monitoring";
+
 type SentryInitOptions = Pick<BrowserOptions, "dsn" | "environment" | "dataCollection">;
 
 /**
