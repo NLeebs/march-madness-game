@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 import { GET } from "@/app/api/team-statistics/[yearId]/route";
 import { buildConferenceMap } from "@/tests/factories";
+import type { ServerTiming } from "@/utils/api/serverTiming";
 
 const mockGetTeamStatisticsByYearId = vi.fn();
 
@@ -9,6 +10,10 @@ vi.mock("@/application/useCases", () => ({
   getTeamStatisticsByYearId: (...args: unknown[]) =>
     mockGetTeamStatisticsByYearId(...args),
 }));
+
+
+const phaseNames = (response: Response) =>
+  (response.headers.get("Server-Timing") ?? "").split(", ").map((e) => e.split(";")[0]);
 
 function createRequest(yearId: string): NextRequest {
   return new NextRequest(
@@ -51,7 +56,8 @@ describe("GET /api/team-statistics/[yearId]", () => {
       });
 
       expect(mockGetTeamStatisticsByYearId).toHaveBeenCalledWith(
-        "specific-year-uuid"
+        "specific-year-uuid",
+        expect.anything()
       );
       expect(mockGetTeamStatisticsByYearId).toHaveBeenCalledTimes(1);
     });
@@ -165,6 +171,31 @@ describe("GET /api/team-statistics/[yearId]", () => {
       expect(response.status).toBe(200);
       const json = await parseResponse(response);
       expect(json).toEqual({});
+    });
+  });
+
+  describe("server timing", () => {
+    it("a success carries the use case's phases and total", async () => {
+      mockGetTeamStatisticsByYearId.mockImplementation(
+        async (_yearId: string, timing: ServerTiming) => {
+          await timing.time("year", () => 0);
+          await timing.time("stats", () => 0);
+          return {};
+        }
+      );
+      const response = await GET(createRequest("y"), {
+        params: Promise.resolve({ yearId: "y" }),
+      });
+      expect(phaseNames(response)).toEqual(["year", "stats", "total"]);
+    });
+
+    it("a 500 carries total", async () => {
+      mockGetTeamStatisticsByYearId.mockRejectedValue(new Error("db down"));
+      const response = await GET(createRequest("y"), {
+        params: Promise.resolve({ yearId: "y" }),
+      });
+      expect(response.status).toBe(500);
+      expect(phaseNames(response)).toEqual(["total"]);
     });
   });
 });

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 import { POST } from "@/app/api/bracket/simulation/route";
 import { RateLimitError, ValidationError } from "@/utils/errorHandling";
+import type { ServerTiming } from "@/utils/api/serverTiming";
 import { buildRoundOneMatchups } from "@/src/functions/tournament/buildRoundOneMatchups";
 import { seedTournament } from "@/src/functions/tournament/seedTournament";
 import { buildLeague, chalkPicks } from "@/tests/factories";
@@ -34,6 +35,10 @@ vi.mock("@/utils/api/rateLimit", () => ({
 vi.mock("@/utils/api/allowedOrigins", () => ({
   getAllowedOrigins: () => ["http://localhost:3000"],
 }));
+
+
+const phaseNames = (response: Response) =>
+  (response.headers.get("Server-Timing") ?? "").split(", ").map((e) => e.split(";")[0]);
 
 const FIELD_TOKEN = "signed.field-token";
 const ANON_ID = "223e4567-e89b-42d3-a456-426614174001";
@@ -127,7 +132,8 @@ describe("POST /api/bracket/simulation", () => {
     await POST(createRequest(body));
 
     expect(mockPlayTournament).toHaveBeenCalledWith(
-      expect.objectContaining({ fieldToken: "another.token" })
+      expect.objectContaining({ fieldToken: "another.token" }),
+      expect.anything()
     );
   });
 
@@ -143,14 +149,15 @@ describe("POST /api/bracket/simulation", () => {
       picks: body.picks,
       userId: SESSION_ID,
       anonUserId: null,
-    });
+    }, expect.anything());
   });
 
   it("no session: anonUserId comes from the body", async () => {
     await POST(createRequest(buildValidBody()));
 
     expect(mockPlayTournament).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: null, anonUserId: ANON_ID })
+      expect.objectContaining({ userId: null, anonUserId: ANON_ID }),
+      expect.anything()
     );
   });
 
@@ -158,7 +165,8 @@ describe("POST /api/bracket/simulation", () => {
     await POST(createRequest(buildValidBody({ anonUserId: undefined })));
 
     expect(mockPlayTournament).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: null, anonUserId: null })
+      expect.objectContaining({ userId: null, anonUserId: null }),
+      expect.anything()
     );
   });
 
@@ -378,6 +386,39 @@ describe("POST /api/bracket/simulation", () => {
           }),
         })
       );
+    });
+  });
+
+  describe("server timing", () => {
+    it("a saved bracket carries checks, token, ratelimit, session, count and total", async () => {
+      const response = await POST(createRequest(buildValidBody()));
+      expect(phaseNames(response)).toEqual([
+        "checks", "token", "ratelimit", "session", "count", "total",
+      ]);
+    });
+
+    it("passes its recorder to playTournament", async () => {
+      mockPlayTournament.mockImplementation(async (_dto: unknown, timing: ServerTiming) => {
+        await timing.time("sim", () => 0);
+        return { bracketId: "b", playerScore: 1 };
+      });
+      const response = await POST(createRequest(buildValidBody()));
+      expect(phaseNames(response)).toContain("sim");
+    });
+
+    it("a preview result (bracketId null) has no count", async () => {
+      mockPlayTournament.mockResolvedValue({ bracketId: null, playerScore: 1 });
+      const response = await POST(createRequest(buildValidBody()));
+      expect(phaseNames(response)).not.toContain("count");
+    });
+
+    it("a forged token's 400 carries checks and token but not ratelimit", async () => {
+      mockVerifyFieldToken.mockImplementation(() => {
+        throw new ValidationError("The tournament field is invalid or expired");
+      });
+      const response = await POST(createRequest(buildValidBody()));
+      expect(response.status).toBe(400);
+      expect(phaseNames(response)).toEqual(["checks", "token", "total"]);
     });
   });
 });
