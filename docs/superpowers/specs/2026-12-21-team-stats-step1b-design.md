@@ -80,7 +80,7 @@ This step does not add a repository method: the script reads with the service-ro
 
 ### 2. The backfill script
 
-`scripts/stats/backfillFromFirebase.mts`, run as `npm run stats:backfill-firebase -- [--local] [--write] [--seed-local] [--years 2023,2024] [--confirm-project <ref>]`. Pure logic lives in small modules next to it (`scripts/stats/lib/*.ts`), each unit-tested under `tests/unit/scripts/stats/`; the `.mts` entry only wires clients, flags and output.
+`scripts/stats/backfillFromFirebase.ts`, run as `npm run stats:backfill-firebase -- [--local] [--write] [--seed-local] [--years 2023,2024] [--confirm-project <ref>]`. Pure logic lives in small modules next to it (`scripts/stats/lib/*.ts`), each unit-tested under `tests/unit/scripts/stats/`; the entry only wires clients, flags and output.
 
 **Clients and target.** Firebase from the `NEXT_PUBLIC_FIREBASE_*` settings in `.env`, read-only, in both modes. Supabase:
 - *Hosted* (default): `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` from `.env.local`, which point at the hosted project on the developer's machine. The script refuses to run in this mode if that URL's host is `127.0.0.1` or `localhost` (a local URL must come through `--local`).
