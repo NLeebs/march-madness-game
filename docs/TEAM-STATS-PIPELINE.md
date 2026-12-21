@@ -157,11 +157,29 @@ App:       TeamStatsRepository (Supabase, latest published or by snapshot id) ->
 
 ## Roadmap - small steps
 
+### Step 0 measurement (2026-12-21)
+
+PR #45's preview (real Supabase and Firebase), laptop viewport, 5 cold runs (each after 12+ minutes idle, so the functions and the Firebase connection start cold) and 5 warm runs. Median / worst:
+
+| | Cold | Warm |
+|---|---|---|
+| Page load until Start is enabled | 6.1 s / 6.5 s | 0.68 s / 2.0 s |
+| Click Start until the season screen | 1.83 s / 2.0 s | 1.33 s / 1.33 s |
+| `/api/team-statistics` server total | 1.40 s / 1.56 s | 0.22 s / 0.38 s |
+| of which the Firebase read (`stats`) | 0.88 s / 0.96 s | 0.11 s / 0.26 s |
+| `/api/season` server total | 1.45 s / 1.57 s | 1.20 s / 1.26 s |
+| of which the season simulation (`sim`) | 0.98 s / 1.02 s | 0.88 s / 0.90 s |
+| of which the Firebase read (`stats`, in parallel with `rules`) | 0.12 s / 0.19 s | 0.09 s / 0.11 s |
+
+- The 8-10 s of finding 57 did not reproduce: Start to the season screen is 1.3-2.0 s. Most of that is the season simulation on the server (about 0.9-1.0 s), not Firebase.
+- Firebase is slow only cold: the first read in a cold function takes about 0.9 s and is the largest part of the Start screen's 1.4 s stats request. Warm it is about 0.1 s. Step 1c removes that cold cost from the Start screen; it will not make Start -> season much faster.
+- The rest of the cold Start-screen wait (about 4.5 s of 6.1 s) is page load, `/api/years` and function cold starts, outside the stats code.
+
 Each step is its own branch and PR with its own spec. Order: measure, then get Firebase out (the owner's first priority), then build the new pipeline on top.
 
 | # | Step | Notes |
 |---|---|---|
-| **0** | **Measure Start -> season** (finding 57): time `getTeamStatisticsByYearId`, the season simulation and the response size in `/api/season` and `/api/team-statistics` on a preview with the real backend (server timing logs, temporary). | Tells us whether the Firebase read is the slow part, so steps 1c and 5 promise only what they deliver. Can ride along with step 1a. |
+| **0** | **Measure Start -> season** (finding 57): `Server-Timing` headers on `/api/season`, `/api/team-statistics` and `/api/bracket/simulation` (kept, to re-measure after 1c), measured on a preview with the real backend. **Done with 1a (PR #45); results below.** | Tells us whether the Firebase read is the slow part, so steps 1c and 5 promise only what they deliver. |
 | **1a** | Spec: `docs/superpowers/specs/2026-12-18-team-stats-step0-1a-design.md`. **Schema** (additive migration): `programs` (seeded from today's `teams`, with the four renamed schools linked), `teams.program_id` + mascot and colours, `conferences.key`, `conferences.cbbd_conference_id`, `team_stat_snapshots`, `team_season_stats` with typed columns and check constraints; RLS (public read of published only, no client writes); `ingest_team_stat_snapshot` and `publish_team_stat_snapshot` (`service_role`); pgTAP first; regenerate types. Also this roadmap doc (no docs-only PRs). | Works with the deployed app, which still reads Firebase. Snapshot pruning is decided in step 6. |
 | **1b** | **Backfill 2023-2026 from Firebase**: one-off script reads each Firebase year, fills mascot and colours on the existing `teams` rows, loads one published snapshot per year (`source = 'teamrankings'`), and proves parity: the `ConferenceMap` built from Supabase deep-equals the Firebase document for every year. | Writes to the hosted project: run only with explicit confirmation. Dry-run against local first. |
 | **1c** | **Switch reads, remove Firebase from the app**: `TeamStatsRepository` on Supabase (session client, latest published snapshot or a given id); `getYears` from Supabase only (fixes P11 / finding 62); `snapshotId` in the field token; cache stats per snapshot on the server (P12); delete `src/firebase/`, `getTeamStatData`, the old scraper and copy scripts, the `firebase` package and the `NEXT_PUBLIC_FIREBASE_*` env vars. E2E fake backend unchanged (it fakes `/api`). | Firebase is out of the app here. Until step 5 there is no way to load a new season, which is fine before 2027 data is wanted. The Firebase project itself is shut down by the owner after a soak. |
