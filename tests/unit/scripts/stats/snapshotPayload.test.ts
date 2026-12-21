@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildIngestPayload, SELECTION_SUNDAY } from "@/scripts/stats/lib/snapshotPayload";
+import { buildIngestPayload, ingestPayloadProblems, SELECTION_SUNDAY } from "@/scripts/stats/lib/snapshotPayload";
 import { firebaseTeam, matched } from "./fixtures";
 
 const distinct = firebaseTeam("Duke", {
@@ -68,5 +68,56 @@ describe("buildIngestPayload", () => {
 
   it("refuses a year without a Selection Sunday", () => {
     expect(() => buildIngestPayload(2027, [matched("acc", distinct)])).toThrow(/2027/);
+  });
+});
+
+describe("ingestPayloadProblems", () => {
+  const problems = (stats: Parameters<typeof firebaseTeam>[1]) => {
+    const team = matched("acc", firebaseTeam("Duke", stats));
+    return ingestPayloadProblems(buildIngestPayload(2026, [team]), [team]);
+  };
+  const offense = (overrides: Record<string, number>) => ({
+    "stats-offensive": { ...firebaseTeam("Duke")["stats-offensive"], ...overrides },
+  });
+
+  it("finds nothing in values every column accepts", () => {
+    expect(problems({})).toEqual([]);
+    expect(problems({ possessions: "40.0", rpi: "1", "schedule-strength": "500" })).toEqual([]);
+    expect(problems(offense({ "free-throw-percentage": 0.001 }))).toEqual([]);
+    expect(problems(offense({ "free-throw-percentage": 0.999 }))).toEqual([]);
+  });
+
+  it("finds possessions outside 40 to 100", () => {
+    expect(problems({ possessions: "39.8" })).toEqual(["Duke: possessions 39.8 is outside 40 to 100"]);
+    expect(problems({ possessions: "100.1" })).toEqual(["Duke: possessions 100.1 is outside 40 to 100"]);
+  });
+
+  it("finds ranks outside 1 to 500", () => {
+    expect(problems({ rpi: "0", "schedule-strength": "501" })).toEqual([
+      "Duke: rpi_rank 0 is outside 1 to 500",
+      "Duke: schedule_strength_rank 501 is outside 1 to 500",
+    ]);
+  });
+
+  it("finds percentages that are not strictly between 0 and 1", () => {
+    expect(problems(offense({ "free-throw-percentage": 1, "three-point-percentage": 0 }))).toEqual([
+      "Duke: three_point_pct 0 is not strictly between 0 and 1",
+      "Duke: free_throw_pct 1 is not strictly between 0 and 1",
+    ]);
+  });
+
+  it("finds percentages with more than three decimals", () => {
+    expect(problems(offense({ "free-throw-percentage": 0.3456 }))).toEqual([
+      "Duke: free_throw_pct 0.3456 has more than 3 decimals",
+    ]);
+    expect(problems(offense({ "free-throw-percentage": 1e-7 }))).toEqual([
+      "Duke: free_throw_pct 1e-7 has more than 3 decimals",
+    ]);
+  });
+
+  it("finds values that are not finite numbers", () => {
+    expect(problems(offense({ "free-throw-percentage": Number.NaN }))).toEqual([
+      "Duke: free_throw_pct NaN is not a finite number",
+    ]);
   });
 });

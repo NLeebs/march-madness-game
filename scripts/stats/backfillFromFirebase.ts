@@ -18,7 +18,7 @@ import {
 import { parseFirebaseYear } from "./lib/firebaseStats";
 import { matchTeams, type MatchedTeam, type SupabaseTeam } from "./lib/matchTeams";
 import { diffTeamDetails } from "./lib/teamDetails";
-import { buildIngestPayload } from "./lib/snapshotPayload";
+import { buildIngestPayload, ingestPayloadProblems, type IngestPayload } from "./lib/snapshotPayload";
 import { compareConferenceMaps, type ParityResult } from "./lib/parity";
 import { toTeamSeasonStatsRows } from "./lib/inMemoryRows";
 import { parseArgs, parseStatusEnv, resolveTarget, type BackfillOptions } from "./lib/target";
@@ -88,6 +88,11 @@ function matchOrThrow(firebase: ConferenceMap, teams: SupabaseTeam[]): MatchedTe
   return result.matched;
 }
 
+function checkPayload(payload: IngestPayload, matched: MatchedTeam[]): void {
+  const problems = ingestPayloadProblems(payload, matched);
+  if (problems.length) throw new Error(`stats the database would reject:\n  ${problems.join("\n  ")}`);
+}
+
 function describeParity(parity: ParityResult): string {
   if (parity.equal) return "parity equal";
   return `parity: ${parity.total} differences\n    ${parity.differences.join("\n    ")}`;
@@ -110,6 +115,9 @@ async function runYear(client: Client, options: BackfillOptions, year: number, d
   const step = planYear(final !== null);
 
   let matched = matchOrThrow(firebase, await readTeams(client, yearRow.id));
+  // A year that will be ingested is checked against the database's limits first, in a dry
+  // run and before any write, so a value the ingest would reject stops the year up front.
+  if (!final) checkPayload(buildIngestPayload(year, matched), matched);
   const unlinked = matched.filter((m) => m.team.program_id === null).length;
   let details = diffTeamDetails(matched);
   const writes = planWrites({
@@ -128,12 +136,6 @@ async function runYear(client: Client, options: BackfillOptions, year: number, d
     matched = matchOrThrow(firebase, await readTeams(client, yearRow.id));
     details = diffTeamDetails(matched);
   }
-  if (writes.updateTeams) {
-    for (let i = 0; i < details.length; i += 500) {
-      fail("update teams", (await client.from("teams").upsert(details.slice(i, i + 500), { onConflict: "id" })).error);
-    }
-  }
-
   const counts = writes.ingest
     ? `${matched.length} matched, ${linked} programs linked (all years), ${details.length} team rows updated`
     : `${matched.length} matched, ${unlinked} programs to link, ${details.length} team rows ${final ? "differ (not written: year is final)" : "to update"}`;
@@ -153,6 +155,13 @@ async function runYear(client: Client, options: BackfillOptions, year: number, d
     const { data: snapshotId, error } = await client.rpc("ingest_team_stat_snapshot", { payload });
     fail("ingest_team_stat_snapshot", error);
     if (!snapshotId) throw new Error("ingest_team_stat_snapshot returned no id");
+    // Teams are written only once the draft exists, so a rejected ingest leaves them untouched.
+    // Parity below reads mascot and colours through the join, so they must be written first.
+    if (writes.updateTeams) {
+      for (let i = 0; i < details.length; i += 500) {
+        fail("update teams", (await client.from("teams").upsert(details.slice(i, i + 500), { onConflict: "id" })).error);
+      }
+    }
     parity = compareConferenceMaps(firebase, await readSnapshotMap(client, snapshotId));
     if (shouldPublish(parity, options.write)) {
       const published = await client.rpc("publish_team_stat_snapshot", { p_snapshot_id: snapshotId, p_final: true });
