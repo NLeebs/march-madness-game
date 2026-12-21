@@ -10,7 +10,7 @@ export const TeamStatsSchema = z.object({
   rpi: z.string(),
   "schedule-strength": z.string(),
   "primary-color": z.string(),
-  "secondary-color": z.string(),
+  "secondary-color": z.string().nullable(),
   "stats-offensive": TeamOffensiveStatsSchema,
   "stats-defense": TeamDefensiveStatsSchema,
 });

@@ -1,7 +1,11 @@
 import { describe, it, expectTypeOf } from "vitest";
 import type { Tables, TablesInsert } from "@/types/database";
 import type * as M from "@/models/appStatsData";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { QueryData, SupabaseClient } from "@supabase/supabase-js";
+import {
+  TEAM_SEASON_STATS_SELECT,
+  type TeamSeasonStatsRow,
+} from "@/application/mappers/mapTeamSeasonStatsToConferenceMap";
 import type { Database } from "@/types/database";
 import { supabase } from "@/infrastructure/db/supabaseClient";
 import { createSupabaseServiceRoleClient } from "@/infrastructure/db/supabaseServiceRole";
@@ -53,6 +57,14 @@ describe("models match the generated database types", () => {
     type PersistBracket = Database["public"]["Functions"]["persist_bracket"];
     expectTypeOf<{ payload: M.PersistBracketPayload }>().toMatchTypeOf<PersistBracket["Args"]>();
     expectTypeOf<PersistBracket["Returns"]>().toEqualTypeOf<string>();
+  });
+  it("TEAM_SEASON_STATS_SELECT returns TeamSeasonStatsRow", () => {
+    // Never called: only its type is checked. One-way on purpose: the query types `teams` as
+    // never null (team_id is not null); the mapper's row type keeps `| null` so its guard is typed.
+    function query() {
+      return createSupabaseServiceRoleClient().from("team_season_stats").select(TEAM_SEASON_STATS_SELECT);
+    }
+    expectTypeOf<QueryData<ReturnType<typeof query>>[number]>().toMatchTypeOf<TeamSeasonStatsRow>();
   });
   it("Supabase clients are typed with Database", () => {
     expectTypeOf<ReturnType<typeof createSupabaseServiceRoleClient>>().toEqualTypeOf<SupabaseClient<Database>>();
