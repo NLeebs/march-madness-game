@@ -7,6 +7,7 @@ import {
 } from "@/src/functions/regularSeason/seasonWire";
 import { signFieldToken } from "@/utils/api/fieldToken";
 import { ValidationError } from "@/utils/errorHandling";
+import { noServerTiming, type ServerTiming } from "@/utils/api/serverTiming";
 
 export type PlaySeasonResult = SeasonWire & { yearId: string; fieldToken: string };
 
@@ -15,14 +16,15 @@ export type PlaySeasonResult = SeasonWire & { yearId: string; fieldToken: string
  * signs it. An unknown year (no scoring rules) is a ValidationError; load
  * failures and a missing signing secret are server errors.
  */
-export async function playSeason({
-  yearId,
-}: {
-  yearId: string;
-}): Promise<PlaySeasonResult> {
+export async function playSeason(
+  { yearId }: { yearId: string },
+  timing: ServerTiming = noServerTiming
+): Promise<PlaySeasonResult> {
   const [rules, stats] = await Promise.allSettled([
-    new TournamentRepository().findBracketScoringRulesByYearId(yearId),
-    getTeamStatisticsByYearId(yearId),
+    timing.time("rules", () =>
+      new TournamentRepository().findBracketScoringRulesByYearId(yearId)
+    ),
+    getTeamStatisticsByYearId(yearId, timing),
   ]);
   // An unknown year is a ValidationError even if the stats load failed too.
   if (rules.status === "fulfilled" && rules.value === null) {
@@ -31,19 +33,23 @@ export async function playSeason({
   if (rules.status === "rejected") throw rules.reason;
   if (stats.status === "rejected") throw stats.reason;
   const teamStats = stats.value;
-  const wire = compactSeason(simulateSeason(teamStats, Math.random));
+  const wire = await timing.time("sim", () =>
+    compactSeason(simulateSeason(teamStats, Math.random))
+  );
   const { selection } = wire;
 
-  const fieldToken = signFieldToken({
-    yearId,
-    field: {
-      tournamentTeams: selection.field,
-      playinTeams: {
-        elevenSeeds: selection.elevenSeedPlayins,
-        sixteenSeeds: selection.sixteenSeedPlayins,
+  const fieldToken = await timing.time("sign", () =>
+    signFieldToken({
+      yearId,
+      field: {
+        tournamentTeams: selection.field,
+        playinTeams: {
+          elevenSeeds: selection.elevenSeedPlayins,
+          sixteenSeeds: selection.sixteenSeedPlayins,
+        },
       },
-    },
-  });
+    })
+  );
 
   return { ...wire, yearId, fieldToken };
 }
