@@ -16,3 +16,27 @@ export function shouldPublish(parity: ParityResult, write: boolean): boolean {
 export function exitCode(results: { year: number; ok: boolean }[]): 0 | 1 {
   return results.length > 0 && results.every((r) => r.ok) ? 0 : 1;
 }
+
+export interface YearWrites {
+  linkPrograms: boolean;
+  updateTeams: boolean;
+  ingest: boolean;
+}
+
+/**
+ * What a year's run may write. A final year writes nothing at all, so a re-run never
+ * reverts `teams` edits made after the backfill (they show up as parity differences instead).
+ */
+export function planWrites(year: {
+  hasFinalSnapshot: boolean;
+  write: boolean;
+  unlinked: number;
+  changedTeams: number;
+}): YearWrites {
+  const writing = year.write && !year.hasFinalSnapshot;
+  return {
+    linkPrograms: writing && year.unlinked > 0,
+    updateTeams: writing && year.changedTeams > 0,
+    ingest: writing,
+  };
+}

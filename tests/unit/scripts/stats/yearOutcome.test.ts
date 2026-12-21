@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { exitCode, planYear, shouldPublish } from "@/scripts/stats/lib/yearOutcome";
+import { exitCode, planWrites, planYear, shouldPublish } from "@/scripts/stats/lib/yearOutcome";
 
 const equal = { equal: true, total: 0, differences: [] };
 const unequal = { equal: false, total: 1, differences: ["acc / Duke / mascot: \"a\" vs \"b\""] };
@@ -34,5 +34,36 @@ describe("exitCode", () => {
   });
   it("is 1 when no year ran", () => {
     expect(exitCode([])).toBe(1);
+  });
+});
+
+describe("planWrites", () => {
+  it("writes nothing for a final year, even when teams differ from Firebase", () => {
+    expect(planWrites({ hasFinalSnapshot: true, write: true, unlinked: 3, changedTeams: 5 })).toEqual({
+      linkPrograms: false,
+      updateTeams: false,
+      ingest: false,
+    });
+  });
+  it("links, updates and ingests a year with no final snapshot when writing", () => {
+    expect(planWrites({ hasFinalSnapshot: false, write: true, unlinked: 3, changedTeams: 5 })).toEqual({
+      linkPrograms: true,
+      updateTeams: true,
+      ingest: true,
+    });
+  });
+  it("skips the link and the update when there is nothing to change", () => {
+    expect(planWrites({ hasFinalSnapshot: false, write: true, unlinked: 0, changedTeams: 0 })).toEqual({
+      linkPrograms: false,
+      updateTeams: false,
+      ingest: true,
+    });
+  });
+  it("writes nothing in a dry run", () => {
+    expect(planWrites({ hasFinalSnapshot: false, write: false, unlinked: 3, changedTeams: 5 })).toEqual({
+      linkPrograms: false,
+      updateTeams: false,
+      ingest: false,
+    });
   });
 });

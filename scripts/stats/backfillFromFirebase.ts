@@ -22,7 +22,7 @@ import { buildIngestPayload } from "./lib/snapshotPayload";
 import { compareConferenceMaps, type ParityResult } from "./lib/parity";
 import { toTeamSeasonStatsRows } from "./lib/inMemoryRows";
 import { parseArgs, parseStatusEnv, resolveTarget, type BackfillOptions } from "./lib/target";
-import { exitCode, planYear, shouldPublish } from "./lib/yearOutcome";
+import { exitCode, planWrites, planYear, shouldPublish } from "./lib/yearOutcome";
 import { readAllPages } from "./lib/pages";
 import { seedLocal } from "./lib/seedLocal";
 
@@ -99,24 +99,7 @@ async function runYear(client: Client, options: BackfillOptions, year: number, d
   fail("read year", yearError);
   if (!yearRow) throw new Error("year not in Supabase (locally: add --seed-local --write)");
 
-  let matched = matchOrThrow(firebase, await readTeams(client, yearRow.id));
-  const unlinked = matched.filter((m) => m.team.program_id === null).length;
-  let linked = 0;
-  if (unlinked && options.write) {
-    const { data, error } = await client.rpc("link_team_programs");
-    fail("link_team_programs", error);
-    linked = data ?? 0;
-    // Re-read: the details upsert below carries program_id and must not write the old null back.
-    matched = matchOrThrow(firebase, await readTeams(client, yearRow.id));
-  }
-
-  const details = diffTeamDetails(matched);
-  if (options.write) {
-    for (let i = 0; i < details.length; i += 500) {
-      fail("update teams", (await client.from("teams").upsert(details.slice(i, i + 500), { onConflict: "id" })).error);
-    }
-  }
-
+  // The final-snapshot check comes first: a final year writes nothing (planWrites).
   const { data: final, error: finalError } = await client
     .from("team_stat_snapshots")
     .select("id")
@@ -126,9 +109,34 @@ async function runYear(client: Client, options: BackfillOptions, year: number, d
   fail("read final snapshot", finalError);
   const step = planYear(final !== null);
 
-  const counts = `${matched.length} matched, ${options.write ? `${linked} programs linked` : `${unlinked} programs to link`}, ${
-    options.write ? `${details.length} team rows updated` : `${details.length} team rows to update`
-  }`;
+  let matched = matchOrThrow(firebase, await readTeams(client, yearRow.id));
+  const unlinked = matched.filter((m) => m.team.program_id === null).length;
+  let details = diffTeamDetails(matched);
+  const writes = planWrites({
+    hasFinalSnapshot: final !== null,
+    write: options.write,
+    unlinked,
+    changedTeams: details.length,
+  });
+
+  let linked = 0;
+  if (writes.linkPrograms) {
+    const { data, error } = await client.rpc("link_team_programs");
+    fail("link_team_programs", error);
+    linked = data ?? 0;
+    // Re-read: the details upsert below carries program_id and must not write the old null back.
+    matched = matchOrThrow(firebase, await readTeams(client, yearRow.id));
+    details = diffTeamDetails(matched);
+  }
+  if (writes.updateTeams) {
+    for (let i = 0; i < details.length; i += 500) {
+      fail("update teams", (await client.from("teams").upsert(details.slice(i, i + 500), { onConflict: "id" })).error);
+    }
+  }
+
+  const counts = writes.ingest
+    ? `${matched.length} matched, ${linked} programs linked (all years), ${details.length} team rows updated`
+    : `${matched.length} matched, ${unlinked} programs to link, ${details.length} team rows ${final ? "differ (not written: year is final)" : "to update"}`;
 
   let parity: ParityResult;
   let snapshot: string;
@@ -140,7 +148,7 @@ async function runYear(client: Client, options: BackfillOptions, year: number, d
     const rows = toTeamSeasonStatsRows(payload, matched, details);
     parity = compareConferenceMaps(firebase, mapTeamSeasonStatsToConferenceMap(rows));
     snapshot = "would ingest";
-  } else {
+  } else if (writes.ingest) {
     const payload = buildIngestPayload(year, matched);
     const { data: snapshotId, error } = await client.rpc("ingest_team_stat_snapshot", { payload });
     fail("ingest_team_stat_snapshot", error);
@@ -153,6 +161,8 @@ async function runYear(client: Client, options: BackfillOptions, year: number, d
     } else {
       snapshot = "ingested, left as draft (not published)";
     }
+  } else {
+    throw new Error("unreachable: a writing run with no final snapshot always ingests");
   }
   console.log(`${year} (${step}): ${counts}, snapshot ${snapshot}, ${describeParity(parity)}`);
   return parity.equal;
