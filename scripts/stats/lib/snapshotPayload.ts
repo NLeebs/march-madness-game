@@ -8,7 +8,8 @@ export const SELECTION_SUNDAY: Readonly<Record<number, string>> = {
   2026: "2026-03-15",
 };
 
-export interface IngestTeam {
+// Type aliases (not interfaces) so the payload is assignable to the generated `Json` type.
+export type IngestTeam = {
   team_id: string;
   possessions: number;
   rpi_rank: number;
@@ -24,15 +25,15 @@ export interface IngestTeam {
   opp_two_point_pct: number;
   cause_turnover_pct: number;
   commit_foul_pct: number;
-}
+};
 
-export interface IngestPayload {
+export type IngestPayload = {
   year: number;
   source: "teamrankings";
   as_of: string;
   checks: { backfill: "firebase" };
   teams: IngestTeam[];
-}
+};
 
 /** The `ingest_team_stat_snapshot` payload for one year of Firebase stats. */
 export function buildIngestPayload(year: number, matched: MatchedTeam[]): IngestPayload {
