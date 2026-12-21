@@ -18,6 +18,9 @@ describe("models match the generated database types", () => {
     expectTypeOf<M.RoundSupabase>().toEqualTypeOf<Tables<"rounds">>();
     expectTypeOf<M.TeamSupabase>().toEqualTypeOf<Tables<"teams">>();
     expectTypeOf<M.YearSupabase>().toEqualTypeOf<Tables<"years">>();
+    expectTypeOf<M.ProgramSupabase>().toEqualTypeOf<Tables<"programs">>();
+    expectTypeOf<M.TeamStatSnapshotSupabase>().toEqualTypeOf<Tables<"team_stat_snapshots">>();
+    expectTypeOf<M.TeamSeasonStatsSupabase>().toEqualTypeOf<Tables<"team_season_stats">>();
   });
   it("insert models are the generated Insert types", () => {
     expectTypeOf<M.BracketInsertSupabase>().toEqualTypeOf<TablesInsert<"user_brackets">>();

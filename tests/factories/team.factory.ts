@@ -10,6 +10,10 @@ export function buildTeam(
     conference_id: "33333333-3333-3333-3333-333333333333",
     team_logo: "/team-logos/acc/duke.png",
     created_at: "2025-03-20T10:00:00Z",
+    program_id: null,
+    mascot: null,
+    primary_color: null,
+    secondary_color: null,
     ...overrides,
   };
 }

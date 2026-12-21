@@ -35,6 +35,8 @@ function buildConference(
     conference_logo: "/conference-logos/big-east.png",
     created_at: "2025-03-20T10:00:00Z",
     is_power_conference: true,
+    key: null,
+    cbbd_conference_id: null,
     ...overrides,
   };
 }
