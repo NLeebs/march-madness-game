@@ -1,5 +1,5 @@
 begin;
-select plan(9);
+select plan(10);
 
 -- TRUNCATE skips RLS, so no client role may truncate any public table,
 -- now or after a later migration adds one.
@@ -22,6 +22,15 @@ select is_empty(
     where has_table_privilege(r, 'public.' || t, p)
        or (p <> 'DELETE' and has_any_column_privilege(r, 'public.' || t, p))$$,
   'clients cannot write any table the stats triggers watch');
+
+-- Team stats (step 1a) are written only by service_role functions.
+select is_empty(
+  $$select t, r, p
+    from unnest(array['programs', 'team_stat_snapshots', 'team_season_stats']) t,
+         unnest(array['anon', 'authenticated']) r, unnest(array['INSERT', 'UPDATE', 'DELETE']) p
+    where has_table_privilege(r, 'public.' || t, p)
+       or (p <> 'DELETE' and has_any_column_privilege(r, 'public.' || t, p))$$,
+  'clients cannot write the team stats tables');
 
 -- tournament_games.bracket_id would let clients group every bracket's games,
 -- so clients may read every column but that one.
