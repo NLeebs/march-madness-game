@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "conferences": {
                   Row: {
-                    "conference": string,"conference_logo": string | null,"created_at": string | null,"id": string,"is_power_conference": boolean | null
+                    "cbbd_conference_id": number | null,"conference": string,"conference_logo": string | null,"created_at": string | null,"id": string,"is_power_conference": boolean | null,"key": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "conference": string,"conference_logo"?: string | null,"created_at"?: string | null,"id"?: string,"is_power_conference"?: boolean | null
+                    "cbbd_conference_id"?: number | null,"conference": string,"conference_logo"?: string | null,"created_at"?: string | null,"id"?: string,"is_power_conference"?: boolean | null,"key"?: string | null
                   }
                   Update: {
-                    "conference"?: string,"conference_logo"?: string | null,"created_at"?: string | null,"id"?: string,"is_power_conference"?: boolean | null
+                    "cbbd_conference_id"?: number | null,"conference"?: string,"conference_logo"?: string | null,"created_at"?: string | null,"id"?: string,"is_power_conference"?: boolean | null,"key"?: string | null
                   }
                   Relationships: [
                     
@@ -91,6 +91,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"programs": {
+                  Row: {
+                    "cbbd_team_id": number | null,"created_at": string,"id": string,"name": string,"slug": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cbbd_team_id"?: number | null,"created_at"?: string,"id"?: string,"name": string,"slug": string
+                  }
+                  Update: {
+                    "cbbd_team_id"?: number | null,"created_at"?: string,"id"?: string,"name"?: string,"slug"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"rate_limits": {
                   Row: {
                     "count": number,"key": string,"window_start": string
@@ -145,16 +159,62 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"teams": {
+                },"team_season_stats": {
                   Row: {
-                    "conference_id": string | null,"created_at": string | null,"id": string,"name": string,"team_logo": string | null,"year_id": string
+                    "cause_turnover_pct": number,"commit_foul_pct": number,"defensive_rebound_pct": number,"draw_foul_pct": number,"free_throw_pct": number,"offensive_rebound_pct": number,"opp_three_point_pct": number,"opp_two_point_pct": number,"possessions": number,"rpi_rank": number,"schedule_strength_rank": number,"snapshot_id": string,"team_id": string,"three_point_pct": number,"two_point_attempt_pct": number,"two_point_pct": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "conference_id"?: string | null,"created_at"?: string | null,"id"?: string,"name": string,"team_logo"?: string | null,"year_id": string
+                    "cause_turnover_pct": number,"commit_foul_pct": number,"defensive_rebound_pct": number,"draw_foul_pct": number,"free_throw_pct": number,"offensive_rebound_pct": number,"opp_three_point_pct": number,"opp_two_point_pct": number,"possessions": number,"rpi_rank": number,"schedule_strength_rank": number,"snapshot_id": string,"team_id": string,"three_point_pct": number,"two_point_attempt_pct": number,"two_point_pct": number
                   }
                   Update: {
-                    "conference_id"?: string | null,"created_at"?: string | null,"id"?: string,"name"?: string,"team_logo"?: string | null,"year_id"?: string
+                    "cause_turnover_pct"?: number,"commit_foul_pct"?: number,"defensive_rebound_pct"?: number,"draw_foul_pct"?: number,"free_throw_pct"?: number,"offensive_rebound_pct"?: number,"opp_three_point_pct"?: number,"opp_two_point_pct"?: number,"possessions"?: number,"rpi_rank"?: number,"schedule_strength_rank"?: number,"snapshot_id"?: string,"team_id"?: string,"three_point_pct"?: number,"two_point_attempt_pct"?: number,"two_point_pct"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "team_season_stats_snapshot_id_fkey"
+      columns: ["snapshot_id"]
+isOneToOne: false
+      referencedRelation: "team_stat_snapshots"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "team_season_stats_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"team_stat_snapshots": {
+                  Row: {
+                    "as_of": string,"checks": NonNullable<Json>,"created_at": string,"id": string,"is_final": boolean,"published_at": string | null,"source": string,"status": string,"year_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "as_of": string,"checks"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"is_final"?: boolean,"published_at"?: string | null,"source": string,"status"?: string,"year_id": string
+                  }
+                  Update: {
+                    "as_of"?: string,"checks"?: NonNullable<Json>,"created_at"?: string,"id"?: string,"is_final"?: boolean,"published_at"?: string | null,"source"?: string,"status"?: string,"year_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "team_stat_snapshots_year_id_fkey"
+      columns: ["year_id"]
+isOneToOne: false
+      referencedRelation: "years"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"teams": {
+                  Row: {
+                    "conference_id": string | null,"created_at": string | null,"id": string,"mascot": string | null,"name": string,"primary_color": string | null,"program_id": string | null,"secondary_color": string | null,"team_logo": string | null,"year_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "conference_id"?: string | null,"created_at"?: string | null,"id"?: string,"mascot"?: string | null,"name": string,"primary_color"?: string | null,"program_id"?: string | null,"secondary_color"?: string | null,"team_logo"?: string | null,"year_id": string
+                  }
+                  Update: {
+                    "conference_id"?: string | null,"created_at"?: string | null,"id"?: string,"mascot"?: string | null,"name"?: string,"primary_color"?: string | null,"program_id"?: string | null,"secondary_color"?: string | null,"team_logo"?: string | null,"year_id"?: string
                   }
                   Relationships: [
                     {
@@ -162,6 +222,12 @@ isOneToOne: false
       columns: ["conference_id"]
 isOneToOne: false
       referencedRelation: "conferences"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "teams_program_id_fkey"
+      columns: ["program_id"]
+isOneToOne: false
+      referencedRelation: "programs"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "teams_year_id_fkey"
@@ -499,8 +565,20 @@ isOneToOne: false
               "conference_id": string,"pick_count": number,"team_id": string,"team_logo": string,"team_name": string
             }[]
                            },
+"ingest_team_stat_snapshot":
+{ Args: { "payload": Json }; Returns: string
+                           },
+"link_team_programs":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "persist_bracket":
 { Args: { "payload": Json }; Returns: string
+                           },
+"publish_team_stat_snapshot":
+{ Args: { "p_final"?: boolean,"p_snapshot_id": string }; Returns: undefined
+                           },
+"set_conference_keys":
+{ Args: Record<PropertyKey, never>; Returns: number
                            }
           }
           Enums: {

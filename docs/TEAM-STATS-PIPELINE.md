@@ -1,0 +1,201 @@
+# Team Stats Pipeline - Roadmap (December 2026)
+
+Moving team stats from Firebase to Supabase and replacing the TeamRankings scraper with a pipeline built on the CollegeBasketballData.com (CBBD) API. Companion to `docs/DIAGNOSIS.md`, laid out the same way: what exists today, findings, decisions, then a roadmap of small steps. Each step gets its own spec under `docs/superpowers/specs/` before it is built.
+
+## Why
+
+- **One backend.** Firebase only holds team stats. Removing it drops a dependency, eight `NEXT_PUBLIC_FIREBASE_*` env vars and a second service to keep alive.
+- **Cost and speed in the app.** `/api/years` reads the whole Firebase `team-statistics` collection to list years (DIAGNOSIS finding 62). Start to season takes 8-10 s on the real backend (finding 57), and the team stats load is a suspect.
+- **A scraper that keeps working.** Every season the owner hand-edits conference files, fixes renamed labels and runs the scrape in halves to dodge rate limits. Realignment and teams moving up to Division I mean code edits.
+- **Earlier play.** Load stats during the season and keep them current until it ends, so a season is playable from early in the year instead of only after it ends.
+
+## Goals, non-goals, anti-goals
+
+**Goals**
+1. The app reads team stats only from Supabase. Firebase is gone from the app, the scripts, `package.json` and the env.
+2. One command loads or refreshes a season (`npm run stats:refresh -- --season 2027`), and the same command runs nightly during the season with no one at the keyboard.
+3. Realignment, renamed teams and new Division I teams are picked up from the source and shown in a run report, not edited in code.
+4. A bad run never reaches players: each run is a snapshot that goes live only when its checks pass. The last good snapshot keeps serving.
+5. Gameplay stays recognizably the same. Stats derived from CBBD are checked against the 2026 TeamRankings numbers and the game-engine statistical checks before they go live.
+
+**Non-goals**
+- Player-level stats, live scores, or real tournament results.
+- Changing the game engine's formulas. `playGame` keeps consuming the same `ConferenceMap` shape and the same 16 values.
+- A UI for editing stats. Overrides, if needed, live in version-controlled config.
+
+**Anti-goals** (would make this a failure even if it works)
+- Any paid tier: Supabase stays on the free plan, CBBD on the free key, GitHub Actions on free minutes. A surprise bill is the worst outcome.
+- A refresh that silently changes the stats under a game in progress: the season and its tournament must use the same numbers.
+- A pipeline that needs the owner to read code to run it.
+
+## Constraints
+
+- **Supabase free plan:** 500 MB database, 5 GB egress a month. Stats are small (about 360 teams x 16 numbers a season) but nightly snapshots and per-game reads add up, so snapshots are pruned and reads are cached. A season's stats as JSON are about 224 KB; three uncached reads a game would use the monthly egress in about 7,000 games, so step 1c caches per snapshot (a published snapshot never changes).
+- **CBBD free key:** 1,000 calls a month, shared with College Football Data, reset on the 1st; over the limit the API answers 429. `GET /info` reports the balance and costs no calls. The key is a secret (`CBBD_API_KEY`): `.env.local` and a GitHub Actions secret, never `NEXT_PUBLIC_`. The app never calls CBBD at runtime; only the pipeline does.
+- **Migrations auto-apply on merge to `main`** and must work with the deployed app code (`.claude/rules/database.md`). Backfill writes to the hosted project need explicit confirmation.
+- **Change tracking:** statement-level triggers on `teams` queue a full rebuild of every stats job. The pipeline writes `teams` rows only when something really changed (`IS DISTINCT FROM`), never on a routine nightly run.
+- **Game engine under characterization tests** (`.claude/rules/game-engine.md`). New stat values are new inputs, not new draws, so pins on the 360-team fixture don't move; the statistical checks are how we judge the new numbers.
+- **Field token:** `POST /api/season` signs `{ yearId, field }`; `POST /api/bracket/simulation` reloads the year's stats by `yearId`. With nightly refreshes, the token must also carry the snapshot id.
+
+## How it works today
+
+```
+TS URL objects (32 files, one per conference: team -> TeamRankings URL, colours URL, logo path, overrides)
+  -> scripts/data-scraping/dataScrapeTeamStatsToFirebase.mts   (pick conferences by editing testURLArr)
+     -> spawns data_scraping/ncaa_team_stats_scrape.py once per conference, all at once
+        (requests + BeautifulSoup: 3 ranking pages + 1 team page + maybe 1 colours page per team)
+  -> zod ConferenceSubmissionSchema -> Firestore team-statistics/<current calendar year> (merge)
+  -> npm run migrate:teams-firebase-to-supabase   (copies team names, conferences, logos into Supabase teams)
+
+App reads: TeamStatsRepository (Firebase) <- getTeamStatisticsByYearId <- /api/team-statistics (Start screen),
+           PlaySeason (/api/season), PlayTournament (/api/bracket/simulation); getYears merges Firebase doc ids
+           with Supabase years.
+```
+
+Hosted data (2026-12-18): Supabase `years` 2023-2026, 360-363 `teams` per year in 31-32 conferences, every team with a logo path. Logos are files in `public/team-logos/<conference>/`.
+
+## Findings (current scraper and data path)
+
+Numbered P1, P2... so they don't collide with `DIAGNOSIS.md`.
+
+| # | Severity | Finding |
+|---|---|---|
+| P1 | High | **Terms of service.** TeamRankings' ToS: users agree "not to access the Service by any means other than through the interface that is provided"; its stats are licensed from Sportradar. robots.txt allows the stat pages with `Crawl-delay: 10`, but the scraper ignores the delay and sends a spoofed 2017 Firefox user agent. *Fixed by moving to CBBD (step 3).* |
+| P2 | High | **Wrong season in-season.** The year written is `new Date().getFullYear()`, so a December scrape of 2026-27 would overwrite 2026. In-season loading is impossible as written. *Season comes from the source (step 3).* |
+| P3 | Med | **About 400 page loads a run, all at once.** One team page per team, the three ranking pages re-downloaded for each of 32 conferences, plus colour pages; 32 Python processes start together. Hence the rate limiting and the "run it in halves" advice. |
+| P4 | Med | **Teams joined by display name.** Each source matches on a name string (`list-name` overrides), so a renamed label breaks the run. No stable IDs anywhere. |
+| P5 | Med | **Conference membership is code.** 32 hand-maintained files; realignment and new Division I teams are code edits; nothing flags a team the source has but we don't. |
+| P6 | Med | **All or nothing, no record.** No retries or backoff, no saved copy of what was downloaded, no report of what changed; one bad page fails the conference with a stack trace. |
+| P7 | Med | **Two languages and a manual copy step.** TypeScript drives Python (with an unused Flask server) through stdin; Supabase only learns about new teams when a second script is run by hand. |
+| P8 | Med | **Static facts re-scraped every year.** Colours, mascots and logos are scraped or hand-entered per season instead of stored once per program. |
+| P9 | Low | **Logos filed by conference.** `public/team-logos/<conference>/...` goes stale on realignment (California's logo is under `pac12` but the team is in the ACC). |
+| P10 | Low | **Partial schema check.** zod checks the shape, not the values: a percentage of 0, 45 (not 0.45) or a missing team passes. `requirePlayableStats` catches some of it at game time, as a crash. |
+| P11 | Low (cost) | **`/api/years` reads the whole Firebase collection** (= DIAGNOSIS finding 62, mitigated by a one-hour cache). |
+| P12 | Low | **Stats loaded three times per game** (Start screen, season, tournament), each a full Firebase document read, with no shared cache. |
+
+## Decisions
+
+### Data source: CBBD API (owner's choice, 2026-12-18)
+
+Considered:
+
+| Option | Trade-off |
+|---|---|
+| A. Rebuild the TeamRankings scraper (16 stat pages instead of 365 team pages, polite delays, stable IDs) | Identical numbers, so no gameplay drift. Still against the ToS (P1), still breaks on label changes, conferences still hand-entered. |
+| **B. CBBD API** (chosen) | Documented, versioned JSON with a free key whose terms allow use in apps. One call returns every team's season stats (team and opponent shooting, rebounds, turnovers, fouls, possessions, four factors); `/teams` and `/conferences/history` give stable team IDs, season-by-season conference membership, mascots, colours and logos. Our stats are derived from raw totals, so they differ slightly from TeamRankings (checked in step 4). Depends on a small third-party service. |
+| C. CBBD with TeamRankings fallback | Twice the code to keep working. The source sits behind an interface so a fallback stays possible, but none is built. |
+
+### RPI and schedule strength: computed from game results (owner's choice, 2026-12-18)
+
+CBBD has no RPI. The pipeline computes it from the season's Division I games (`/games`), with the NCAA formula: `RPI = 0.25 x WP + 0.50 x OWP + 0.25 x OOWP`, WP weighted 1.4 for road wins / home losses and 0.6 for home wins / road losses, neutral 1.0, opponents' WP excluding games against the team. Schedule strength is ranked from the opponent part of RPI (`(2 x OWP + OOWP) / 3`). Both are stored as **ranks** (1 = best), which is what `playGame` reads today (`+rpi` comparison picks the favourite; `schedule-strength` is a rank difference over `NUMBER_OF_TEAMS`). Whether this ranking is close enough to TeamRankings' is checked in step 4.
+
+### Season window and when a season is playable (owner's choice, 2026-12-18)
+
+- **Games counted:** regular season and conference tournaments, up to and including Selection Sunday. No NCAA tournament, NIT or other postseason games, so real tournament results never feed the simulated one.
+- **Nightly runs** from January 1 to Selection Sunday. The run after Selection Sunday publishes the season's **final** snapshot, and scheduled runs stop for that year. Manual runs work any time (for example in December, to check the team list).
+- **Playable from January 1**, once conference play has started: a per-year date (`years.playable_from`, default January 1) gates the year in `getYears`. January 1 is also the baseline for who the teams are and which conference each is in.
+- **Start screen:** defaults to the last complete season; an in-progress season is listed as "2027 (stats as of Jan 14)".
+- **Dashboards** for an in-progress year mix brackets played on early and late stats. Accepted.
+- **Quota:** the owner expects to stay well under 1,000 calls a month; the estimate is about 150.
+
+### Architect's calls (the owner can override)
+
+1. **TypeScript only.** No HTML parsing is left, so Python's advantage is gone. One toolchain: zod for the API contract, vitest, the repo's tsconfig, `tsx` to run. The Python scraper, Flask and `data_scraping/` are deleted.
+2. **Classic extract, transform, load stages with a snapshot in between.** Fetch (raw JSON, cached on disk per run) -> transform (pure functions, unit-tested on recorded fixtures) -> check -> load a *draft* snapshot -> publish. Each stage can be re-run from the one before without calling the API again.
+3. **Snapshots, not overwrites.** A run writes a new `team_stat_snapshots` row and its `team_season_stats` rows in one transaction. The app reads the latest *published* snapshot for a year. A failed check leaves the draft unpublished and the previous snapshot live.
+4. **Stable identity.** A `programs` table (one row per school, ever) holds identity only: slug, latest name, CBBD team id. The existing per-year `teams` table stays (it is referenced by games, picks and every stats table), gains `program_id`, and keeps the per-season details (name, logo, and now mascot and colours), so a saved bracket keeps showing the season it was played with (refined in the step 0/1a spec). Conferences gain the CBBD conference id. Name matching happens once, when existing rows are linked; after that everything joins on ids.
+5. **One write path.** The pipeline writes only through `public.ingest_team_stat_snapshot(payload jsonb)` and a publish function, `service_role` only, pgTAP-tested, like `persist_bracket`. No client can write any of the new tables; anon and authenticated can read published snapshots only.
+6. **Same shape to the app.** `TeamStatsRepository` returns the same `ConferenceMap` from Supabase, so `playGame`, Redux and the components don't change. The 16 values become typed numeric columns with check constraints (percentages between 0 and 1, ranks between 1 and team count).
+7. **Runs on GitHub Actions.** The repo is public, so scheduled workflows are free. Nightly during the season, plus a manual "Run workflow" button. Locally the same command runs with `.env.local`. No Edge Functions and no `pg_net` calls (free-plan rule: prefer the simplest free option).
+8. **The token names the snapshot.** `signFieldToken` adds `snapshotId`; `PlayTournament` loads that snapshot, so a nightly publish between season and tournament changes nothing for a game in progress.
+9. **A report every run.** Markdown in the GitHub job summary (and printed locally): teams added, removed, renamed, moved conference; checks passed and failed; biggest stat changes since the last snapshot; API calls used and left. A failed scheduled run emails the owner (GitHub default) and opens or updates one GitHub issue.
+
+## Target architecture
+
+```
+CBBD API ──> pipeline/sources/cbbd   typed client: zod-validated responses, retry with backoff on 429/5xx,
+               │                      call budget guard (GET /info), raw responses cached per run
+               v
+             pipeline/transform     pure: TeamSeasonStats -> our 16 stats; games -> RPI / SOS ranks;
+               │                      teams + conference history -> program / team-season / conference changes
+               v
+             pipeline/checks        completeness (every Division I team), ranges, drift vs last snapshot,
+               │                      unknown teams, missing logos
+               v
+             pipeline/load          ingest_team_stat_snapshot (draft) -> publish_team_stat_snapshot
+               │
+             pipeline/cli           stats:refresh | stats:report | stats:publish | stats:sync-teams
+               │
+GitHub Actions (nightly in season, manual dispatch) or a local run
+
+Supabase:  programs ─< teams (per year, + program_id) >─ conferences (+ cbbd id)
+           years ─< team_stat_snapshots (status draft|published, as_of, source, checks) ─< team_season_stats
+
+App:       TeamStatsRepository (Supabase, latest published or by snapshot id) -> same ConferenceMap
+           getYears -> years that have a published snapshot (Supabase only)
+```
+
+`pipeline/` is a new top-level folder outside the Next.js app: it may import `models/` (zod schemas, `ConferenceMap`) but the app never imports `pipeline/`.
+
+### Mapping CBBD to our 16 stats (draft; formulas are checked in step 4)
+
+| Our field | From CBBD `TeamSeasonStats` |
+|---|---|
+| `three-point-percentage`, `two-point-percentage`, `free-throw-percentage` | `teamStats.threePointFieldGoals.pct`, `.twoPointFieldGoals.pct`, `.freeThrows.pct` (scaled to 0-1) |
+| `two-point-attempt-percentage` | `twoPointFieldGoals.attempted / fieldGoals.attempted` |
+| `offensive-rebound-percentage` | `teamStats.rebounds.offensive / (teamStats.rebounds.offensive + opponentStats.rebounds.defensive)` |
+| `defensive-rebound-percentage` | `teamStats.rebounds.defensive / (teamStats.rebounds.defensive + opponentStats.rebounds.offensive)` |
+| `opp-three-point-percentage`, `opp-two-point-percentage` | `opponentStats.threePointFieldGoals.pct`, `opponentStats.twoPointFieldGoals.pct` |
+| `cause-turnover-percentage` (TeamRankings "Opp Turnovers/Play") | `opponentStats.turnovers.total / opponent plays` |
+| `commit-foul-percentage` ("Personal Fouls/Play") | `teamStats.fouls.total / opponent plays` |
+| `draw-foul-percentage` ("Opp Personal Fouls/Play") | `opponentStats.fouls.total / team plays` |
+| `possessions` | `teamStats.possessions / games` (or `pace`) |
+| `rpi`, `schedule-strength` | ranks computed from `/games` (above) |
+| `name`, `mascot`, `logo`, `primary-color`, `secondary-color` | from the season's `teams` row (CBBD `/teams` seeds a new season's rows) |
+
+`plays = FGA + 0.44 x FTA + turnovers` (TeamRankings' definition, to confirm in step 4).
+
+## Roadmap - small steps
+
+### Step 0 measurement (2026-12-21)
+
+PR #45's preview (real Supabase and Firebase), laptop viewport, 5 cold runs (each after 12+ minutes idle, so the functions and the Firebase connection start cold) and 5 warm runs. Median / worst:
+
+| | Cold | Warm |
+|---|---|---|
+| Page load until Start is enabled | 6.1 s / 6.5 s | 0.68 s / 2.0 s |
+| Click Start until the season screen | 1.83 s / 2.0 s | 1.33 s / 1.33 s |
+| `/api/team-statistics` server total | 1.40 s / 1.56 s | 0.22 s / 0.38 s |
+| of which the Firebase read (`stats`) | 0.88 s / 0.96 s | 0.11 s / 0.26 s |
+| `/api/season` server total | 1.45 s / 1.57 s | 1.20 s / 1.26 s |
+| of which the season simulation (`sim`) | 0.98 s / 1.02 s | 0.88 s / 0.90 s |
+| of which the Firebase read (`stats`, in parallel with `rules`) | 0.12 s / 0.19 s | 0.09 s / 0.11 s |
+
+- The 8-10 s of finding 57 did not reproduce: Start to the season screen is 1.3-2.0 s. Most of that is the season simulation on the server (about 0.9-1.0 s), not Firebase.
+- Firebase is slow only cold: the first read in a cold function takes about 0.9 s and is the largest part of the Start screen's 1.4 s stats request. Warm it is about 0.1 s. Step 1c removes that cold cost from the Start screen; it will not make Start -> season much faster.
+- The rest of the cold Start-screen wait (about 4.5 s of 6.1 s) is page load, `/api/years` and function cold starts, outside the stats code.
+
+Each step is its own branch and PR with its own spec. Order: measure, then get Firebase out (the owner's first priority), then build the new pipeline on top.
+
+| # | Step | Notes |
+|---|---|---|
+| **0** | **Measure Start -> season** (finding 57): `Server-Timing` headers on `/api/season`, `/api/team-statistics` and `/api/bracket/simulation` (kept, to re-measure after 1c), measured on a preview with the real backend. **Done with 1a (PR #45); results below.** | Tells us whether the Firebase read is the slow part, so steps 1c and 5 promise only what they deliver. |
+| **1a** | Spec: `docs/superpowers/specs/2026-12-18-team-stats-step0-1a-design.md`. **Schema** (additive migration): `programs` (seeded from today's `teams`, with the four renamed schools linked), `teams.program_id` + mascot and colours, `conferences.key`, `conferences.cbbd_conference_id`, `team_stat_snapshots`, `team_season_stats` with typed columns and check constraints; RLS (public read of published only, no client writes); `ingest_team_stat_snapshot` and `publish_team_stat_snapshot` (`service_role`); pgTAP first; regenerate types. Also this roadmap doc (no docs-only PRs). | Works with the deployed app, which still reads Firebase. Snapshot pruning is decided in step 6. |
+| **1b** | **Backfill 2023-2026 from Firebase**: one-off script reads each Firebase year, fills mascot and colours on the existing `teams` rows, loads one published snapshot per year (`source = 'teamrankings'`), and proves parity: the `ConferenceMap` built from Supabase deep-equals the Firebase document for every year. | Writes to the hosted project: run only with explicit confirmation. Dry-run against local first. |
+| **1c** | **Switch reads, remove Firebase from the app**: `TeamStatsRepository` on Supabase (session client, latest published snapshot or a given id); `getYears` from Supabase only (fixes P11 / finding 62); `snapshotId` in the field token; cache stats per snapshot on the server (P12); delete `src/firebase/`, `getTeamStatData`, the old scraper and copy scripts, the `firebase` package and the `NEXT_PUBLIC_FIREBASE_*` env vars. E2E fake backend unchanged (it fakes `/api`). | Firebase is out of the app here. Until step 5 there is no way to load a new season, which is fine before 2027 data is wanted. The Firebase project itself is shut down by the owner after a soak. |
+| **2** | **CBBD client + team registry**: typed client (zod schemas from the OpenAPI spec, retries, budget guard, on-disk cache, recorded fixtures for tests); `stats:sync-teams --season N` links existing programs to CBBD ids (name match once, ambiguous ones listed for the owner), creates per-season `teams` rows and conference membership from `/teams?season=N` and `/conferences/history`, reports new, moved, renamed and dropped teams and missing logos. | Verify which CBBD `season` number means 2025-26 (we call it 2026). Writes `teams` only on real change (change-tracking triggers). |
+| **3** | **Transform**: pure functions CBBD -> 16 stats (table above) and games -> RPI / SOS ranks, Division I games only; unit tests on recorded 2026 fixtures. | Verify `/games` paging (results per call), how neutral sites and non-D1 opponents are marked, and the scale of `pct` fields. |
+| **4** | **Parity check vs TeamRankings 2026**: per-stat differences between the CBBD-derived 2026 snapshot and the backfilled TeamRankings one (mean and worst team), RPI rank correlation, and the game-engine statistical checks on both (upset rates, scores, overtime share). Adjust formulas until close; the owner signs off on the remaining drift. Starting targets (architect's call, tuned in the spec): each percentage within 0.01 on average and 0.03 for the worst team; possessions within 1 per game on average; Spearman rank correlation of at least 0.9 for RPI and for schedule strength; the step-6 statistical checks pass on the CBBD 2026 data within their existing tolerances. Use the same game window as the TeamRankings 2026 numbers (see "To investigate"). | The gate before CBBD numbers reach players. Its findings go into this doc. If a target can't be met, the owner decides with the numbers in hand between accepting the drift and changing formulas; a TeamRankings fallback (option C) is not built ahead of time. |
+| **5** | **Pipeline end to end**: `stats:refresh --season N` = sync teams, fetch, transform, check (completeness, ranges, drift vs last snapshot, unknown teams), load draft, publish if every check passes, report; `stats:report` and `stats:publish --snapshot` for a held draft. Re-running the same day replaces that day's draft. | Replaces `data_scraping/data_scrape.md` with a short "Loading a season" section in the README. |
+| **6** | **Nightly in-season run**: GitHub Actions workflow on a cron (January 1 to Selection Sunday; the run after Selection Sunday marks the snapshot final; where the Selection Sunday date comes from is the spec's call) plus manual dispatch; `years.playable_from` gates the year; job summary report; on failure, one GitHub issue opened or updated; weekly read-only canary that validates the API contract with no writes; snapshot pruning (keep the latest, one a week, and the final). In-progress years show "stats as of <date>" on the Start screen. | Budget: about 5 calls a night (stats, teams, a few `/games` pages) = about 150 a month of 1,000. Secrets: `CBBD_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY` in a GitHub environment used only by this workflow on `main`. |
+| **7** | **New season and new teams**: the first run of a season creates its `years` row and its `tournament_scoring_rules` row, the same way `stats.add_current_year()` does (both use `on conflict do nothing`, so the January 1 cron and the pipeline agree; the cron is retired in step 8 once the pipeline owns it). Our year number is the year the season ends (2026-27 = 2027). Teams that CBBD lists as Division I are all included, reclassifying ones too, as today's data does; the report marks the ones in their transition years. `NUMBER_OF_TEAMS` (360) stays fixed (formula changes are a non-goal). A new Division I program gets a placeholder logo and colours from CBBD and is listed in the report until a real logo is added; logos move to `public/team-logos/<program-slug>.png` (P9). | Logo source and licensing decided in the spec (self-hosted files, as today). |
+| **8** | **Clean-up**: close DIAGNOSIS findings 57 and 62, drop the "Legacy / ignore" Firebase lines from `CLAUDE.md`, add a `.claude/rules/pipeline.md`, make `teams.program_id` `not null` once every writer sets it, retire `stats.add_current_year()` and its cron (the pipeline creates years). | |
+
+## To investigate (owner input may be needed)
+
+- **CBBD terms beyond commercial use:** check `collegebasketballdata.com/terms` for limits on storing or redistributing derived stats, and add the attribution "Data provided by CollegeBasketballData.com" on the Start screen or About (optional per their terms, but good practice).
+- **How CBBD marks conference tournament games** (`seasonType` regular vs postseason) so the window above includes them and nothing after Selection Sunday.
+- **How long CBBD data takes to update after games** (nightly cron time).
+- **Free-tier endpoints and quota (first task of step 2, once the key arrives):** confirm `/stats/team/season` (with `opponentStats`), `/games`, `/teams`, `/conferences/history` and `/info` all work on the free key, and how many results `/games` returns per call. The key is used only for this project; the budget guard still stops a run that would leave fewer than 200 calls in the month.
+- **Window of the 2026 TeamRankings numbers:** when the 2026 scrape ran decides which games step 4 compares against (check Firebase document metadata or git history of the scrape).
+- **Historical seasons:** keep 2023-2026 as TeamRankings numbers, or regenerate them from CBBD for consistency once step 4 passes. Proposed: keep them, so saved brackets match the stats they were played with.

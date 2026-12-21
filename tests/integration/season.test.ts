@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 import { POST } from "@/app/api/season/route";
 import { RateLimitError, ValidationError } from "@/utils/errorHandling";
+import type { ServerTiming } from "@/utils/api/serverTiming";
 
 const mockPlaySeason = vi.fn();
 const mockEnforceRateLimit = vi.fn();
@@ -19,6 +20,10 @@ vi.mock("@/utils/api/rateLimit", () => ({
 vi.mock("@/utils/api/allowedOrigins", () => ({
   getAllowedOrigins: () => ["http://localhost:3000"],
 }));
+
+
+const phaseNames = (response: Response) =>
+  (response.headers.get("Server-Timing") ?? "").split(", ").map((e) => e.split(";")[0]);
 
 const YEAR_ID = "123e4567-e89b-42d3-a456-426614174000";
 
@@ -51,7 +56,7 @@ describe("POST /api/season", () => {
     const response = await POST(createRequest({ yearId: YEAR_ID }));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ yearId: YEAR_ID, fieldToken: "t" });
-    expect(mockPlaySeason).toHaveBeenCalledWith({ yearId: YEAR_ID });
+    expect(mockPlaySeason).toHaveBeenCalledWith({ yearId: YEAR_ID }, expect.anything());
   });
 
   it("returns 400 for a bad body", async () => {
@@ -130,5 +135,42 @@ describe("POST /api/season", () => {
         }),
       })
     );
+  });
+
+  describe("server timing", () => {
+    it("a success carries checks, ratelimit and total", async () => {
+      const response = await POST(createRequest({ yearId: YEAR_ID }));
+      expect(phaseNames(response)).toEqual(["checks", "ratelimit", "total"]);
+    });
+
+    it("passes its recorder to playSeason", async () => {
+      mockPlaySeason.mockImplementation(async (_dto: unknown, timing: ServerTiming) => {
+        await timing.time("sim", () => 0);
+        return { yearId: YEAR_ID, fieldToken: "t" };
+      });
+      const response = await POST(createRequest({ yearId: YEAR_ID }));
+      expect(phaseNames(response)).toEqual(["checks", "ratelimit", "sim", "total"]);
+    });
+
+    it("a 400 bad body carries checks and total, not ratelimit", async () => {
+      const response = await POST(createRequest({ yearId: "2024" }));
+      expect(response.status).toBe(400);
+      expect(phaseNames(response)).toEqual(["checks", "total"]);
+    });
+
+    it("a 429 keeps Retry-After and carries Server-Timing", async () => {
+      mockEnforceRateLimit.mockRejectedValue(new RateLimitError(42, "minute"));
+      const response = await POST(createRequest({ yearId: YEAR_ID }));
+      expect(response.status).toBe(429);
+      expect(response.headers.get("Retry-After")).toBe("42");
+      expect(phaseNames(response)).toEqual(["checks", "ratelimit", "total"]);
+    });
+
+    it("a ValidationError from the use case is still a 400 with total", async () => {
+      mockPlaySeason.mockRejectedValue(new ValidationError("Unknown year: x"));
+      const response = await POST(createRequest({ yearId: YEAR_ID }));
+      expect(response.status).toBe(400);
+      expect(phaseNames(response)).toContain("total");
+    });
   });
 });

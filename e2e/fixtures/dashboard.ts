@@ -197,6 +197,10 @@ export function dashboardTeam(id: string): Team | undefined {
     conference_id: conferenceId(yearId),
     year_id: yearId,
     created_at: "2026-01-01T00:00:00Z",
+    program_id: null,
+    mascot: null,
+    primary_color: null,
+    secondary_color: null,
   };
 }
 
@@ -209,6 +213,8 @@ export function dashboardConference(id: string): Conference | undefined {
     conference_logo: null,
     is_power_conference: true,
     created_at: "2026-01-01T00:00:00Z",
+    key: null,
+    cbbd_conference_id: null,
   };
 }
 

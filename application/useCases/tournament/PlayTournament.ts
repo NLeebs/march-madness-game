@@ -11,6 +11,7 @@ import {
 } from "@/src/functions/tournament";
 import { ValidationError } from "@/utils/errorHandling";
 import { verifyFieldToken } from "@/utils/api/fieldToken";
+import { noServerTiming, type ServerTiming } from "@/utils/api/serverTiming";
 import type { ConferenceMap } from "@/models";
 import type { PersistBracketPayload } from "@/models/appStatsData";
 import type { PlayTournamentResult, TournamentPicks, TournamentRound } from "@/types";
@@ -33,14 +34,14 @@ const FIELD_SIZE = 68;
  * production database) it validates, plays and scores but does not save, so
  * play-tests stay out of the stats.
  */
-export async function playTournament({
-  fieldToken,
-  picks,
-  userId,
-  anonUserId,
-}: PlayTournamentDto): Promise<PlayTournamentResult> {
+export async function playTournament(
+  { fieldToken, picks, userId, anonUserId }: PlayTournamentDto,
+  timing: ServerTiming = noServerTiming
+): Promise<PlayTournamentResult> {
   // Before any load: the year and field come only from the signed token.
-  const { yearId, field } = verifyFieldToken(fieldToken);
+  const { yearId, field } = await timing.time("verify", () =>
+    verifyFieldToken(fieldToken)
+  );
 
   if (!userId && !anonUserId) {
     throw new ValidationError("A bracket needs a userId or an anonUserId");
@@ -64,13 +65,17 @@ export async function playTournament({
   }
 
   const repository = new TournamentRepository();
-  const loads = await Promise.allSettled([
-    getTeamStatisticsByYearId(yearId),
-    repository.getTeamsByYearId(yearId),
-    repository.getRounds(),
-    repository.getRoundPoints(),
-    repository.findBracketScoringRulesByYearId(yearId),
-  ]);
+  const loads = await timing.time("load", () =>
+    Promise.allSettled([
+      getTeamStatisticsByYearId(yearId, timing),
+      timing.time("teams", () => repository.getTeamsByYearId(yearId)),
+      timing.time("rounds", () => repository.getRounds()),
+      timing.time("points", () => repository.getRoundPoints()),
+      timing.time("rules", () =>
+        repository.findBracketScoringRulesByYearId(yearId)
+      ),
+    ])
+  );
   // A year without scoring rules is an unknown year: the other loads may fail
   // for the same reason, so this check comes before rethrowing their errors.
   if (loads[4].status === "fulfilled" && loads[4].value === null) {
@@ -110,13 +115,17 @@ export async function playTournament({
     throw new ValidationError(`Inconsistent picks: ${problems.join("; ")}`);
   }
 
-  const { bracket, picks: playedPicks, ...result } = simulateTournament({
-    field,
-    picks,
-    teamStats,
-    points,
-    rng: Math.random,
-  });
+  const { bracket, picks: playedPicks, ...result } = await timing.time(
+    "sim",
+    () =>
+      simulateTournament({
+        field,
+        picks,
+        teamStats,
+        points,
+        rng: Math.random,
+      })
+  );
 
   const roundIdMap = new Map<TournamentRound, string>();
   rounds.forEach((round) => {
@@ -145,7 +154,9 @@ export async function playTournament({
     return { bracketId: null, ...result };
   }
 
-  const bracketId = await new BracketPersistenceRepository().persistBracket(payload);
+  const bracketId = await timing.time("save", () =>
+    new BracketPersistenceRepository().persistBracket(payload)
+  );
 
   return { bracketId, ...result };
 }

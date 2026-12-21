@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { createServerTiming } from "@/utils/api/serverTiming";
 import { getTeamStatisticsByYearId } from "@/application/useCases";
 import { buildYear, buildConferenceMap } from "@/tests/factories";
 
@@ -120,5 +121,19 @@ describe("getTeamStatisticsByYearId", () => {
     await expect(getTeamStatisticsByYearId("year-uuid-123")).rejects.toThrow();
 
     expect(mockGetTeamStatsByYearId).not.toHaveBeenCalled();
+  });
+
+  it("records year then stats", async () => {
+    mockGetYearById.mockResolvedValue(mockYear);
+    mockGetTeamStatsByYearId.mockResolvedValue(mockTeamStats);
+    const timing = createServerTiming();
+
+    await getTeamStatisticsByYearId("year-uuid-123", timing);
+
+    expect(timing.header().split(", ").map((e) => e.split(";")[0])).toEqual([
+      "year",
+      "stats",
+      "total",
+    ]);
   });
 });

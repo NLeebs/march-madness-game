@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { createServerTiming } from "@/utils/api/serverTiming";
 import { playSeason } from "@/application/useCases/season";
 import { ValidationError } from "@/utils/errorHandling";
 import { verifyFieldToken } from "@/utils/api/fieldToken";
@@ -92,5 +93,14 @@ describe("playSeason", () => {
     const error = await playSeason({ yearId: YEAR_ID }).catch((e) => e);
     expect(error).toBeInstanceOf(Error);
     expect(error).not.toBeInstanceOf(ValidationError);
+  });
+
+  it("records its phases and passes the recorder to the stats load", async () => {
+    const timing = createServerTiming();
+    await playSeason({ yearId: YEAR_ID }, timing);
+    const names = timing.header().split(", ").map((e) => e.split(";")[0]);
+    expect(names).toEqual(expect.arrayContaining(["rules", "sim", "sign", "total"]));
+    expect(names.indexOf("sim")).toBeLessThan(names.indexOf("sign"));
+    expect(mocks.getTeamStatisticsByYearId).toHaveBeenCalledWith(YEAR_ID, timing);
   });
 });

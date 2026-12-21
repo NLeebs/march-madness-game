@@ -11,6 +11,7 @@ import {
 import { getAllowedOrigins } from "@/utils/api/allowedOrigins";
 import { enforceBurstLimit, enforceRateLimit } from "@/utils/api/rateLimit";
 import { SeasonRequestSchema } from "./schema";
+import { createServerTiming, withServerTiming } from "@/utils/api/serverTiming";
 
 const securityMiddleware = combineMiddleware(
   validateMethod(["POST"]),
@@ -19,21 +20,24 @@ const securityMiddleware = combineMiddleware(
 );
 
 export async function POST(req: NextRequest) {
+  const timing = createServerTiming();
   try {
-    await securityMiddleware(req);
+    const body = await timing.time("checks", async () => {
+      await securityMiddleware(req);
 
-    // Cheap per-instance cap, before the body is read.
-    enforceBurstLimit(req, "season");
+      // Cheap per-instance cap, before the body is read.
+      enforceBurstLimit(req, "season");
 
-    const body = await validateRequest(SeasonRequestSchema)(req);
+      return validateRequest(SeasonRequestSchema)(req);
+    });
 
     // Limits are per IP in Postgres (utils/api/rateLimit.ts).
-    await enforceRateLimit(req, "season");
+    await timing.time("ratelimit", () => enforceRateLimit(req, "season"));
 
-    const result = await playSeason({ yearId: body.yearId as string });
+    const result = await playSeason({ yearId: body.yearId as string }, timing);
 
-    return NextResponse.json(result, { status: 200 });
+    return withServerTiming(NextResponse.json(result, { status: 200 }), timing);
   } catch (error) {
-    return handleApiError(error, "/api/season");
+    return withServerTiming(handleApiError(error, "/api/season"), timing);
   }
 }

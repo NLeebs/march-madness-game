@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { createServerTiming } from "@/utils/api/serverTiming";
 import {
   playTournament,
   type PlayTournamentDto,
@@ -139,7 +140,7 @@ describe("playTournament", () => {
     const pending = playTournament(buildDto());
     await Promise.resolve();
 
-    expect(mocks.getTeamStatisticsByYearId).toHaveBeenCalledWith(YEAR_ID);
+    expect(mocks.getTeamStatisticsByYearId).toHaveBeenCalledWith(YEAR_ID, expect.anything());
     expect(mocks.getTeamsByYearId).toHaveBeenCalledWith(YEAR_ID);
     expect(mocks.getRounds).toHaveBeenCalledTimes(1);
     expect(mocks.getRoundPoints).toHaveBeenCalledTimes(1);
@@ -379,6 +380,34 @@ describe("playTournament", () => {
 
       expect(mocks.persistBracket).toHaveBeenCalledTimes(1);
       expect(result.bracketId).toBe("bracket-uuid");
+    });
+  });
+
+  describe("server timing", () => {
+    afterEach(() => {
+      delete process.env.VERCEL_ENV;
+    });
+    const names = (header: string) => header.split(", ").map((e) => e.split(";")[0]);
+
+    it("records its phases, verify first, and passes the recorder to the stats load", async () => {
+      vi.stubEnv("VERCEL_ENV", "production");
+      const timing = createServerTiming();
+      await playTournament(buildDto(), timing);
+      const recorded = names(timing.header());
+      expect(recorded).toEqual(
+        expect.arrayContaining([
+          "verify", "load", "teams", "rounds", "points", "rules", "sim", "save", "total",
+        ])
+      );
+      expect(recorded[0]).toBe("verify");
+      expect(mocks.getTeamStatisticsByYearId).toHaveBeenCalledWith(YEAR_ID, timing);
+    });
+
+    it("records no save on a preview", async () => {
+      vi.stubEnv("VERCEL_ENV", "preview");
+      const timing = createServerTiming();
+      await playTournament(buildDto(), timing);
+      expect(names(timing.header())).not.toContain("save");
     });
   });
 });
