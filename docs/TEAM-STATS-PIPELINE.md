@@ -49,7 +49,7 @@ App reads: TeamStatsRepository (Supabase, anon client) <- loadSnapshotStats (uns
            <- getTeamStatistics({ yearId, snapshotId? })   (no snapshotId: the year's latest published snapshot)
            <- /api/team-statistics (Start screen), PlaySeason (/api/season, signs the snapshot id into the field token),
               PlayTournament (/api/bracket/simulation, loads the token's snapshot)
-           getYears -> Supabase years that have a published snapshot.
+           getYears -> Supabase years that have a published snapshot (none at all is an error, so it is never cached).
 ```
 
 Hosted data (2026-12-18): Supabase `years` 2023-2026, 360-363 `teams` per year in 31-32 conferences, every team with a logo path. Logos are files in `public/team-logos/<conference>/`.

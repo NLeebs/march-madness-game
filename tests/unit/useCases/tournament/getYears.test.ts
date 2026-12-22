@@ -69,11 +69,11 @@ describe("getYears", () => {
     expect(await getYears()).toEqual(years);
   });
 
-  it("returns an empty array when no year has a published snapshot", async () => {
+  it("throws when there are years but none has a published snapshot, so an empty list is never cached", async () => {
     mockGetYears.mockResolvedValue([buildYear({ id: "a", year: 2024 })]);
     mockGetPublishedYearIds.mockResolvedValue([]);
 
-    expect(await getYears()).toEqual([]);
+    await expect(getYears()).rejects.toThrow("No year has published team stats");
   });
 
   it("returns an empty array when there are no years", async () => {
