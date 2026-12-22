@@ -1,4 +1,4 @@
-import type { TeamSeasonStatsRow } from "@/application/mappers/mapTeamSeasonStatsToConferenceMap";
+import type { TeamSeasonStatsRow } from "@/models/teamData";
 import type { MatchedTeam } from "./matchTeams";
 import type { IngestPayload } from "./snapshotPayload";
 import type { TeamUpsertRow } from "./teamDetails";

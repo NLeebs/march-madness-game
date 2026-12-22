@@ -11,10 +11,8 @@ import { collection, getDocs, getFirestore, terminate } from "firebase/firestore
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import type { ConferenceMap } from "@/models/teamData";
-import {
-  TEAM_SEASON_STATS_SELECT,
-  mapTeamSeasonStatsToConferenceMap,
-} from "@/application/mappers/mapTeamSeasonStatsToConferenceMap";
+import { TEAM_SEASON_STATS_SELECT } from "@/models/teamData";
+import { mapTeamSeasonStatsToConferenceMap } from "@/application/mappers/mapTeamSeasonStatsToConferenceMap";
 import { parseFirebaseYear } from "./lib/firebaseStats";
 import { matchTeams, type MatchedTeam, type SupabaseTeam } from "./lib/matchTeams";
 import { diffTeamDetails } from "./lib/teamDetails";
@@ -23,7 +21,7 @@ import { compareConferenceMaps, type ParityResult } from "./lib/parity";
 import { toTeamSeasonStatsRows } from "./lib/inMemoryRows";
 import { parseArgs, parseStatusEnv, resolveTarget, type BackfillOptions } from "./lib/target";
 import { exitCode, planWrites, planYear, shouldPublish } from "./lib/yearOutcome";
-import { readAllPages } from "./lib/pages";
+import { readAllPages } from "@/infrastructure/db/readAllPages";
 import { seedLocal } from "./lib/seedLocal";
 
 type Client = SupabaseClient<Database>;

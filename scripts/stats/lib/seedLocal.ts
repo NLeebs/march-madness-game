@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import type { ConferenceMap } from "@/models/teamData";
 import { POWER_CONFERENCE_LIST } from "@/src/constants/CONSTANTS";
-import { readAllPages } from "./pages";
+import { readAllPages } from "@/infrastructure/db/readAllPages";
 
 /** Conference key -> display name, as the step 1a migration's `set_conference_keys` maps them. */
 const CONFERENCE_NAMES: Readonly<Record<string, string>> = {

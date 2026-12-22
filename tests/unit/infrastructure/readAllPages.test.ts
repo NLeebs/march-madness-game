@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readAllPages } from "@/scripts/stats/lib/pages";
+import { readAllPages } from "@/infrastructure/db/readAllPages";
 
 describe("readAllPages", () => {
   it("reads ranges until a short page", async () => {
@@ -25,6 +25,6 @@ describe("readAllPages", () => {
   });
 
   it("throws the query's error", async () => {
-    await expect(readAllPages(async () => ({ data: null, error: { message: "boom" } }))).rejects.toThrow(/boom/);
+    await expect(readAllPages(async () => ({ data: null, error: { message: "boom" } }))).rejects.toThrow("Failed to read rows: boom");
   });
 });
