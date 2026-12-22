@@ -7,9 +7,14 @@ import { ValidationError } from "@/utils/errorHandling/AppError";
 
 export interface FieldClaims {
   yearId: string;
+  snapshotId: string;
   field: TournamentField;
 }
-export interface VerifiedField extends FieldClaims {
+export interface VerifiedField {
+  yearId: string;
+  /** undefined for a v1 token, issued before the snapshot id was signed. */
+  snapshotId: string | undefined;
+  field: TournamentField;
   issuedAt: number; // ms epoch
 }
 
@@ -23,21 +28,34 @@ const SIGNATURE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 const teams = (n: number) => z.array(z.string()).length(n);
 
-const PayloadSchema = z
+const FieldSchema = z
   .object({
-    v: z.literal(1),
-    yearId: z.guid(),
-    field: z
-      .object({
-        tournamentTeams: teams(60),
-        playinTeams: z
-          .object({ elevenSeeds: teams(4), sixteenSeeds: teams(4) })
-          .strict(),
-      })
+    tournamentTeams: teams(60),
+    playinTeams: z
+      .object({ elevenSeeds: teams(4), sixteenSeeds: teams(4) })
       .strict(),
-    iat: z.number().int(),
   })
   .strict();
+
+const PayloadSchema = z.discriminatedUnion("v", [
+  z
+    .object({
+      v: z.literal(1),
+      yearId: z.guid(),
+      field: FieldSchema,
+      iat: z.number().int(),
+    })
+    .strict(),
+  z
+    .object({
+      v: z.literal(2),
+      yearId: z.guid(),
+      snapshotId: z.guid(),
+      field: FieldSchema,
+      iat: z.number().int(),
+    })
+    .strict(),
+]);
 
 export function resolveGameSigningSecret(secret?: string): string {
   const s = secret ?? process.env.GAME_SIGNING_SECRET;
@@ -59,7 +77,13 @@ export function signFieldToken(
   const secret = resolveGameSigningSecret(opts.secret);
   const iat = Math.floor((opts.now ?? Date.now()) / 1000);
   const payload = Buffer.from(
-    JSON.stringify({ v: 1, yearId: claims.yearId, field: claims.field, iat }),
+    JSON.stringify({
+      v: 2,
+      yearId: claims.yearId,
+      snapshotId: claims.snapshotId,
+      field: claims.field,
+      iat,
+    }),
   ).toString("base64url");
   return `${payload}.${mac(secret, payload).toString("base64url")}`;
 }
@@ -99,5 +123,10 @@ export function verifyFieldToken(
   if (issuedAt > now + MAX_FUTURE_SKEW_MS) throw invalid();
   if (now - issuedAt > FIELD_TOKEN_MAX_AGE_MS) throw invalid();
 
-  return { yearId: parsed.yearId, field: parsed.field as TournamentField, issuedAt };
+  return {
+    yearId: parsed.yearId,
+    snapshotId: parsed.v === 2 ? parsed.snapshotId : undefined,
+    field: parsed.field as TournamentField,
+    issuedAt,
+  };
 }

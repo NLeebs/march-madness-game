@@ -1,7 +1,7 @@
 import { TournamentRepository } from "@/infrastructure/db/TournamentRepository";
 import { BracketPersistenceRepository } from "@/infrastructure/db/BracketPersistenceRepository";
 import { ROUND_BY_NAME } from "@/infrastructure/db/roundNames";
-import { getTeamStatisticsByYearId } from "@/application/useCases/team/GetTeamStatisticsByYearId";
+import { getTeamStatistics } from "@/application/useCases/team/GetTeamStatistics";
 import { mapBracketToPayloadGames } from "@/application/mappers/mapBracketToPayload";
 import {
   buildRoundOneMatchups,
@@ -39,7 +39,7 @@ export async function playTournament(
   timing: ServerTiming = noServerTiming
 ): Promise<PlayTournamentResult> {
   // Before any load: the year and field come only from the signed token.
-  const { yearId, field } = await timing.time("verify", () =>
+  const { yearId, snapshotId, field } = await timing.time("verify", () =>
     verifyFieldToken(fieldToken)
   );
 
@@ -67,7 +67,7 @@ export async function playTournament(
   const repository = new TournamentRepository();
   const loads = await timing.time("load", () =>
     Promise.allSettled([
-      getTeamStatisticsByYearId(yearId, timing),
+      getTeamStatistics({ yearId, snapshotId }, timing),
       timing.time("teams", () => repository.getTeamsByYearId(yearId)),
       timing.time("rounds", () => repository.getRounds()),
       timing.time("points", () => repository.getRoundPoints()),
@@ -81,7 +81,7 @@ export async function playTournament(
   if (loads[4].status === "fulfilled" && loads[4].value === null) {
     throw new ValidationError(`Unknown year: ${yearId}`);
   }
-  const teamStats = settled(loads[0]);
+  const { stats: teamStats } = settled(loads[0]);
   const teams = settled(loads[1]);
   const rounds = settled(loads[2]);
   const points = settled(loads[3]);
@@ -167,7 +167,7 @@ function teamNamesWithStats(teamStats: ConferenceMap): Set<string> {
   );
 }
 
-/** The value of a settled load, rethrowing its error (a server error) if it failed. */
+/** The value of a settled load, rethrowing its error if it failed (a server error, or a ValidationError -> 400 from the stats load). */
 function settled<T>(result: PromiseSettledResult<T>): T {
   if (result.status === "rejected") throw result.reason;
   return result.value;

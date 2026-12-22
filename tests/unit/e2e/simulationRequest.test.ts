@@ -3,7 +3,7 @@ import { checkSimulationRequest, apiError } from "../../../e2e/support/simulatio
 import { buildRoundOneMatchups } from "@/src/functions/tournament/buildRoundOneMatchups";
 import { seedTournament } from "@/src/functions/tournament/seedTournament";
 import { FIELD_TOKEN_INVALID, signFieldToken } from "@/utils/api/fieldToken";
-import { E2E_SIGNING_SECRET } from "../../../e2e/support/env";
+import { E2E_SIGNING_SECRET, FAKE_SNAPSHOT_ID } from "../../../e2e/support/env";
 import { buildLeague, chalkPicks } from "@/tests/factories";
 import type { TournamentPicks } from "@/types";
 
@@ -22,7 +22,7 @@ const picks = chalkPicks(
 );
 
 const token = (f: typeof field = field) =>
-  signFieldToken({ yearId: YEAR_ID, field: f }, { secret: E2E_SIGNING_SECRET });
+  signFieldToken({ yearId: YEAR_ID, snapshotId: FAKE_SNAPSHOT_ID, field: f }, { secret: E2E_SIGNING_SECRET });
 const served = () => league.teamStats;
 
 /** A body like the one the browser posts, as parsed JSON. */

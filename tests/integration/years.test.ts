@@ -129,9 +129,9 @@ describe("GET /api/years", () => {
       );
     });
 
-    it("should return 500 when Firebase team stats years fetch fails", async () => {
+    it("should return 500 when the published stats years fetch fails", async () => {
       mockGetYears.mockRejectedValue(
-        new Error("Error fetching team statistics years from Firebase")
+        new Error("Failed to fetch years with published stats: boom")
       );
 
       const response = await GET(createRequest());
@@ -139,7 +139,7 @@ describe("GET /api/years", () => {
       expect(response.status).toBe(500);
       const json = await parseResponse(response);
       expect(json.error.message).toContain(
-        "Error fetching team statistics years from Firebase"
+        "Failed to fetch years with published stats: boom"
       );
     });
   });

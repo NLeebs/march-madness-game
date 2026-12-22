@@ -33,7 +33,7 @@ const isNumeric = (value: unknown): boolean =>
 
 /**
  * Throws `GameDataError` for the first stat `playGame` can't use: a missing,
- * empty or non-finite value. The stats come from Firebase unchecked, so the
+ * empty or non-finite value. The stats are loaded data, so the
  * types don't guarantee them. A real 0 is allowed.
  */
 export function requirePlayableStats(team: TeamStats): void {

@@ -1,6 +1,6 @@
 import {
-  NUMBER_OF_AT_LARGE_TEAMS,
   NUMBER_OF_AT_LARGE_TEAMS_PLAYINS,
+  NUMBER_OF_TOURNAMENT_TEAMS,
   NUMBER_OF_CONF_CHAMP_PLAYINS,
 } from "@/src/constants";
 import { ConferenceArrays, RegularSeasonTeam } from "@/types";
@@ -16,6 +16,11 @@ export type TournamentFieldSelection = {
   /** Teams in the main field, sorted by selection score. */
   field: string[];
 };
+
+/** Every conference sends its champion, so the rest of the 68 are at-large. */
+export function atLargeBids(conferenceCount: number): number {
+  return NUMBER_OF_TOURNAMENT_TEAMS - conferenceCount;
+}
 
 function validateInputs(
   records: Record<string, RegularSeasonTeam>,
@@ -41,11 +46,23 @@ function validateInputs(
       }
     }
   }
+  const bids = atLargeBids(conferences.length);
+  if (bids < NUMBER_OF_AT_LARGE_TEAMS_PLAYINS) {
+    throw new GameDataError("Too many conferences for the at-large play-ins", {
+      conferences: conferences.length,
+      atLargeBids: bids,
+    });
+  }
+  if (conferences.length < NUMBER_OF_CONF_CHAMP_PLAYINS) {
+    throw new GameDataError("Too few conferences for the champion play-ins", {
+      conferences: conferences.length,
+    });
+  }
   const nonChampions = Object.keys(records).length - conferences.length;
-  if (nonChampions < NUMBER_OF_AT_LARGE_TEAMS) {
+  if (nonChampions < bids) {
     throw new GameDataError(
-      `Only ${nonChampions} non-champions for ${NUMBER_OF_AT_LARGE_TEAMS} at-large spots`,
-      { nonChampions, atLargeSpots: NUMBER_OF_AT_LARGE_TEAMS }
+      `Only ${nonChampions} non-champions for ${bids} at-large spots`,
+      { nonChampions, atLargeSpots: bids }
     );
   }
 }
@@ -56,13 +73,17 @@ function validateInputs(
  * champions over conferenceArrays[conference] order, everything else over
  * Object.keys(records) order. Throws if a conference has fewer than two
  * teams, if a conference team has no record, or if there are fewer
- * non-champions than at-large spots (DIAGNOSIS findings 34 and 39).
+ * non-champions than at-large spots (DIAGNOSIS findings 34 and 39). The
+ * number of at-large bids is 68 minus the number of conferences passed in
+ * (`atLargeBids`); it throws when that leaves fewer than 4 bids or when there
+ * are fewer than 4 conferences for the champion play-ins.
  */
 export function selectTournamentField(
   records: Record<string, RegularSeasonTeam>,
   conferenceArrays: ConferenceArrays
 ): TournamentFieldSelection {
   validateInputs(records, conferenceArrays);
+  const bids = atLargeBids(Object.keys(conferenceArrays).length);
   const sortByTournamentScore = (arr: string[]) =>
     [...arr].sort(
       (a, b) =>
@@ -104,8 +125,8 @@ export function selectTournamentField(
   const atLargeTeams = sortByTournamentScore(totalTeams);
   const elevenSeedPlayins: string[] = [];
   const fieldTeams = remainingChampions;
-  for (let i = 0; i < NUMBER_OF_AT_LARGE_TEAMS; i++) {
-    if (i < NUMBER_OF_AT_LARGE_TEAMS - NUMBER_OF_AT_LARGE_TEAMS_PLAYINS)
+  for (let i = 0; i < bids; i++) {
+    if (i < bids - NUMBER_OF_AT_LARGE_TEAMS_PLAYINS)
       fieldTeams.push(atLargeTeams[i]);
     else elevenSeedPlayins.push(atLargeTeams[i]);
   }

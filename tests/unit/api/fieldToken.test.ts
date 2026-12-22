@@ -7,17 +7,20 @@ import {
   verifyFieldToken,
   type FieldClaims,
 } from "@/utils/api/fieldToken";
+import { signV1FieldToken } from "@/tests/helpers/signV1FieldToken";
 import { ValidationError } from "@/utils/errorHandling/AppError";
 
 const SECRET = "unit-test-secret-unit-test-secret-0123456789";
 const NOW = 1_800_000_000_000;
 const YEAR_ID = "44444444-4444-4444-8444-444444444444";
+const SNAPSHOT_ID = "55555555-5555-4555-8555-555555555555";
 
 const names = (prefix: string, n: number) =>
   Array.from({ length: n }, (_, i) => `${prefix} ${i}`);
 
 const claims: FieldClaims = {
   yearId: YEAR_ID,
+  snapshotId: SNAPSHOT_ID,
   field: {
     tournamentTeams: names("Team", 60),
     playinTeams: {
@@ -99,15 +102,48 @@ describe("fieldToken", () => {
     );
   });
 
+  it("v2 round trip returns the snapshotId", () => {
+    const t = signFieldToken(claims, { now: NOW, secret: SECRET });
+    expect(verifyFieldToken(t, { now: NOW, secret: SECRET }).snapshotId).toBe(SNAPSHOT_ID);
+  });
+
+  it("a v1 token still verifies, with no snapshotId", () => {
+    const t = signV1FieldToken({ yearId: YEAR_ID, field: claims.field }, SECRET, NOW);
+    const v = verifyFieldToken(t, { now: NOW, secret: SECRET });
+    expect(v.snapshotId).toBeUndefined();
+    expect(v.yearId).toBe(YEAR_ID);
+    expect(v.field).toEqual(claims.field);
+  });
+
+  it("rejects a v2 payload without a snapshotId or with a non-guid one", () => {
+    const base = { v: 2, yearId: YEAR_ID, field: claims.field, iat: iatSec(NOW) };
+    rejects(() => verifyFieldToken(forge(base), { now: NOW, secret: SECRET }));
+    rejects(() =>
+      verifyFieldToken(forge({ ...base, snapshotId: "not-a-guid" }), { now: NOW, secret: SECRET }),
+    );
+  });
+
+  it("rejects a v1 payload that carries a snapshotId (strict)", () => {
+    const t = forge({
+      v: 1,
+      yearId: YEAR_ID,
+      snapshotId: SNAPSHOT_ID,
+      field: claims.field,
+      iat: iatSec(NOW),
+    });
+    rejects(() => verifyFieldToken(t, { now: NOW, secret: SECRET }));
+  });
+
   it("wrong version", () => {
-    const t = forge({ v: 2, ...claims, iat: iatSec(NOW) });
+    const t = forge({ v: 3, ...claims, iat: iatSec(NOW) });
     rejects(() => verifyFieldToken(t, { now: NOW, secret: SECRET }));
   });
 
   it("rejects a correctly signed but badly shaped payload", () => {
     const t = forge({
-      v: 1,
+      v: 2,
       yearId: YEAR_ID,
+      snapshotId: SNAPSHOT_ID,
       field: { ...claims.field, tournamentTeams: names("T", 59) },
       iat: iatSec(NOW),
     });

@@ -5,6 +5,7 @@ import {
   type PlayTournamentDto,
 } from "@/application/useCases";
 import { ValidationError } from "@/utils/errorHandling";
+import { signV1FieldToken } from "@/tests/helpers/signV1FieldToken";
 import { signFieldToken, FIELD_TOKEN_INVALID } from "@/utils/api/fieldToken";
 import type { TournamentField } from "@/src/functions/tournament/simulateTournament";
 import { buildRoundOneMatchups } from "@/src/functions/tournament/buildRoundOneMatchups";
@@ -17,7 +18,7 @@ import type { PersistBracketPayload } from "@/models/appStatsData";
 import type { TournamentPicks } from "@/types";
 
 const mocks = vi.hoisted(() => ({
-  getTeamStatisticsByYearId: vi.fn(),
+  getTeamStatistics: vi.fn(),
   getTeamsByYearId: vi.fn(),
   getRounds: vi.fn(),
   getRoundPoints: vi.fn(),
@@ -44,11 +45,12 @@ vi.mock("@/infrastructure/db/BracketPersistenceRepository", () => ({
   }),
 }));
 
-vi.mock("@/application/useCases/team/GetTeamStatisticsByYearId", () => ({
-  getTeamStatisticsByYearId: mocks.getTeamStatisticsByYearId,
+vi.mock("@/application/useCases/team/GetTeamStatistics", () => ({
+  getTeamStatistics: mocks.getTeamStatistics,
 }));
 
 const YEAR_ID = "123e4567-e89b-42d3-a456-426614174000";
+const SNAP = "55555555-5555-4555-8555-555555555555";
 const RULES_ID = "rules-uuid";
 
 const league = buildLeague();
@@ -94,7 +96,7 @@ const rules = {
 
 function buildDto(overrides: Partial<PlayTournamentDto> = {}): PlayTournamentDto {
   return {
-    fieldToken: signFieldToken({ yearId: YEAR_ID, field }),
+    fieldToken: signFieldToken({ yearId: YEAR_ID, snapshotId: SNAP, field }),
     picks: chalkPicks(roundOne),
     userId: null,
     anonUserId: "anon-uuid",
@@ -117,7 +119,7 @@ function deferred<T>() {
 describe("playTournament", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.getTeamStatisticsByYearId.mockResolvedValue(league.teamStats);
+    mocks.getTeamStatistics.mockResolvedValue({ snapshotId: SNAP, stats: league.teamStats });
     mocks.getTeamsByYearId.mockResolvedValue(teams);
     mocks.getRounds.mockResolvedValue(rounds);
     mocks.getRoundPoints.mockResolvedValue(ROUND_POINTS);
@@ -125,13 +127,25 @@ describe("playTournament", () => {
     mocks.persistBracket.mockResolvedValue("bracket-uuid");
   });
 
+  it("a v1 token (no snapshot id) asks for the latest snapshot and the game plays", async () => {
+    const secret = process.env.GAME_SIGNING_SECRET;
+    if (!secret) throw new Error("GAME_SIGNING_SECRET is not set in the test setup");
+    const v1 = signV1FieldToken({ yearId: YEAR_ID, field }, secret);
+    await playTournament(buildDto({ fieldToken: v1 }));
+    expect(mocks.getTeamStatistics).toHaveBeenCalledWith(
+      { yearId: YEAR_ID, snapshotId: undefined },
+      expect.anything()
+    );
+    expect(mocks.persistBracket).toHaveBeenCalledTimes(1);
+  });
+
   it("loads stats, teams, rounds, points and scoring rules in parallel", async () => {
-    const stats = deferred<ConferenceMap>();
+    const stats = deferred<{ snapshotId: string; stats: ConferenceMap }>();
     const teamsLoad = deferred<typeof teams>();
     const roundsLoad = deferred<typeof rounds>();
     const points = deferred<typeof ROUND_POINTS>();
     const rulesLoad = deferred<typeof rules>();
-    mocks.getTeamStatisticsByYearId.mockReturnValue(stats.promise);
+    mocks.getTeamStatistics.mockReturnValue(stats.promise);
     mocks.getTeamsByYearId.mockReturnValue(teamsLoad.promise);
     mocks.getRounds.mockReturnValue(roundsLoad.promise);
     mocks.getRoundPoints.mockReturnValue(points.promise);
@@ -140,14 +154,14 @@ describe("playTournament", () => {
     const pending = playTournament(buildDto());
     await Promise.resolve();
 
-    expect(mocks.getTeamStatisticsByYearId).toHaveBeenCalledWith(YEAR_ID, expect.anything());
+    expect(mocks.getTeamStatistics).toHaveBeenCalledWith({ yearId: YEAR_ID, snapshotId: SNAP }, expect.anything());
     expect(mocks.getTeamsByYearId).toHaveBeenCalledWith(YEAR_ID);
     expect(mocks.getRounds).toHaveBeenCalledTimes(1);
     expect(mocks.getRoundPoints).toHaveBeenCalledTimes(1);
     expect(mocks.findBracketScoringRulesByYearId).toHaveBeenCalledWith(YEAR_ID);
     expect(mocks.persistBracket).not.toHaveBeenCalled();
 
-    stats.resolve(league.teamStats);
+    stats.resolve({ snapshotId: SNAP, stats: league.teamStats });
     teamsLoad.resolve(teams);
     roundsLoad.resolve(rounds);
     points.resolve(ROUND_POINTS);
@@ -211,7 +225,7 @@ describe("playTournament", () => {
       tournamentTeams: [field.tournamentTeams[0], ...field.tournamentTeams.slice(0, 59)],
     };
 
-    const pending = playTournament(buildDto({ fieldToken: signFieldToken({ yearId: YEAR_ID, field: duplicated }) }));
+    const pending = playTournament(buildDto({ fieldToken: signFieldToken({ yearId: YEAR_ID, snapshotId: SNAP, field: duplicated }) }));
     await expect(pending).rejects.toBeInstanceOf(ValidationError);
     await expect(pending).rejects.toThrow(field.tournamentTeams[0]);
     expect(mocks.persistBracket).not.toHaveBeenCalled();
@@ -221,7 +235,7 @@ describe("playTournament", () => {
     const pending = playTournament(buildDto({ fieldToken: "garbage" }));
     await expect(pending).rejects.toBeInstanceOf(ValidationError);
     await expect(pending).rejects.toThrow(FIELD_TOKEN_INVALID);
-    expect(mocks.getTeamStatisticsByYearId).not.toHaveBeenCalled();
+    expect(mocks.getTeamStatistics).not.toHaveBeenCalled();
     expect(mocks.getTeamsByYearId).not.toHaveBeenCalled();
     expect(mocks.getRounds).not.toHaveBeenCalled();
     expect(mocks.getRoundPoints).not.toHaveBeenCalled();
@@ -232,7 +246,7 @@ describe("playTournament", () => {
   it("year and field come from the token", async () => {
     const otherYear = "223e4567-e89b-42d3-a456-426614174001";
     await playTournament(
-      buildDto({ fieldToken: signFieldToken({ yearId: otherYear, field }) })
+      buildDto({ fieldToken: signFieldToken({ yearId: otherYear, snapshotId: SNAP, field }) })
     );
 
     expect(mocks.getTeamsByYearId).toHaveBeenCalledWith(otherYear);
@@ -245,12 +259,12 @@ describe("playTournament", () => {
       ...field,
       tournamentTeams: field.tournamentTeams.slice(0, 59),
     };
-    const fieldToken = signFieldToken({ yearId: YEAR_ID, field: short });
+    const fieldToken = signFieldToken({ yearId: YEAR_ID, snapshotId: SNAP, field: short });
 
     const pending = playTournament(buildDto({ fieldToken }));
     await expect(pending).rejects.toBeInstanceOf(ValidationError);
     await expect(pending).rejects.toThrow(FIELD_TOKEN_INVALID);
-    expect(mocks.getTeamStatisticsByYearId).not.toHaveBeenCalled();
+    expect(mocks.getTeamStatistics).not.toHaveBeenCalled();
     expect(mocks.getTeamsByYearId).not.toHaveBeenCalled();
     expect(mocks.findBracketScoringRulesByYearId).not.toHaveBeenCalled();
     expect(mocks.persistBracket).not.toHaveBeenCalled();
@@ -259,8 +273,8 @@ describe("playTournament", () => {
   it("rejects an unknown year", async () => {
     mocks.findBracketScoringRulesByYearId.mockResolvedValue(null);
     mocks.getTeamsByYearId.mockResolvedValue([]);
-    mocks.getTeamStatisticsByYearId.mockRejectedValue(
-      new Error("Failed to fetch year: JSON object requested, multiple (or no) rows returned")
+    mocks.getTeamStatistics.mockRejectedValue(
+      new ValidationError("No published team stats for year " + YEAR_ID)
     );
 
     const pending = playTournament(buildDto());
@@ -290,7 +304,7 @@ describe("playTournament", () => {
         ),
       ])
     );
-    mocks.getTeamStatisticsByYearId.mockResolvedValue(stats);
+    mocks.getTeamStatistics.mockResolvedValue({ snapshotId: SNAP, stats });
 
     const pending = playTournament(buildDto());
     await expect(pending).rejects.toBeInstanceOf(ValidationError);
@@ -400,7 +414,7 @@ describe("playTournament", () => {
         ])
       );
       expect(recorded[0]).toBe("verify");
-      expect(mocks.getTeamStatisticsByYearId).toHaveBeenCalledWith(YEAR_ID, timing);
+      expect(mocks.getTeamStatistics).toHaveBeenCalledWith({ yearId: YEAR_ID, snapshotId: SNAP }, timing);
     });
 
     it("records no save on a preview", async () => {

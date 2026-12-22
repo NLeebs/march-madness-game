@@ -3,7 +3,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { cleanup } from "@testing-library/react";
 import type { AnyAction } from "@reduxjs/toolkit";
 import { SelectionSunday } from "@/src/components/RegularSeason/SelectionSunday";
-import { NUMBER_OF_AT_LARGE_TEAMS } from "@/src/constants";
+import { atLargeBids } from "@/src/functions";
 import { createFastStore } from "./helpers/fastStore";
 import { recordActions, renderWithStore } from "./helpers/renderWithStore";
 import { buildRecords } from "./helpers/runGame";
@@ -122,7 +122,7 @@ describe("Selection Sunday", () => {
   it("takes the top non-champions as at-large, last 4 to the 11-seed play-ins in descending score order", () => {
     const { store, actions } = run(baseRecords());
     // Non-champions in descending score order == league order.
-    const atLarge = nonChampions.slice(0, NUMBER_OF_AT_LARGE_TEAMS);
+    const atLarge = nonChampions.slice(0, atLargeBids(Object.keys(league.conferenceArrays).length));
     expect(atLarge).toHaveLength(68 - N);
     const expected = atLarge.slice(-4);
     expect(playins(actions, 11)).toEqual(expected);
@@ -132,7 +132,7 @@ describe("Selection Sunday", () => {
   it("builds a 60-team field sorted by score with 68 distinct teams in all", () => {
     const { store } = run(baseRecords());
     const { tournamentTeams, playinTeams } = store.getState().tournament;
-    const atLarge = nonChampions.slice(0, NUMBER_OF_AT_LARGE_TEAMS);
+    const atLarge = nonChampions.slice(0, atLargeBids(Object.keys(league.conferenceArrays).length));
     const expectedField = [
       ...champions.slice(0, N - 4),
       ...atLarge.slice(0, atLarge.length - 4),
@@ -193,7 +193,7 @@ describe("Selection Sunday", () => {
   });
 
   it("picks the most-wins team even when it is not first or top-scoring, and orders by score, not league order", () => {
-    const K = NUMBER_OF_AT_LARGE_TEAMS;
+    const K = atLargeBids(Object.keys(league.conferenceArrays).length);
     const t1 = league.conferenceArrays[confs[0]];
     // conf1: t1[5] is the sole 20-win team but has the lowest score of all (100).
     // t1[0] is now a non-champion with a bottom score (1), so it misses the cut.

@@ -1,26 +1,12 @@
-import type { Tables } from "@/types/database";
-import type { ConferenceMap, TeamStats } from "@/models/teamData";
+import type { ConferenceMap, TeamSeasonStatsRow, TeamStats } from "@/models/teamData";
 import { GameDataError } from "@/src/functions/generic/GameDataError";
-
-/** PostgREST select for `team_season_stats` with each row's team and conference key. */
-export const TEAM_SEASON_STATS_SELECT =
-  "*, teams(name, team_logo, mascot, primary_color, secondary_color, conferences(key))" as const;
-
-/** One row as `TEAM_SEASON_STATS_SELECT` returns it (pinned in tests/unit/models/databaseTypes.test.ts). */
-export type TeamSeasonStatsRow = Tables<"team_season_stats"> & {
-  teams:
-    | (Pick<Tables<"teams">, "name" | "team_logo" | "mascot" | "primary_color" | "secondary_color"> & {
-        conferences: Pick<Tables<"conferences">, "key"> | null;
-      })
-    | null;
-};
 
 function missing(teamId: string, field: string): GameDataError {
   return new GameDataError(`Team stats row is missing ${field}`, { teamId, field });
 }
 
 /**
- * Builds the Firebase-shaped `ConferenceMap` (conference key -> team name -> stats)
+ * Builds the game's `ConferenceMap` (conference key -> team name -> stats)
  * from Supabase stats rows. PostgREST may send numeric columns as strings, so every
  * number goes through `Number()`. Throws `GameDataError` on missing data; never fills defaults.
  */

@@ -5,7 +5,7 @@ import type { QueryData, SupabaseClient } from "@supabase/supabase-js";
 import {
   TEAM_SEASON_STATS_SELECT,
   type TeamSeasonStatsRow,
-} from "@/application/mappers/mapTeamSeasonStatsToConferenceMap";
+} from "@/models/teamData";
 import type { Database } from "@/types/database";
 import { supabase } from "@/infrastructure/db/supabaseClient";
 import { createSupabaseServiceRoleClient } from "@/infrastructure/db/supabaseServiceRole";

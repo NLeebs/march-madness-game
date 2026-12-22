@@ -1,6 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { numberOfConferences } from "@/src/components/Add-To-Firebase/teamStatURLUtils";
-import { NUMBER_OF_AT_LARGE_TEAMS } from "@/src/constants";
+import { atLargeBids } from "@/src/functions";
 import { teamScheduleActions } from "@/store";
 import { mulberry32, seedMathRandom } from "./helpers/rng";
 import { recordActions } from "./helpers/renderWithStore";
@@ -41,8 +40,8 @@ describe("buildLeague", () => {
   it("has the expected shape", () => {
     const league = buildLeague();
     expect(league.teamArray).toHaveLength(360);
-    expect(Object.keys(league.teamStats).length).toBe(numberOfConferences);
-    expect(NUMBER_OF_AT_LARGE_TEAMS).toBe(68 - numberOfConferences);
+    expect(Object.keys(league.teamStats).length).toBe(31);
+    expect(atLargeBids(31)).toBe(37);
 
     const sizes = Object.values(league.teamStats).map(
       (c) => Object.keys(c).length

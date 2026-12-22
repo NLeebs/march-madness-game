@@ -2,13 +2,15 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 import { GET } from "@/app/api/team-statistics/[yearId]/route";
 import { buildConferenceMap } from "@/tests/factories";
+import { ValidationError } from "@/utils/errorHandling";
 import type { ServerTiming } from "@/utils/api/serverTiming";
 
-const mockGetTeamStatisticsByYearId = vi.fn();
+const SNAP = "55555555-5555-4555-8555-555555555555";
+const mockGetTeamStatistics = vi.fn();
 
 vi.mock("@/application/useCases", () => ({
-  getTeamStatisticsByYearId: (...args: unknown[]) =>
-    mockGetTeamStatisticsByYearId(...args),
+  getTeamStatistics: (...args: unknown[]) =>
+    mockGetTeamStatistics(...args),
 }));
 
 
@@ -37,7 +39,7 @@ describe("GET /api/team-statistics/[yearId]", () => {
         acc: { Duke: {}, UNC: {} },
         bigTen: { Purdue: {} },
       });
-      mockGetTeamStatisticsByYearId.mockResolvedValue(mockStats);
+      mockGetTeamStatistics.mockResolvedValue({ snapshotId: SNAP, stats: mockStats });
 
       const response = await GET(createRequest("year-uuid-123"), {
         params: Promise.resolve({ yearId: "year-uuid-123" }),
@@ -49,24 +51,33 @@ describe("GET /api/team-statistics/[yearId]", () => {
     });
 
     it("should pass the yearId param to the use case", async () => {
-      mockGetTeamStatisticsByYearId.mockResolvedValue({});
+      mockGetTeamStatistics.mockResolvedValue({ snapshotId: SNAP, stats: {} });
 
       await GET(createRequest("specific-year-uuid"), {
         params: Promise.resolve({ yearId: "specific-year-uuid" }),
       });
 
-      expect(mockGetTeamStatisticsByYearId).toHaveBeenCalledWith(
-        "specific-year-uuid",
+      expect(mockGetTeamStatistics).toHaveBeenCalledWith(
+        { yearId: "specific-year-uuid" },
         expect.anything()
       );
-      expect(mockGetTeamStatisticsByYearId).toHaveBeenCalledTimes(1);
+      expect(mockGetTeamStatistics).toHaveBeenCalledTimes(1);
+    });
+
+    it("returns the stats only, not the snapshot id", async () => {
+      const mockStats = buildConferenceMap({ acc: { Duke: {} } });
+      mockGetTeamStatistics.mockResolvedValue({ snapshotId: SNAP, stats: mockStats });
+      const response = await GET(createRequest("y"), { params: Promise.resolve({ yearId: "y" }) });
+      const json = await parseResponse(response);
+      expect(json).toEqual(mockStats);
+      expect(json).not.toHaveProperty("snapshotId");
     });
 
     it("should return the full conference map structure", async () => {
       const mockStats = buildConferenceMap({
         acc: { Duke: { rpi: "0.90" } },
       });
-      mockGetTeamStatisticsByYearId.mockResolvedValue(mockStats);
+      mockGetTeamStatistics.mockResolvedValue({ snapshotId: SNAP, stats: mockStats });
 
       const response = await GET(createRequest("year-uuid"), {
         params: Promise.resolve({ yearId: "year-uuid" }),
@@ -82,7 +93,7 @@ describe("GET /api/team-statistics/[yearId]", () => {
 
   describe("error handling", () => {
     it("should return 500 when the use case throws a generic error", async () => {
-      mockGetTeamStatisticsByYearId.mockRejectedValue(
+      mockGetTeamStatistics.mockRejectedValue(
         new Error("Database connection failed")
       );
 
@@ -97,7 +108,7 @@ describe("GET /api/team-statistics/[yearId]", () => {
     });
 
     it("should return error response with correct structure and path", async () => {
-      mockGetTeamStatisticsByYearId.mockRejectedValue(
+      mockGetTeamStatistics.mockRejectedValue(
         new Error("Something broke")
       );
 
@@ -119,23 +130,19 @@ describe("GET /api/team-statistics/[yearId]", () => {
       );
     });
 
-    it("should return 500 when year is not found in Supabase", async () => {
-      mockGetTeamStatisticsByYearId.mockRejectedValue(
-        new Error("No year found for id: nonexistent-uuid")
+    it("should return 400 when the year has no published snapshot", async () => {
+      mockGetTeamStatistics.mockRejectedValue(
+        new ValidationError("No published team stats for year nonexistent-uuid")
       );
-
       const response = await GET(createRequest("nonexistent-uuid"), {
         params: Promise.resolve({ yearId: "nonexistent-uuid" }),
       });
-
-      expect(response.status).toBe(500);
-      const json = await parseResponse(response);
-      expect(json.error.message).toContain("No year found");
+      expect(response.status).toBe(400);
     });
 
-    it("should return 500 when Firebase team stats fetch fails", async () => {
-      mockGetTeamStatisticsByYearId.mockRejectedValue(
-        new Error("Error fetching team statistics by year from Firebase: 2025")
+    it("should return 500 when the stats load fails", async () => {
+      mockGetTeamStatistics.mockRejectedValue(
+        new Error("Error fetching team statistics: 2025")
       );
 
       const response = await GET(createRequest("year-uuid"), {
@@ -150,7 +157,7 @@ describe("GET /api/team-statistics/[yearId]", () => {
 
   describe("response format", () => {
     it("should return JSON content type", async () => {
-      mockGetTeamStatisticsByYearId.mockResolvedValue({});
+      mockGetTeamStatistics.mockResolvedValue({ snapshotId: SNAP, stats: {} });
 
       const response = await GET(createRequest("year-uuid"), {
         params: Promise.resolve({ yearId: "year-uuid" }),
@@ -162,7 +169,7 @@ describe("GET /api/team-statistics/[yearId]", () => {
     });
 
     it("should return empty object when no stats exist", async () => {
-      mockGetTeamStatisticsByYearId.mockResolvedValue({});
+      mockGetTeamStatistics.mockResolvedValue({ snapshotId: SNAP, stats: {} });
 
       const response = await GET(createRequest("year-uuid"), {
         params: Promise.resolve({ yearId: "year-uuid" }),
@@ -176,21 +183,21 @@ describe("GET /api/team-statistics/[yearId]", () => {
 
   describe("server timing", () => {
     it("a success carries the use case's phases and total", async () => {
-      mockGetTeamStatisticsByYearId.mockImplementation(
-        async (_yearId: string, timing: ServerTiming) => {
-          await timing.time("year", () => 0);
+      mockGetTeamStatistics.mockImplementation(
+        async (_args: unknown, timing: ServerTiming) => {
+          await timing.time("snapshot", () => 0);
           await timing.time("stats", () => 0);
-          return {};
+          return { snapshotId: SNAP, stats: {} };
         }
       );
       const response = await GET(createRequest("y"), {
         params: Promise.resolve({ yearId: "y" }),
       });
-      expect(phaseNames(response)).toEqual(["year", "stats", "total"]);
+      expect(phaseNames(response)).toEqual(["snapshot", "stats", "total"]);
     });
 
     it("a 500 carries total", async () => {
-      mockGetTeamStatisticsByYearId.mockRejectedValue(new Error("db down"));
+      mockGetTeamStatistics.mockRejectedValue(new Error("db down"));
       const response = await GET(createRequest("y"), {
         params: Promise.resolve({ yearId: "y" }),
       });

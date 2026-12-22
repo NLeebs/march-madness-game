@@ -37,7 +37,6 @@
     ".next/types/**/*.ts",
     "**/*.ts",
     "**/*.tsx",
-    "scripts/migrations/firebaseToSupabaseTeamMigration.js",
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [

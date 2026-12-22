@@ -12,6 +12,7 @@ export type ServerTimingPhase =
   | "load"
   | "rules"
   | "year"
+  | "snapshot"
   | "stats"
   | "teams"
   | "rounds"

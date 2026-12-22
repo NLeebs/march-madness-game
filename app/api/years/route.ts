@@ -4,8 +4,7 @@ import { unstable_cache } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 
 // Rendered per request, so a build never fetches data. The data cache and the
-// CDN keep the reads (Supabase and the whole Firebase
-// team-statistics collection) to about one an hour.
+// CDN keep the Supabase reads to about one an hour.
 export const dynamic = "force-dynamic";
 
 const ONE_HOUR = 3600;

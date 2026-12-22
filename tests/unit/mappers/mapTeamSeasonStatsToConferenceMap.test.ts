@@ -1,10 +1,7 @@
 import { describe, it, expect } from "vitest";
-import {
-  mapTeamSeasonStatsToConferenceMap,
-  type TeamSeasonStatsRow,
-} from "@/application/mappers/mapTeamSeasonStatsToConferenceMap";
+import { mapTeamSeasonStatsToConferenceMap } from "@/application/mappers/mapTeamSeasonStatsToConferenceMap";
 import { GameDataError } from "@/src/functions/generic/GameDataError";
-import type { ConferenceMap } from "@/models/teamData";
+import type { ConferenceMap, TeamSeasonStatsRow } from "@/models/teamData";
 
 type TeamPart = NonNullable<TeamSeasonStatsRow["teams"]>;
 
