@@ -175,6 +175,25 @@ PR #45's preview (real Supabase and Firebase), laptop viewport, 5 cold runs (eac
 - Firebase is slow only cold: the first read in a cold function takes about 0.9 s and is the largest part of the Start screen's 1.4 s stats request. Warm it is about 0.1 s. Step 1c removes that cold cost from the Start screen; it will not make Start -> season much faster.
 - The rest of the cold Start-screen wait (about 4.5 s of 6.1 s) is page load, `/api/years` and function cold starts, outside the stats code.
 
+### After step 1c (2026-12-22)
+
+PR #47's preview (real Supabase, no Firebase), 2560 px viewport. Each year 2023-2026 played from Start to the recap (no errors; 2023 and 2024 seed 60 + 4 + 4). "Cache cold" is the first stats request for a snapshot after the deploy (4 runs, one per year); not the 12-minute-idle method of step 0, so function cold starts are not in it. Median / worst:
+
+| | Cache cold | Warm |
+|---|---|---|
+| Click Start until the season screen | | 1.38 s / 1.42 s |
+| `/api/team-statistics` server total | 0.49 s / 0.86 s | 0.14 s / 0.34 s |
+| of which the snapshot lookup (`snapshot`, not cached) | 0.10 s / 0.18 s | 0.12 s / 0.22 s |
+| of which the stats read (`stats`, cached per snapshot) | 0.39 s / 0.68 s | 0.018 s / 0.12 s |
+| `/api/season` server total | | 1.11 s / 1.19 s |
+| of which the season simulation (`sim`) | | 0.81 s / 0.88 s |
+| of which `snapshot` + `stats` | | 0.14 s / 0.15 s |
+| `/api/bracket/simulation` server total | | 0.31 s / 0.44 s |
+
+- The stats read is now about 18 ms warm (Firebase: 0.11 s) and at most 0.7 s on a cache miss (Firebase cold: 0.9 s), and a miss happens only on the first read of a snapshot from the data cache, not on every cold function.
+- The uncached latest-snapshot lookup (about 0.1 s) is now most of the Start screen's stats request. It could be cached for a short time if that ever matters; step 6 decides with in-season publishing.
+- Start -> season is unchanged within noise (1.3-1.4 s): the season simulation is still most of it, as step 0 predicted.
+
 Each step is its own branch and PR with its own spec. Order: measure, then get Firebase out (the owner's first priority), then build the new pipeline on top.
 
 | # | Step | Notes |
