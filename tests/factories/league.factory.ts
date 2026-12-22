@@ -17,8 +17,8 @@ export interface League {
 
 const TOTAL_TEAMS = 360;
 /**
- * Fixed so the fixture (and every pin built on it) does not depend on the
- * legacy scraping config. Matches the real data's conference count.
+ * Fixed so the fixture (and every pin built on it) stays stable. Matches the
+ * 2025-2026 data's conference count.
  */
 const NUMBER_OF_CONFERENCES = 31;
 const LEAGUE_SEED = 20240311;

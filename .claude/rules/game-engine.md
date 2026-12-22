@@ -60,7 +60,7 @@ Gameplay changes regenerate pins too, with the same command, one commit per chan
 ## Helpers and fixture
 
 - `tests/factories/league.factory.ts`:
-  - `buildLeague()` builds a deterministic 360-team league with 31 conferences (hard-coded, matching real data; don't derive it from the legacy scraping config), rank-string RPI 1..360 and quality-skewed stats;
+  - `buildLeague()` builds a deterministic 360-team league with 31 conferences (hard-coded to match the 2025-2026 data), rank-string RPI 1..360 and quality-skewed stats;
   - `configureStoreForLeague(store, league)` dispatches the same setup as `StartScreen`.
 - `store/store.ts` `createAppStore({ preloadedState, extraMiddleware, devChecks })` gives a fresh store per test.
   - `tests/game/helpers/fastStore.ts` `createFastStore()` turns off Redux Toolkit's dev checks, which walk the whole state on every dispatch and make full-game tests slow. The season replays one `addRegularSeasonWeekResults` per week.
