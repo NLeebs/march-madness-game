@@ -6,7 +6,6 @@ import { createSupabaseAnonClient } from "@/infrastructure/db/supabaseAnon";
 import { GameDataError } from "@/src/functions/generic/GameDataError";
 
 vi.mock("@/infrastructure/db/supabaseAnon", () => ({ createSupabaseAnonClient: vi.fn() }));
-vi.mock("@/src/firebase/config", () => ({ default: {} }));
 
 type Result = { data: unknown; error: { message: string } | null };
 type Client = SupabaseClient<Database>;

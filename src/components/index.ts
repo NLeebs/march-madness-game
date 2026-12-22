@@ -1,4 +1,3 @@
-export * from "./Add-To-Firebase";
 export * from "./Dashboard";
 export * from "./General";
 export * from "./Graphics";

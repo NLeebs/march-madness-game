@@ -6,7 +6,7 @@ function missing(teamId: string, field: string): GameDataError {
 }
 
 /**
- * Builds the Firebase-shaped `ConferenceMap` (conference key -> team name -> stats)
+ * Builds the game's `ConferenceMap` (conference key -> team name -> stats)
  * from Supabase stats rows. PostgREST may send numeric columns as strings, so every
  * number goes through `Number()`. Throws `GameDataError` on missing data; never fills defaults.
  */

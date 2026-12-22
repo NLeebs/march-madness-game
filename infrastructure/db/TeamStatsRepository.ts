@@ -1,8 +1,5 @@
-import db from "@/src/firebase/config";
-import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
-import { ConferenceMap } from "@/models";
 import { TEAM_SEASON_STATS_SELECT, type TeamSeasonStatsRow } from "@/models/teamData";
 import { GameDataError } from "@/src/functions/generic/GameDataError";
 import { createSupabaseAnonClient } from "@/infrastructure/db/supabaseAnon";
@@ -57,29 +54,5 @@ export class TeamStatsRepository {
       .eq("status", "published");
     if (error) throw new Error("Failed to fetch years with published stats: " + error.message);
     return [...new Set((data ?? []).map((row) => row.year_id))];
-  }
-
-  async getYears(): Promise<string[]> {
-    const teamStatsCollection = collection(db, "team-statistics");
-    const teamStatsSnapshot = await getDocs(teamStatsCollection);
-
-    if (teamStatsSnapshot.empty) {
-      throw new Error("Error fetching team statistics years from Firebase");
-    }
-
-    return teamStatsSnapshot.docs.map((doc) => doc.id);
-  }
-
-  async getTeamStatsByYearId(year: number): Promise<ConferenceMap> {
-    const teamStatsRef = doc(db, "team-statistics", `${year}`);
-    const teamStatsSnapshot = await getDoc(teamStatsRef);
-
-    if (teamStatsSnapshot.exists()) {
-      return teamStatsSnapshot.data() as ConferenceMap;
-    } else {
-      throw new Error(
-        `Error fetching team statistics by year from Firebase: ${year}`
-      );
-    }
   }
 }
