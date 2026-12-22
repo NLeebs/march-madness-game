@@ -8,6 +8,9 @@ export const E2E_PORT = 3100;
  */
 export const E2E_SIGNING_SECRET = "e2e-only-field-token-signing-secret-0000";
 
+/** Fixed snapshot id the fake backend names in the field tokens it signs. */
+export const FAKE_SNAPSHOT_ID = "99999999-9999-4999-8999-999999999999";
+
 /**
  * Environment of the app under test. `NEXT_PUBLIC_*` values are inlined at build time, so the
  * build (`scripts/e2e/build.mts`) and the server (`playwright.config.ts` webServer) both use this.

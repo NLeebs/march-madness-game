@@ -1,5 +1,5 @@
 import { TournamentRepository } from "@/infrastructure/db/TournamentRepository";
-import { getTeamStatisticsByYearId } from "@/application/useCases/team/GetTeamStatisticsByYearId";
+import { getTeamStatistics } from "@/application/useCases/team/GetTeamStatistics";
 import { simulateSeason } from "@/src/functions/regularSeason/simulateSeason";
 import {
   compactSeason,
@@ -24,7 +24,7 @@ export async function playSeason(
     timing.time("rules", () =>
       new TournamentRepository().findBracketScoringRulesByYearId(yearId)
     ),
-    getTeamStatisticsByYearId(yearId, timing),
+    getTeamStatistics({ yearId }, timing),
   ]);
   // An unknown year is a ValidationError even if the stats load failed too.
   if (rules.status === "fulfilled" && rules.value === null) {
@@ -32,7 +32,7 @@ export async function playSeason(
   }
   if (rules.status === "rejected") throw rules.reason;
   if (stats.status === "rejected") throw stats.reason;
-  const teamStats = stats.value;
+  const { snapshotId, stats: teamStats } = stats.value;
   const wire = await timing.time("sim", () =>
     compactSeason(simulateSeason(teamStats, Math.random))
   );
@@ -41,6 +41,7 @@ export async function playSeason(
   const fieldToken = await timing.time("sign", () =>
     signFieldToken({
       yearId,
+      snapshotId,
       field: {
         tournamentTeams: selection.field,
         playinTeams: {

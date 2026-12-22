@@ -27,7 +27,7 @@ import {
   dashboardUserStats,
   isDashboardYearId,
 } from "../fixtures/dashboard";
-import { E2E_SIGNING_SECRET } from "./env";
+import { E2E_SIGNING_SECRET, FAKE_SNAPSHOT_ID } from "./env";
 import { FAKE_USER, installFakeAuth } from "./fakeAuth";
 import { apiError, checkSimulationRequest } from "./simulationRequest";
 
@@ -200,6 +200,7 @@ export async function installFakeBackend(
         fieldToken: signFieldToken(
           {
             yearId: body.yearId,
+            snapshotId: FAKE_SNAPSHOT_ID,
             field: {
               tournamentTeams: selection.field,
               playinTeams: {

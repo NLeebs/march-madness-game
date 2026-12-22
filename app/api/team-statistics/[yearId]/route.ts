@@ -1,4 +1,4 @@
-import { getTeamStatisticsByYearId } from "@/application/useCases";
+import { getTeamStatistics } from "@/application/useCases";
 import { handleApiError } from "@/utils/errorHandling";
 import { NextRequest, NextResponse } from "next/server";
 import { createServerTiming, withServerTiming } from "@/utils/api/serverTiming";
@@ -10,8 +10,8 @@ export async function GET(
   const timing = createServerTiming();
   const { yearId } = await params;
   try {
-    const teamStats = await getTeamStatisticsByYearId(yearId, timing);
-    return withServerTiming(NextResponse.json(teamStats, { status: 200 }), timing);
+    const { stats } = await getTeamStatistics({ yearId }, timing);
+    return withServerTiming(NextResponse.json(stats, { status: 200 }), timing);
   } catch (error) {
     return withServerTiming(
       handleApiError(error, `/api/team-statistics/${yearId}`),
