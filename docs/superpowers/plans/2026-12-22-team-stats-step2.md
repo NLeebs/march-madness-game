@@ -26,7 +26,7 @@
 - New programs get `slug = public.program_slug(school)` inside the database. The script only predicts a slug (same rule) to report a clash in a dry run; the database's value is the one stored.
 - `sync_season_teams`: `security invoker`, `set search_path = ''`, execute revoked from `public, anon, authenticated`, granted to `service_role`; strict like `ingest_team_stat_snapshot` (unknown keys, wrong types, bad uuids raise `22023`).
 - Exit codes: 0 = ran (changes or not), 1 = failed. "Needs attention before a snapshot" items (no logo, no primary colour, no mascot) never fail a sync.
-- Fixtures come from files already recorded in `C:/Users/Nathan.Lieberman/AppData/Local/Temp/claude/s/163389252284/scratchpad/cbbd/`: CBBD `teams2026.json`, `teams2027.json`, `conferences.json` (trimmed), and `ours-2026.json` (our 363 hosted 2026 rows: `name, slug, conference` (key), `team_logo, mascot, primary_color, secondary_color`). Never re-record by calling the API or the hosted database.
+- Fixtures come from files already recorded in `.superpowers/sdd/2026-12-22-team-stats-step2/recorded/` (git-ignored plan workspace; also holds CBBD's OpenAPI spec as `spec.json`): CBBD `teams2026.json`, `teams2027.json`, `conferences.json` (trimmed), and `ours-2026.json` (our 363 hosted 2026 rows: `name, slug, conference` (key), `team_logo, mascot, primary_color, secondary_color`). Never re-record by calling the API or the hosted database.
 
 ## Review Focus
 
@@ -104,7 +104,7 @@ Order inside the function (one transaction, it's one function call): validate ev
   ```
   An uncached `teams`/`conferences` call that was not covered by `reserve` throws `CbbdError` ("request not reserved") before any fetch, so no code path can skip the guard.
 
-- [ ] **Step 1: Write the fixtures.** From the scratchpad files, keep only `id, school, mascot, primaryColor, secondaryColor, conferenceId, conference` per team (all 365 teams of each season), and `id, name, abbreviation, shortName` per conference. `info.json`: `{"patronLevel":0,"resetAt":"2027-01-01T00:00:00.000Z","sharedPool":true,"products":["cfb","cbb"],"tierName":"Free","monthlyLimit":1000,"remainingCalls":1000,"usedCalls":0}`.
+- [ ] **Step 1: Write the fixtures.** From the recorded files, keep only `id, school, mascot, primaryColor, secondaryColor, conferenceId, conference` per team (all 365 teams of each season), and `id, name, abbreviation, shortName` per conference. `info.json`: `{"patronLevel":0,"resetAt":"2027-01-01T00:00:00.000Z","sharedPool":true,"products":["cfb","cbb"],"tierName":"Free","monthlyLimit":1000,"remainingCalls":1000,"usedCalls":0}`.
 - [ ] **Step 2: Write failing tests.** `schemas.test.ts`: each fixture parses; `teams-2027` has 365 teams, 32 distinct `conference` values; a team missing `school` fails with a zod issue naming `school`; extra fields (`logos`, `currentVenue`) are dropped. `client.test.ts` (fake `fetch`, `now` fixed at `2026-12-22T15:00:00Z`, `sleep` recorded, temp dir from `fs.mkdtemp`):
   - sends `Authorization: Bearer test-key` to `https://api.collegebasketballdata.com/teams?season=2027`;
   - `reserve([teams 2027, conferences])` with `remainingCalls: 201` throws `CbbdError` whose message contains `201` and `200`; with `202` it resolves `{ uncached: 2, remainingCalls: 202 }`; `remainingCalls: null` resolves;
@@ -144,7 +144,7 @@ Order inside the function (one transaction, it's one function call): validate ev
 
 **Files:**
 - Create: `pipeline/config/cbbd-links.json`, `models/teamRegistry/RegistryRows.ts`, `models/teamRegistry/index.ts` (export from `models/index.ts`), `pipeline/registry/types.ts`, `pipeline/registry/linkFile.ts`, `pipeline/registry/link.ts`
-- Create: `tests/fixtures/cbbd/ours-2026.json` (copy of the scratchpad file), `tests/unit/pipeline/registry/link.test.ts`, `tests/unit/pipeline/registry/linkFile.test.ts`, `tests/factories/teamRegistry.factory.ts` (export from `tests/factories/index.ts`; builds programs, conferences and teams from `ours-2026.json`)
+- Create: `tests/fixtures/cbbd/ours-2026.json` (copy of the recorded file), `tests/unit/pipeline/registry/link.test.ts`, `tests/unit/pipeline/registry/linkFile.test.ts`, `tests/factories/teamRegistry.factory.ts` (export from `tests/factories/index.ts`; builds programs, conferences and teams from `ours-2026.json`)
 
 **Interfaces:**
 - Produces (`models/teamRegistry/RegistryRows.ts`, so `infrastructure/` can use them without importing `pipeline/`; `pipeline/registry/types.ts` re-exports them and adds `LinkFile`), built from generated row types (`Database["public"]["Tables"][...]["Row"]` picks, no hand-written column types):
@@ -286,7 +286,7 @@ Sections in this order, each omitted when empty: `# Team sync <season> (<frozen|
 - Nothing else committed from the rehearsal.
 
 - [ ] **Step 1: Local rehearsal.** `npx supabase start` (full stack; `--local` needs `API_URL`), `npx supabase db reset`. Insert, by SQL against the local database only, years 2026 and 2027 and the 32 conferences with their `key` values (names: our hosted names; `is_power_conference` false is fine). Run `npm run stats:sync-teams -- --season 2027 --local --write`. Expected: exit 0; report shows 32 conferences linked, 365 programs created (local has no programs), 365 teams added, the moves section empty (no previous season locally), Le Moyne under needs attention. Run it again: exit 0, "used this run: 0", no `## Written` changes (all counts 0, or the write skipped), and `select count(*) from stats.input_changes` unchanged between the runs.
-- [ ] **Step 2: Hosted dry runs (read-only).** `npm run stats:sync-teams -- --season 2026` and `-- --season 2027`. Expected 2026: frozen, 363 program links + 32 conference links planned, `Differs from CBBD` populated, `cbbdOnly` Le Moyne and New Haven. Expected 2027: "no years row yet", 365 teams planned, 27 moved, 3 new programs, St. Francis (PA) not in 2027. Save both reports to the scratchpad for the PR description. At most 4 CBBD calls in all today.
+- [ ] **Step 2: Hosted dry runs (read-only).** `npm run stats:sync-teams -- --season 2026` and `-- --season 2027`. Expected 2026: frozen, 363 program links + 32 conference links planned, `Differs from CBBD` populated, `cbbdOnly` Le Moyne and New Haven. Expected 2027: "no years row yet", 365 teams planned, 27 moved, 3 new programs, St. Francis (PA) not in 2027. Save both reports in the plan workspace for the PR description. At most 4 CBBD calls in all today.
 - [ ] **Step 3: Update `docs/TEAM-STATS-PIPELINE.md`:**
   - step 2 row: **Done (PR #<n>)**: client, link file, `stats:sync-teams`, `sync_season_teams`; CBBD season = our year (verified); from 2027 team name, mascot and colours come from CBBD (owner, 2026-12-22); logos and conference names stay ours; a season freezes at its first published snapshot, so the cache-key note becomes "not needed: frozen years are never changed"; hosted runs after merge: 2026 links, 2027 after January 1.
   - step 1c row: remove "; before that, record the update time of the Firebase 2026 document (the scrape window step 4 needs, see "To investigate")".
