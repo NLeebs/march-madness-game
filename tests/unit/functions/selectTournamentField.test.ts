@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { GameDataError, selectTournamentField } from "@/src/functions";
-import { NUMBER_OF_AT_LARGE_TEAMS } from "@/src/constants";
-import { buildLeague } from "@/tests/factories";
+import { GameDataError, atLargeBids, selectTournamentField } from "@/src/functions";
+import { buildLeague, splitConference } from "@/tests/factories";
 import { buildRecords } from "@/tests/game/helpers/runGame";
 
 const league = buildLeague();
@@ -13,7 +12,7 @@ const firstOf = (c: string) => confArrs[c][0];
 const champions = confs.map(firstOf);
 const idx = (t: string) => allTeams.indexOf(t);
 const nonChampions = allTeams.filter((t) => !champions.includes(t));
-const K = NUMBER_OF_AT_LARGE_TEAMS;
+const K = atLargeBids(N);
 
 // First team of each conference wins 20, the rest 10; score falls with league index.
 const baseRecords = () =>
@@ -21,6 +20,56 @@ const baseRecords = () =>
     wins: champions.includes(team) ? 20 : 10,
     score: 1000 - i,
   }));
+
+/** `count` conferences of `size` teams each, with records: first team of each wins 20. */
+function smallLeague(count: number, size: number) {
+  const arrays: Record<string, string[]> = {};
+  const records: Parameters<typeof selectTournamentField>[0] = {};
+  let n = 0;
+  for (let c = 0; c < count; c++) {
+    arrays[`c${c}`] = [];
+    for (let k = 0; k < size; k++) {
+      const team = `t${n++}`;
+      arrays[`c${c}`].push(team);
+      records[team] = {
+        wins: k === 0 ? 20 : 10,
+        tournamentSelectionScore: 1000 - n,
+      } as Parameters<typeof selectTournamentField>[0][string];
+    }
+  }
+  return { records, arrays };
+}
+
+describe("at-large bids follow the conferences", () => {
+  it("with 32 conferences: 60 in the field, 4 + 4 play-ins, every champion in", () => {
+    const l32 = splitConference(buildLeague(), "conf01");
+    expect(Object.keys(l32.conferenceArrays)).toHaveLength(32);
+    const r = selectTournamentField(
+      buildRecords(l32, (t, i) => ({ wins: 10, score: 1000 - i })),
+      l32.conferenceArrays
+    );
+    expect(r.field).toHaveLength(60);
+    expect(r.elevenSeedPlayins).toHaveLength(4);
+    expect(r.sixteenSeedPlayins).toHaveLength(4);
+    const everyone = [...r.field, ...r.elevenSeedPlayins, ...r.sixteenSeedPlayins];
+    expect(new Set(everyone).size).toBe(68);
+    for (const c of r.conferenceChampions) expect(everyone).toContain(c);
+  });
+  it("atLargeBids is 68 minus the conference count", () => {
+    expect(atLargeBids(31)).toBe(37);
+    expect(atLargeBids(32)).toBe(36);
+  });
+  it("throws GameDataError when conferences leave fewer than 4 at-large bids", () => {
+    // 65 two-team conferences -> 3 at-large bids
+    const { records, arrays } = smallLeague(65, 2);
+    expect(() => selectTournamentField(records, arrays)).toThrow(GameDataError);
+  });
+  it("throws GameDataError with fewer conferences than the 4 champion play-ins", () => {
+    const { records, arrays } = smallLeague(3, 30);
+    expect(() => selectTournamentField(records, arrays)).toThrow(GameDataError);
+    expect(() => selectTournamentField(records, arrays)).toThrow(/Too few conferences/);
+  });
+});
 
 describe("selectTournamentField", () => {
   it("picks each conference's most-wins team, in conference-key order", () => {
@@ -214,7 +263,7 @@ describe("selectTournamentField", () => {
         expect(err).toBeInstanceOf(GameDataError);
         expect((err as GameDataError).details).toEqual({
           nonChampions: confs.length,
-          atLargeSpots: NUMBER_OF_AT_LARGE_TEAMS,
+          atLargeSpots: atLargeBids(N),
         });
       });
     });

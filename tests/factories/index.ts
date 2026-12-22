@@ -27,6 +27,7 @@ export { buildSeedPerformance } from "./seedPerformance.factory";
 export { buildRound } from "./round.factory";
 
 export { buildLeague, configureStoreForLeague } from "./league.factory";
+export { splitConference } from "./splitConference";
 export type { League } from "./league.factory";
 
 export { chalkPicks } from "./picks.factory";
