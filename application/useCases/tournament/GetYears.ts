@@ -5,21 +5,21 @@ import { TeamStatsRepository } from "@/infrastructure/db/TeamStatsRepository";
 
 export async function getYears(): Promise<Pick<YearSupabase, "id" | "year">[]> {
   // Public reference data: no session, so the route can cache it.
-  const tournamentRepository = new TournamentRepository(createSupabaseAnonClient());
-  const teamStatsRepository = new TeamStatsRepository();
+  const anonClient = createSupabaseAnonClient();
+  const tournamentRepository = new TournamentRepository(anonClient);
+  const teamStatsRepository = new TeamStatsRepository(anonClient);
 
-  // allSettled, not all: when both loads fail, report the Supabase error
+  // allSettled, not all: when both loads fail, report the years error
   // (the primary source) whichever one fails first.
-  const [tournamentLoad, teamStatsLoad] = await Promise.allSettled([
+  const [yearsLoad, publishedLoad] = await Promise.allSettled([
     tournamentRepository.getYears(),
-    teamStatsRepository.getYears(),
+    teamStatsRepository.getYearIdsWithPublishedSnapshot(),
   ]);
-  const tournamentYears = settled(tournamentLoad);
-  const teamStatsYears = settled(teamStatsLoad);
+  const years = settled(yearsLoad);
+  const publishedYearIds = new Set(settled(publishedLoad));
 
-  return tournamentYears.filter((year) =>
-    teamStatsYears.includes(String(year.year))
-  );
+  // A year is listed only once it has a published stats snapshot.
+  return years.filter((year) => publishedYearIds.has(year.id));
 }
 
 function settled<T>(result: PromiseSettledResult<T>): T {

@@ -1,10 +1,11 @@
 import { TournamentRepository } from "@/infrastructure/db/TournamentRepository";
+import { TeamStatsRepository } from "@/infrastructure/db/TeamStatsRepository";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { getYears } from "@/application/useCases";
 import { buildYear } from "@/tests/factories";
 
 const mockGetYears = vi.fn();
-const mockGetTeamStatsYears = vi.fn();
+const mockGetPublishedYearIds = vi.fn();
 
 const anonClient = vi.hoisted(() => ({ anon: true }));
 
@@ -23,7 +24,7 @@ vi.mock("@/infrastructure/db/TournamentRepository", () => ({
 vi.mock("@/infrastructure/db/TeamStatsRepository", () => ({
   TeamStatsRepository: vi.fn().mockImplementation(function () {
     return {
-      getYears: mockGetTeamStatsYears,
+      getYearIdsWithPublishedSnapshot: mockGetPublishedYearIds,
     };
   }),
 }));
@@ -33,130 +34,89 @@ describe("getYears", () => {
     vi.clearAllMocks();
   });
 
-  it("reads with the cookie-less anon client, so the result can be cached", async () => {
+  it("builds both repositories with the cookie-less anon client, so the result can be cached", async () => {
     mockGetYears.mockResolvedValue([]);
+    mockGetPublishedYearIds.mockResolvedValue([]);
 
     await getYears();
 
     expect(TournamentRepository).toHaveBeenCalledWith(anonClient);
+    expect(TeamStatsRepository).toHaveBeenCalledWith(anonClient);
   });
 
-  it("should return only years that exist in both repositories", async () => {
-    const tournamentYears = [
-      buildYear({ id: "id-1", year: 2023 }),
-      buildYear({ id: "id-2", year: 2024 }),
-      buildYear({ id: "id-3", year: 2025 }),
+  it("hides a year that has no published snapshot yet (the January 1 cron case)", async () => {
+    const years = [
+      buildYear({ id: "id-2025", year: 2025 }),
+      buildYear({ id: "id-2026", year: 2026 }),
+      buildYear({ id: "id-2027", year: 2027 }),
     ];
-    mockGetYears.mockResolvedValue(tournamentYears);
-    mockGetTeamStatsYears.mockResolvedValue(["2023", "2025"]);
+    mockGetYears.mockResolvedValue(years);
+    mockGetPublishedYearIds.mockResolvedValue(["id-2025", "id-2026"]);
 
     const result = await getYears();
 
-    expect(result).toEqual([tournamentYears[0], tournamentYears[2]]);
+    expect(result).toEqual([years[0], years[1]]);
   });
 
-  it("should return all tournament years when all have matching team stats", async () => {
-    const tournamentYears = [
-      buildYear({ id: "id-1", year: 2024 }),
-      buildYear({ id: "id-2", year: 2025 }),
+  it("keeps the order the years repository returned (oldest first)", async () => {
+    const years = [
+      buildYear({ id: "a", year: 2023 }),
+      buildYear({ id: "b", year: 2024 }),
     ];
-    mockGetYears.mockResolvedValue(tournamentYears);
-    mockGetTeamStatsYears.mockResolvedValue(["2024", "2025"]);
+    mockGetYears.mockResolvedValue(years);
+    mockGetPublishedYearIds.mockResolvedValue(["b", "a"]);
 
-    const result = await getYears();
-
-    expect(result).toEqual(tournamentYears);
+    expect(await getYears()).toEqual(years);
   });
 
-  it("should return an empty array when no years overlap", async () => {
-    mockGetYears.mockResolvedValue([
-      buildYear({ year: 2023 }),
-      buildYear({ year: 2024 }),
-    ]);
-    mockGetTeamStatsYears.mockResolvedValue(["2020", "2021"]);
+  it("returns an empty array when no year has a published snapshot", async () => {
+    mockGetYears.mockResolvedValue([buildYear({ id: "a", year: 2024 })]);
+    mockGetPublishedYearIds.mockResolvedValue([]);
 
-    const result = await getYears();
-
-    expect(result).toEqual([]);
+    expect(await getYears()).toEqual([]);
   });
 
-  it("should return an empty array when tournament years is empty", async () => {
+  it("returns an empty array when there are no years", async () => {
     mockGetYears.mockResolvedValue([]);
-    mockGetTeamStatsYears.mockResolvedValue(["2024", "2025"]);
+    mockGetPublishedYearIds.mockResolvedValue(["a"]);
 
-    const result = await getYears();
-
-    expect(result).toEqual([]);
+    expect(await getYears()).toEqual([]);
   });
 
-  it("should return an empty array when team stats years is empty", async () => {
-    mockGetYears.mockResolvedValue([buildYear({ year: 2024 })]);
-    mockGetTeamStatsYears.mockResolvedValue([]);
-
-    const result = await getYears();
-
-    expect(result).toEqual([]);
-  });
-
-  it("should compare tournament year numbers against string team stats years", async () => {
-    const tournamentYears = [buildYear({ id: "id-1", year: 2025 })];
-    mockGetYears.mockResolvedValue(tournamentYears);
-    mockGetTeamStatsYears.mockResolvedValue(["2025"]);
-
-    const result = await getYears();
-
-    expect(result).toEqual(tournamentYears);
-  });
-
-  it("should call both repositories", async () => {
-    mockGetYears.mockResolvedValue([]);
-    mockGetTeamStatsYears.mockResolvedValue([]);
-
-    await getYears();
-
-    expect(mockGetYears).toHaveBeenCalledTimes(1);
-    expect(mockGetTeamStatsYears).toHaveBeenCalledTimes(1);
-  });
-
-  it("should start both repository loads before either finishes", async () => {
+  it("starts both loads before either finishes", async () => {
     mockGetYears.mockReturnValueOnce(new Promise(() => {}));
-    mockGetTeamStatsYears.mockResolvedValue([]);
+    mockGetPublishedYearIds.mockResolvedValue([]);
 
     void getYears();
     await Promise.resolve();
 
-    expect(mockGetTeamStatsYears).toHaveBeenCalledTimes(1);
+    expect(mockGetPublishedYearIds).toHaveBeenCalledTimes(1);
   });
 
-  it("should propagate errors from TournamentRepository", async () => {
+  it("propagates errors from the years load", async () => {
     mockGetYears.mockRejectedValue(
       new Error("Failed to fetch years: connection refused"),
     );
+    mockGetPublishedYearIds.mockResolvedValue([]);
 
     await expect(getYears()).rejects.toThrow("Failed to fetch years");
   });
 
-  it("should report the TournamentRepository error when both loads fail, even if team stats fails first", async () => {
+  it("reports the years error when both loads fail, even if the snapshot load fails first", async () => {
     mockGetYears.mockReturnValueOnce(
       new Promise((_, reject) =>
         setTimeout(() => reject(new Error("Failed to fetch years: connection refused")), 0),
       ),
     );
-    mockGetTeamStatsYears.mockRejectedValue(
-      new Error("Error fetching team statistics years from Firebase"),
-    );
+    mockGetPublishedYearIds.mockRejectedValue(new Error("Failed to fetch snapshot years"));
 
     await expect(getYears()).rejects.toThrow("Failed to fetch years");
   });
 
-  it("should propagate errors from TeamStatsRepository", async () => {
+  it("propagates errors from the snapshot load", async () => {
     mockGetYears.mockResolvedValue([]);
-    mockGetTeamStatsYears.mockRejectedValue(
-      new Error("Error fetching team statistics years from Firebase"),
-    );
+    mockGetPublishedYearIds.mockRejectedValue(new Error("Failed to fetch snapshot years"));
 
-    await expect(getYears()).rejects.toThrow(
-      "Error fetching team statistics years from Firebase",
-    );
+    await expect(getYears()).rejects.toThrow("Failed to fetch snapshot years");
   });
 });
