@@ -18,8 +18,7 @@ Live at **https://www.madnessgame.app**.
 - [Next.js 16](https://nextjs.org/) (App Router) with React 19 and TypeScript (strict)
 - Redux Toolkit for the in-browser game state, TanStack Query for server data
 - Tailwind CSS, shadcn/ui and framer-motion
-- [Supabase](https://supabase.com/) (Postgres, Auth, row level security) for players, brackets and stats
-- Firebase (legacy) for team statistics
+- [Supabase](https://supabase.com/) (Postgres, Auth, row level security) for team statistics, players, brackets and dashboard stats
 - Sentry for crash reports
 - Vitest, Playwright and pgTAP for tests
 - Deployed on Vercel
@@ -40,15 +39,16 @@ Put these in `.env.local` (it is gitignored):
 
 | Variable | Notes |
 |---|---|
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Your Supabase project (or a local one from `npx supabase start`) |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Your Supabase project. A local database (`npx supabase start`) has no team stats until the stats pipeline lands, so no year is playable there: develop against the hosted project |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server only. Used to save brackets and count rate limits |
 | `GAME_SIGNING_SECRET` | Server only, at least 32 characters, a different value per environment. Signs the tournament field; without it every new game fails |
 | `NEXT_PUBLIC_APP_URL` | The site's origin, used for the API origin check. Optional `NEXT_PUBLIC_STAGING_URL` |
 | `NEXT_PUBLIC_BROWSER_ANON_KEY` | localStorage key for the anonymous player id |
-| `NEXT_PUBLIC_FIREBASE_*` | Firebase project that holds the team statistics |
 | `NEXT_PUBLIC_SENTRY_DSN` | Optional. Leave unset to keep crash reporting off (dev, CI and tests run this way) |
 
 `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` are only needed in the deploy build, to upload source maps.
+
+Team statistics for 2023-2026 are in the hosted database. There is no way to load a new season yet: that arrives with the stats pipeline ([`docs/TEAM-STATS-PIPELINE.md`](docs/TEAM-STATS-PIPELINE.md)).
 
 ## Scripts
 
