@@ -167,7 +167,7 @@ function teamNamesWithStats(teamStats: ConferenceMap): Set<string> {
   );
 }
 
-/** The value of a settled load, rethrowing its error (a server error) if it failed. */
+/** The value of a settled load, rethrowing its error if it failed (a server error, or a ValidationError -> 400 from the stats load). */
 function settled<T>(result: PromiseSettledResult<T>): T {
   if (result.status === "rejected") throw result.reason;
   return result.value;

@@ -140,20 +140,6 @@ describe("GET /api/team-statistics/[yearId]", () => {
       expect(response.status).toBe(400);
     });
 
-    it("should return 500 when year is not found in Supabase", async () => {
-      mockGetTeamStatistics.mockRejectedValue(
-        new Error("No year found for id: nonexistent-uuid")
-      );
-
-      const response = await GET(createRequest("nonexistent-uuid"), {
-        params: Promise.resolve({ yearId: "nonexistent-uuid" }),
-      });
-
-      expect(response.status).toBe(500);
-      const json = await parseResponse(response);
-      expect(json.error.message).toContain("No year found");
-    });
-
     it("should return 500 when the stats load fails", async () => {
       mockGetTeamStatistics.mockRejectedValue(
         new Error("Error fetching team statistics: 2025")

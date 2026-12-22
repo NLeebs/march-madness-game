@@ -10,11 +10,13 @@ const mocks = vi.hoisted(() => ({
   mapRows: vi.fn(),
   createAnon: vi.fn(),
   cacheCalls: [] as Array<{ keyParts: unknown; options: unknown }>,
+  anonCallsAtCacheTime: [] as number[],
 }));
 
 // Pass-through unstable_cache that records how the loader caches.
 vi.mock("next/cache", () => ({
   unstable_cache: <A extends unknown[], R>(fn: (...args: A) => R, keyParts: unknown, options: unknown) => {
+    mocks.anonCallsAtCacheTime.push(mocks.createAnon.mock.calls.length);
     mocks.cacheCalls.push({ keyParts, options });
     return fn;
   },
@@ -44,6 +46,7 @@ describe("loadSnapshotStats", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.cacheCalls.length = 0;
+    mocks.anonCallsAtCacheTime.length = 0;
   });
 
   it("caches per snapshot, forever", async () => {
@@ -71,8 +74,8 @@ describe("loadSnapshotStats", () => {
     mocks.getPublishedSnapshot.mockResolvedValue({ id: SNAP, yearId: YEAR });
     mocks.getSnapshotStatsRows.mockResolvedValue([]);
     mocks.mapRows.mockReturnValue({});
-    expect(mocks.createAnon).not.toHaveBeenCalled();
     await loadSnapshotStats(SNAP);
+    expect(mocks.anonCallsAtCacheTime).toEqual([0]);
     expect(mocks.createAnon).toHaveBeenCalledTimes(1);
   });
 

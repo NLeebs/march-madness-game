@@ -128,10 +128,9 @@ describe("playTournament", () => {
   });
 
   it("a v1 token (no snapshot id) asks for the latest snapshot and the game plays", async () => {
-    const v1 = signV1FieldToken(
-      { yearId: YEAR_ID, field },
-      "test-signing-secret-".padEnd(48, "0")
-    );
+    const secret = process.env.GAME_SIGNING_SECRET;
+    if (!secret) throw new Error("GAME_SIGNING_SECRET is not set in the test setup");
+    const v1 = signV1FieldToken({ yearId: YEAR_ID, field }, secret);
     await playTournament(buildDto({ fieldToken: v1 }));
     expect(mocks.getTeamStatistics).toHaveBeenCalledWith(
       { yearId: YEAR_ID, snapshotId: undefined },
@@ -275,7 +274,7 @@ describe("playTournament", () => {
     mocks.findBracketScoringRulesByYearId.mockResolvedValue(null);
     mocks.getTeamsByYearId.mockResolvedValue([]);
     mocks.getTeamStatistics.mockRejectedValue(
-      new Error("Failed to fetch year: JSON object requested, multiple (or no) rows returned")
+      new ValidationError("No published team stats for year " + YEAR_ID)
     );
 
     const pending = playTournament(buildDto());
