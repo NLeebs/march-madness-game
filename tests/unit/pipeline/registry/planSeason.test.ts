@@ -609,6 +609,44 @@ describe("planSeason, open season with rows", () => {
     expect(payload.teams).toEqual([]);
   });
 
+  it("rejects a row whose program has no match instead of adding the school twice", () => {
+    const byHand = { id: "program-new-haven-chargers", slug: "new-haven-chargers", name: "New Haven Chargers" };
+    const [row] = buildRegistryTeams();
+    const input = open2027();
+
+    const message = registryErrorOf({
+      ...input,
+      programs: [...input.programs, { ...byHand, cbbd_team_id: null }],
+      teams: [{ ...row, id: "team-by-hand", program_id: byHand.id, name: byHand.name }],
+    });
+
+    expect(message).toContain("New Haven Chargers");
+    expect(message).toContain("pipeline/config/cbbd-links.json");
+    expect(message).toContain("delete");
+  });
+
+  describe("a school that takes the name of a row CBBD no longer lists", () => {
+    /** St. Francis (PA)'s row is kept, and CBBD gives its name to Iowa, in the Big Ten. */
+    function takenName(keptConference: string): SeasonInput {
+      const kept = buildRegistryTeams().filter((team) => team.name === "St. Francis (PA)");
+      const input = changeCbbd(synced2027(), "Iowa", { school: "St. Francis (PA)" });
+      return { ...input, teams: [...input.teams, { ...kept[0], conference_id: keptConference }] };
+    }
+
+    it("is rejected in the same conference, where the database allows a name once", () => {
+      const message = registryErrorOf(takenName("conference-bigTen"));
+
+      expect(message).toContain("St. Francis (PA)");
+      expect(message).toContain("bigTen");
+    });
+
+    it("is planned in another conference", () => {
+      expect(planSeason(takenName("conference-nec")).payload.teams.map((team) => team.name)).toEqual([
+        "St. Francis (PA)",
+      ]);
+    });
+  });
+
   it("rejects a row that has no program", () => {
     const message = registryErrorOf(changeRow(synced2027(), "Iowa", { program_id: null }));
 

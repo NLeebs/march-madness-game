@@ -126,9 +126,9 @@ export function planSeason(input: SeasonInput): SeasonPlan {
     },
   };
 
+  checkAllLinked(input, programLinks.unlinked);
   const entries = matchSeason(input, conferenceLinks, programLinks);
   if (input.frozen) {
-    checkAllLinked(input.teams, programLinks.unlinked);
     compareFrozenSeason(input, entries, plan.changes);
   } else {
     planOpenSeason(input, entries, plan);
@@ -191,12 +191,17 @@ function knownMascot({ mascot }: CbbdTeam): string | null {
   return mascot?.trim() ? mascot : null;
 }
 
-function checkAllLinked(teams: RegistryTeam[], unlinked: RegistryProgram[]): void {
+/**
+ * Every row's program must be linked. In an open season its school would otherwise be added
+ * again as a new program, so a row for a school CBBD doesn't list has to go.
+ */
+function checkAllLinked({ teams, frozen }: SeasonInput, unlinked: RegistryProgram[]): void {
   const playing = new Set(teams.map((team) => team.program_id));
   const missing = unlinked.filter((program) => playing.has(program.id));
   if (missing.length > 0) {
+    const orDelete = frozen ? "" : " (or delete this season's row if CBBD doesn't list the school)";
     throw new RegistryError(
-      `programs with no CBBD team, add them to pipeline/config/cbbd-links.json: ${namesOf(missing)}`,
+      `programs with no CBBD team, add them to pipeline/config/cbbd-links.json${orDelete}: ${namesOf(missing)}`,
     );
   }
 }
@@ -242,6 +247,7 @@ function compareFrozenSeason(input: SeasonInput, entries: SeasonEntry[], changes
 /** Fills the plan with one row per CBBD team, leaving out the rows that already match. */
 function planOpenSeason(input: SeasonInput, entries: SeasonEntry[], { payload, changes }: SeasonPlan): void {
   checkNewSlugs(input.programs, entries);
+  checkKeptNames(input.teams, entries);
   const conferenceById = byId(input.conferences);
 
   for (const entry of entries) {
@@ -310,6 +316,21 @@ function checkNewSlugs(programs: RegistryProgram[], entries: SeasonEntry[]): voi
       );
     }
     nameBySlug.set(slug, team.school);
+  }
+}
+
+/**
+ * The database allows a name once per conference and season, and a row CBBD no longer lists
+ * keeps its own. Names passed between CBBD's teams are fine: sync_season_teams handles those.
+ */
+function checkKeptNames(teams: RegistryTeam[], entries: SeasonEntry[]): void {
+  const kept = rowsNotInCbbd(teams, entries);
+  for (const { team, conference } of entries) {
+    if (kept.some((row) => row.name === team.school && row.conference_id === conference.id)) {
+      throw new RegistryError(
+        `CBBD team ${team.id} is called ${team.school}, but a row CBBD no longer lists has that name in ${conferenceLabel(conference)}: rename or delete that row first`,
+      );
+    }
   }
 }
 

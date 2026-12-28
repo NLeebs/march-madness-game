@@ -126,7 +126,7 @@ Reads (service role, through `readAllPages` where a table can exceed 1,000 rows)
 
 **Linking (every run):**
 - Conferences: every key in the link file must exist in our table and its CBBD id in `/conferences`; a conference that has no `cbbd_conference_id` gets it. A CBBD conference used by a team of season N that maps to none of ours fails the run ("unknown CBBD conference <abbr>: add it to the link file", plus a new `conferences` row is a hand-made decision, not automatic).
-- Programs: a program without `cbbd_team_id` is linked to the CBBD team whose `school` equals its link-file entry, else its `name`. A link that would give two programs the same CBBD id, or a link-file entry naming a school not in CBBD's season, fails the run.
+- Programs: a program without `cbbd_team_id` is linked to the CBBD team whose `school` equals its link-file entry, else its `name`. A link that would give two programs the same CBBD id, or a link-file entry for a program not linked yet that names a school not in CBBD's season, fails the run. Once a program is linked, CBBD may rename its school or stop listing it. A row of season N whose program can't be linked fails the run too, open season included: its school would otherwise be added a second time.
 
 **When a season freezes:** at its first published snapshot, not its final one. The roadmap already fixes January 1 as "the baseline for who the teams are and which conference each is in", and the first in-season snapshot is published from January 1. So a season's team list is settled by syncs before that publish (December runs, then the January 1 run, which in step 5 syncs before it ingests), and every later sync of that season, including step 5's nightly sync stage, only links ids and reports. This also keeps step 1c's cache rule simple: a published snapshot's joined `teams` columns never change, so no cache-key bump is ever needed and a game in progress never sees a team renamed under it. Cost: a correction CBBD makes after January 1 (a mascot, a colour, a late move) reaches players the next season; the report shows it.
 
@@ -148,6 +148,7 @@ Reads (service role, through `readAllPages` where a table can exceed 1,000 rows)
 - **A null from CBBD never replaces a value already in the row** (mascot, colours, logo). So a value filled by hand or by step 7's placeholders (Le Moyne's primary colour) survives later syncs before the freeze. A non-null CBBD value still replaces a different existing value: per the owner's decision, CBBD's details win; a lasting per-team override, if ever needed, is step 7's (version-controlled config).
 - `programs.name` follows CBBD `school` for programs in an open season (it is "the latest name").
 - A row of N whose program CBBD no longer lists is **not deleted** (games, picks or stats may point at it); it is reported as "dropped by CBBD" and step 5's checks decide what a snapshot does with it.
+- A CBBD team that would take the name of such a kept row in the same conference fails the run (names are unique per conference and season). Names handed on between CBBD's teams are fine.
 - Problems that a snapshot will need fixed are reported, not failed: no logo, no primary colour (Le Moyne), no mascot.
 
 ### The database function: `sync_season_teams(payload jsonb) returns jsonb`

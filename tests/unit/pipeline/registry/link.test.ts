@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 import { linkConferences, linkPrograms, RegistryError } from "@/pipeline/registry/link";
 import { loadLinkFile } from "@/pipeline/registry/linkFile";
 import type { LinkFile, RegistryConference, RegistryProgram } from "@/pipeline/registry/types";
+import type { CbbdTeam } from "@/pipeline/sources/cbbd";
 import { buildRegistryConferences, buildRegistryPrograms } from "@/tests/factories";
 import cbbdConferences from "@/tests/fixtures/cbbd/conferences.json";
 import teams2026 from "@/tests/fixtures/cbbd/teams-2026.json";
 import teams2027 from "@/tests/fixtures/cbbd/teams-2027.json";
 
 const linkFile = loadLinkFile();
+const queens = teams2026.find((team) => team.school === "Queens University")!;
 
 function withConference(key: string, id: number): LinkFile {
   return { ...linkFile, conferences: { ...linkFile.conferences, [key]: id } };
@@ -167,6 +169,17 @@ describe("linkPrograms", () => {
     expect(result.links).toHaveLength(362);
     expect(result.unlinked).toEqual([]);
     expect(result.byCbbdId.get(264)?.slug).toBe("siena");
+  });
+
+  it.each<[string, CbbdTeam[]]>([
+    ["CBBD renamed", teams2026.map((team) => (team.id === queens.id ? { ...team, school: "Queens" } : team))],
+    ["left Division I", teams2026.filter((team) => team.id !== queens.id)],
+  ])("accepts a linked program whose link-file school %s", (_case, season) => {
+    const result = linkPrograms(linkFile, setTeamId("queens", queens.id), season);
+
+    expect(result.links).toHaveLength(362);
+    expect(result.unlinked).toEqual([]);
+    expect(result.byCbbdId.get(queens.id)?.slug).toBe("queens");
   });
 
   it("returns a program with no school in the season as unlinked", () => {

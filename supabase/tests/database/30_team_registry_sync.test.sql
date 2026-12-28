@@ -1,5 +1,5 @@
 begin;
-select plan(60);
+select plan(65);
 
 -- ---------------------------------------------------------------------------
 -- program_slug
@@ -246,6 +246,34 @@ select isnt((select xmax::text from public.team_stat_snapshots where year_id = p
   'any other run locks the year''s snapshots');
 
 -- ---------------------------------------------------------------------------
+-- Names handed on within a conference: each team takes one that the next still holds
+-- ---------------------------------------------------------------------------
+select tests.clear_authentication();
+insert into fx values ('chain', tests.create_year(2042));
+with p as (
+  insert into public.programs (slug, name) values ('chain-a', 'Chain A'), ('chain-b', 'Chain B') returning slug, id
+)
+insert into fx select slug, id from p;
+insert into public.teams (name, year_id, conference_id, program_id)
+select p.name, pg_temp.id('chain'), pg_temp.id('conf'), p.id from public.programs p where p.slug in ('chain-a', 'chain-b');
+select tests.authenticate_as_service_role();
+select is(public.sync_season_teams(pg_temp.payload(2042, jsonb_build_object(
+    'new_programs', '[{"name": "Chain New", "cbbd_team_id": 9201}]'::jsonb,
+    'teams', jsonb_build_array(
+      (pg_temp.team() - 'program_id') || '{"cbbd_team_id": 9201, "name": "Chain A"}',
+      pg_temp.team(jsonb_build_object('program_id', pg_temp.id('chain-a'), 'name', 'Chain B')),
+      pg_temp.team(jsonb_build_object('program_id', pg_temp.id('chain-b'), 'name', 'Chain C')))))),
+  pg_temp.counts(0, 0, 1, 0, 1, 2), 'teams can take names that other teams give up');
+select results_eq(
+  $$select p.slug, t.name::text from public.teams t join public.programs p on p.id = t.program_id
+    where t.year_id = pg_temp.id('chain') order by p.slug$$,
+  $$values ('chain-a'::text, 'Chain B'::text), ('chain-b', 'Chain C'), ('chain-new', 'Chain A')$$,
+  'every team ends with its own new name');
+select throws_ok($$select public.sync_season_teams(pg_temp.payload(2042, jsonb_build_object('teams', jsonb_build_array(
+    pg_temp.team(jsonb_build_object('program_id', pg_temp.id('chain-a'), 'name', 'Chain C'))))))$$,
+  '23505', null, 'a name that another team keeps is rejected');
+
+-- ---------------------------------------------------------------------------
 -- link_team_programs builds the same slug (test 29 covers the rest)
 -- ---------------------------------------------------------------------------
 select tests.clear_authentication();
@@ -262,6 +290,16 @@ select is(public.link_team_programs(), 1, 'link_team_programs links a hand-inser
 select tests.clear_authentication();
 select is((select program_id from public.teams where name = 'Sync Other'), pg_temp.id('sync-other'),
   'the hand-inserted team joins the program with its slug');
+
+-- The sync renamed 'sync-old' and kept its slug, so the current name gives another slug.
+-- Of two programs with the name, the one linked to CBBD is the school.
+insert into public.programs (slug, name) values ('a-sync-renamed', 'Sync Renamed');
+select tests.create_team('Sync Renamed', pg_temp.id('chain'), pg_temp.id('conf2'));
+select public.link_team_programs();
+select is((select program_id from public.teams where name = 'Sync Renamed' and year_id = pg_temp.id('chain')),
+  pg_temp.id('sync-old'), 'a hand-inserted team joins the program that has its name');
+select is((select count(*) from public.programs where slug = 'sync-renamed'), 0::bigint,
+  'and creates no second program');
 
 select * from finish();
 rollback;

@@ -13,8 +13,10 @@ $$;
 revoke execute on function public.program_slug(text) from public, anon, authenticated;
 grant execute on function public.program_slug(text) to service_role;
 
--- Same behavior as in 20261221141749, with the slug from program_slug.
+-- As in 20261221141749, with the slug from program_slug, and a program's name matched before its slug.
 -- Creates programs for teams with no program_id and links them; returns teams linked.
+-- sync_season_teams renames programs and keeps their slugs, so a school's current name can
+-- give another slug. If programs share a name, the one linked to CBBD is taken.
 -- Four schools changed name in 2025; their old names join the new name's program.
 -- programs.name follows the program's team in the latest year. Writes teams only
 -- when a row is unlinked, so a re-run fires no stats change tracking.
@@ -39,6 +41,7 @@ begin
     from public.teams t
     join public.years y on y.id = t.year_id
     where t.program_id is null
+      and not exists (select 1 from public.programs p where p.name = t.name::text)
   )
   insert into public.programs (slug, name)
   select distinct on (slug) slug, program_name
@@ -50,10 +53,12 @@ begin
   on conflict (slug) do nothing;
 
   update public.teams t
-  set program_id = p.id
-  from public.programs p
-  where t.program_id is null
-    and p.slug = public.program_slug(coalesce(v_aliases ->> t.name::text, t.name::text));
+  set program_id = coalesce(
+    (select p.id from public.programs p where p.name = t.name::text
+     order by p.cbbd_team_id is null, p.slug limit 1),
+    (select p.id from public.programs p
+     where p.slug = public.program_slug(coalesce(v_aliases ->> t.name::text, t.name::text))))
+  where t.program_id is null;
   get diagnostics v_linked = row_count;
 
   update public.programs p
@@ -91,6 +96,8 @@ end $$;
 -- * A null never replaces a stored value, and teams not in the payload are kept.
 -- * A year with a published snapshot is frozen: only links may be written.
 -- * Teams are refused while the year has a team with no program (link_team_programs()).
+-- * Teams may take names that other teams in the payload give up; a name kept by another
+--   team of the same conference raises 23505.
 -- * With no team to change, no teams statement runs: the change-tracking triggers
 --   fire even for zero rows and would queue a full stats rebuild.
 -- ---------------------------------------------------------------------------
@@ -316,6 +323,17 @@ begin
          coalesce(e ->> 'team_logo', t.team_logo));
 
   if v_changes is not null then
+    -- Names are unique per conference and year, and checked row by row: a row whose name
+    -- another entry takes gives it up first. A row that keeps its name still clashes (23505).
+    update public.teams t
+    set name = t.id::text
+    from jsonb_array_elements(v_changes) own, jsonb_array_elements(v_changes) taker
+    where t.year_id = v_year_id
+      and t.program_id = (own ->> 'program_id')::uuid
+      and taker ->> 'program_id' <> own ->> 'program_id'
+      and taker ->> 'name' = t.name::text
+      and (taker ->> 'conference_id')::uuid = t.conference_id;
+
     insert into public.teams as t (
       program_id, year_id, name, conference_id, mascot, primary_color, secondary_color, team_logo)
     select (e ->> 'program_id')::uuid, v_year_id, e ->> 'name', (e ->> 'conference_id')::uuid,

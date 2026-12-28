@@ -81,7 +81,8 @@ export function linkConferences(
 
 /**
  * Links our programs to CBBD's teams of a season. Names (the link file's, else our own) are
- * matched only for programs with no CBBD id; a linked program is never matched by name.
+ * matched only for programs with no CBBD id; a linked program is never matched by name, so
+ * CBBD may rename its school or stop listing it.
  */
 export function linkPrograms(
   linkFile: LinkFile,
@@ -95,6 +96,7 @@ export function linkPrograms(
     if (!program) throw new RegistryError(`link file: "${slug}" is not one of our program slugs`);
     const team = teamBySchool.get(school);
     if (!team) {
+      if (program.cbbd_team_id !== null) continue;
       throw new RegistryError(`link file: program "${slug}" has school "${school}", which is not in CBBD's season`);
     }
     if (program.cbbd_team_id !== null && program.cbbd_team_id !== team.id) {
