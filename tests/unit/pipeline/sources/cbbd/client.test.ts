@@ -85,6 +85,13 @@ describe("createCbbdClient", () => {
     return error as CbbdError;
   }
 
+  it.each(["", "  "])("needs a key, not %j", (apiKey) => {
+    const create = () => client(fakeApi(), { apiKey });
+
+    expect(create).toThrow(CbbdError);
+    expect(create).toThrow("CBBD_API_KEY is not set");
+  });
+
   it("sends the key as a bearer token to the CBBD URL", async () => {
     const fetch = fakeApi();
     const cbbd = await reservedTeams(fetch);
@@ -157,6 +164,30 @@ describe("createCbbdClient", () => {
       await expect(cbbd.reserve([TEAMS_2027, TEAMS_2027])).resolves.toMatchObject({ uncached: 1 });
     });
 
+    it("counts what is reserved and not yet fetched", async () => {
+      const cbbd = client(fakeApi({ info: infoWith(201) }));
+      await cbbd.reserve([TEAMS_2027]);
+
+      const error = await rejection(cbbd.reserve([CONFERENCES]));
+
+      expect(error.message).toContain("201 calls remaining and this run needs 2");
+    });
+
+    it("counts a request reserved twice once", async () => {
+      const cbbd = client(fakeApi({ info: infoWith(201) }));
+      await cbbd.reserve([TEAMS_2027]);
+
+      await expect(cbbd.reserve([TEAMS_2027])).resolves.toMatchObject({ uncached: 1 });
+    });
+
+    it("no longer counts a reservation once it is fetched", async () => {
+      const cbbd = client(fakeApi({ info: infoWith(201) }));
+      await cbbd.reserve([TEAMS_2027]);
+      await cbbd.teams(2027);
+
+      await expect(cbbd.reserve([CONFERENCES])).resolves.toMatchObject({ uncached: 1 });
+    });
+
     it("refuses an uncached request that was not reserved, without fetching", async () => {
       const fetch = fakeApi();
       const cbbd = client(fetch);
@@ -215,6 +246,37 @@ describe("createCbbdClient", () => {
 
       await expect(cbbd.reserve([TEAMS_2027])).resolves.toMatchObject({ uncached: 1 });
       await expect(cbbd.teams(2027)).resolves.toEqual(teamsFixture);
+    });
+
+    it("keeps one cache day for a run that crosses midnight UTC", async () => {
+      await writeCache(todaysTeams(), JSON.stringify(teamsFixture));
+      const times = ["2026-12-22T23:59:59Z", "2026-12-23T00:00:01Z"];
+      const fetch = fakeApi();
+      const cbbd = client(fetch, { now: () => new Date(times.length > 1 ? times.shift()! : times[0]) });
+
+      await expect(cbbd.reserve([TEAMS_2027])).resolves.toMatchObject({ uncached: 0 });
+      await expect(cbbd.teams(2027)).resolves.toEqual(teamsFixture);
+
+      expect(dataUrls(fetch)).toEqual([]);
+    });
+
+    it.each([
+      ["with", true],
+      ["without", false],
+    ])("keeps a response it can't save, %s refresh", async (_label, refresh) => {
+      // A directory where the file should go: the temporary file is written, the rename fails.
+      await mkdir(todaysTeams(), { recursive: true });
+      const fetch = fakeApi();
+      const warn = vi.fn();
+      const cbbd = await reservedTeams(fetch, { refresh, warn });
+
+      await expect(cbbd.teams(2027)).resolves.toEqual(teamsFixture);
+      await expect(cbbd.reserve([TEAMS_2027])).resolves.toMatchObject({ uncached: 0 });
+      await expect(cbbd.teams(2027)).resolves.toEqual(teamsFixture);
+
+      expect(dataUrls(fetch)).toHaveLength(1);
+      expect(await readdir(dirname(todaysTeams()))).toEqual(["teams-season=2027.json"]);
+      expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("teams-season=2027.json"));
     });
 
     it.each([
@@ -340,6 +402,16 @@ describe("createCbbdClient", () => {
 
       expect(error.message).not.toContain("test-key");
       expect(error.message).toContain("[redacted]");
+    });
+
+    it.each([400, 429, 503])("never repeats a key the server echoes in a %i", async (status) => {
+      const echo = () => json({ message: "Bad key test-key" }, status);
+      const cbbd = await reservedTeams(fakeApi({ queue: [echo, echo, echo] }));
+
+      const error = await rejection(cbbd.teams(2027));
+
+      expect(error.message).not.toContain("test-key");
+      expect(error.message).toContain("Bad key [redacted]");
     });
   });
 });

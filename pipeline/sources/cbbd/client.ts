@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { z } from "zod";
 import {
@@ -34,6 +34,8 @@ export interface CbbdClientOptions {
   now?: () => Date;
   sleep?: (ms: number) => Promise<void>;
   minRemaining?: number;
+  /** Told about a problem that doesn't stop the run. */
+  warn?: (message: string) => void;
 }
 
 export interface CbbdClient {
@@ -58,10 +60,6 @@ function requestPath(request: CbbdRequest): string {
   return query ? `${request.endpoint}?${query}` : request.endpoint;
 }
 
-function failure(endpoint: string, status: number | null, reason: string): CbbdError {
-  return new CbbdError(`Failed to fetch CBBD ${endpoint} (${status ?? "network"}): ${reason}`, status);
-}
-
 function parseJson(text: string): { value: unknown } | null {
   try {
     return { value: JSON.parse(text) };
@@ -79,42 +77,63 @@ function errorReason(body: string, statusText: string): string {
 
 export function createCbbdClient(options: CbbdClientOptions): CbbdClient {
   const {
-    apiKey,
     cacheDir,
     refresh = false,
     fetch: fetchImpl = fetch,
     now = () => new Date(),
     sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
     minRemaining = DEFAULT_MIN_REMAINING,
+    warn = () => {},
   } = options;
+  const apiKey = options.apiKey.trim();
+  if (!apiKey) throw new CbbdError("CBBD_API_KEY is not set", null);
 
+  // One day for the whole run, so that crossing midnight UTC doesn't lose its files.
+  const cacheDay = now().toISOString().slice(0, 10);
   const reserved = new Set<string>();
-  /** Files this client wrote, which `refresh` must not fetch again. */
-  const written = new Set<string>();
+  /** What this client fetched, by request key: never fetched again, even with `refresh`. */
+  const fetched = new Map<string, unknown>();
   let billable = 0;
 
-  const cacheFile = (request: CbbdRequest) =>
-    join(cacheDir, now().toISOString().slice(0, 10), `${requestKey(request)}.json`);
+  /** Every error is built here: a server or fetch message can quote the key. */
+  function cbbdError(message: string, status: number | null): CbbdError {
+    return new CbbdError(message.replaceAll(apiKey, "[redacted]"), status);
+  }
 
-  async function readCache<T>(file: string, schema: z.ZodType<T>): Promise<{ data: T } | null> {
-    if (refresh && !written.has(file)) return null;
-    let text: string;
-    try {
-      text = await readFile(file, "utf8");
-    } catch {
-      return null;
-    }
-    const json = parseJson(text);
+  function failure(endpoint: string, status: number | null, reason: string): CbbdError {
+    return cbbdError(`Failed to fetch CBBD ${endpoint} (${status ?? "network"}): ${reason}`, status);
+  }
+
+  const cacheFile = (request: CbbdRequest) => join(cacheDir, cacheDay, `${requestKey(request)}.json`);
+
+  async function readCache<T>(request: CbbdRequest, schema: z.ZodType<T>): Promise<{ data: T } | null> {
+    const key = requestKey(request);
+    const json = fetched.has(key) ? { value: fetched.get(key) } : await readCacheFile(cacheFile(request));
     const parsed = json && schema.safeParse(json.value);
     return parsed?.success ? { data: parsed.data } : null;
   }
 
+  async function readCacheFile(file: string): Promise<{ value: unknown } | null> {
+    if (refresh) return null;
+    try {
+      return parseJson(await readFile(file, "utf8"));
+    } catch {
+      return null;
+    }
+  }
+
+  /** The response is paid for, so failing to save it only warns. */
   async function writeCache(file: string, data: unknown): Promise<void> {
-    await mkdir(dirname(file), { recursive: true });
     const temporary = `${file}.${process.pid}.tmp`;
-    await writeFile(temporary, JSON.stringify(data));
-    await rename(temporary, file);
-    written.add(file);
+    try {
+      await mkdir(dirname(file), { recursive: true });
+      await writeFile(temporary, JSON.stringify(data));
+      await rename(temporary, file);
+    } catch (caught) {
+      await rm(temporary, { force: true }).catch(() => {});
+      const reason = caught instanceof Error ? caught.message : String(caught);
+      warn(`CBBD cache file ${file} not saved, so the next run fetches it again: ${reason}`);
+    }
   }
 
   /** GET with retries on network errors and 5xx. Returns the body of a 2xx response. */
@@ -131,9 +150,7 @@ export function createCbbdClient(options: CbbdClientOptions): CbbdClient {
         body = await response.text();
       } catch (caught) {
         response = undefined;
-        // fetch can quote a bad header value, key included.
-        const message = caught instanceof Error ? caught.message : String(caught);
-        networkError = message.replaceAll(apiKey, "[redacted]");
+        networkError = caught instanceof Error ? caught.message : String(caught);
       }
 
       let error: CbbdError;
@@ -180,17 +197,18 @@ export function createCbbdClient(options: CbbdClientOptions): CbbdClient {
   }
 
   async function cached<T>(request: CbbdRequest, schema: z.ZodType<T>): Promise<T> {
-    const file = cacheFile(request);
-    const hit = await readCache(file, schema);
+    const hit = await readCache(request, schema);
     if (hit) return hit.data;
 
     const { endpoint } = request;
+    const key = requestKey(request);
     // One reservation pays for one fetch.
-    if (!reserved.delete(requestKey(request))) {
-      throw new CbbdError(`Failed to fetch CBBD ${endpoint}: request not reserved`, null);
+    if (!reserved.delete(key)) {
+      throw cbbdError(`Failed to fetch CBBD ${endpoint}: request not reserved`, null);
     }
     const data = parseBody(endpoint, await get(endpoint, requestPath(request), true), schema);
-    await writeCache(file, data);
+    fetched.set(key, data);
+    await writeCache(cacheFile(request), data);
     return data;
   }
 
@@ -202,13 +220,15 @@ export function createCbbdClient(options: CbbdClientOptions): CbbdClient {
       const uncached = new Set<string>();
       for (const request of requests) {
         const schema: z.ZodType<unknown> = schemaOf[request.endpoint];
-        if (!(await readCache(cacheFile(request), schema))) uncached.add(requestKey(request));
+        if (!(await readCache(request, schema))) uncached.add(requestKey(request));
       }
       const { remainingCalls } = await info();
+      // What was reserved before and not fetched yet is still to be paid for.
+      const needed = new Set([...reserved, ...uncached]).size;
       // A fully cached run costs nothing, so there is nothing to guard.
-      if (uncached.size > 0 && remainingCalls !== null && remainingCalls - uncached.size < minRemaining) {
-        throw new CbbdError(
-          `CBBD budget guard: ${remainingCalls} calls remaining and this run needs ${uncached.size}, ` +
+      if (uncached.size > 0 && remainingCalls !== null && remainingCalls - needed < minRemaining) {
+        throw cbbdError(
+          `CBBD budget guard: ${remainingCalls} calls remaining and this run needs ${needed}, ` +
             `which would leave fewer than ${minRemaining}`,
           null,
         );
