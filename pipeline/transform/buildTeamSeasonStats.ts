@@ -35,11 +35,14 @@ function roundStats(stats: BoxScoreStats): BoxScoreStats {
 export function buildTeamSeasonStats({ teams, games: allGames, boxScores, until }: TeamSeasonStatsInput): {
   teams: TeamSeasonStatsEntry[];
   gamesCounted: number;
+  /** Games that should have started but CBBD doesn't list as final: missing from the stats. */
+  gamesNotFinal: number;
   rowsWithoutPossessions: number;
 } {
   if (teams.length === 0) throw new TransformError(["the season has no Division I teams"]);
 
-  const { games, problems: gameProblems } = selectGames(allGames, new Set(teams.map((team) => team.id)), until);
+  const divisionOneIds = new Set(teams.map((team) => team.id));
+  const { games, problems: gameProblems, gamesNotFinal } = selectGames(allGames, divisionOneIds, until);
   const { stats, gamesCounted, rowsWithoutPossessions, problems: boxProblems } = boxScoreStats(games, boxScores);
   const dataProblems = [...gameProblems, ...boxProblems];
   if (dataProblems.length > 0) throw new TransformError(dataProblems);
@@ -78,5 +81,5 @@ export function buildTeamSeasonStats({ teams, games: allGames, boxScores, until 
   }
   if (problems.length > 0) throw new TransformError(problems);
 
-  return { teams: entries, gamesCounted: games.length, rowsWithoutPossessions };
+  return { teams: entries, gamesCounted: games.length, gamesNotFinal, rowsWithoutPossessions };
 }

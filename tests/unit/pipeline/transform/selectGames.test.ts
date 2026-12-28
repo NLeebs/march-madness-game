@@ -14,19 +14,37 @@ describe("selectGames", () => {
     expect(select(buildCbbdGame({ id: 7, neutralSite: true }))).toEqual({
       games: [{ id: 7, neutralSite: true, homeTeamId: 1, awayTeamId: 2, homePoints: 76, awayPoints: 66 }],
       problems: [],
+      gamesNotFinal: 0,
     });
   });
 
   it.each<[string, Partial<CbbdGame>]>([
     ["a postponed game", { status: "postponed", homePoints: 0, awayPoints: 0 }],
     ["a cancelled game", { status: "cancelled", homePoints: 0, awayPoints: 0 }],
-    ["a scheduled game", { status: "scheduled", homePoints: null, awayPoints: null }],
     ["a postseason game", { seasonType: "postseason" }],
     ["a preseason game", { seasonType: "preseason" }],
     ["a non-Division I away team", { awayTeamId: 999 }],
     ["a non-Division I home team", { homeTeamId: 999 }],
   ])("leaves out %s", (_, change) => {
-    expect(select(buildCbbdGame(change))).toEqual({ games: [], problems: [] });
+    expect(select(buildCbbdGame(change))).toEqual({ games: [], problems: [], gamesNotFinal: 0 });
+  });
+
+  describe("a game CBBD doesn't list as final yet", () => {
+    const unfinished = { homePoints: null, awayPoints: null };
+
+    it.each(["scheduled", "in_progress"] as const)("is left out and tallied when it should have started (%s)", (status) => {
+      const game = buildCbbdGame({ ...unfinished, status, startDate: UNTIL });
+
+      expect(select(game)).toEqual({ games: [], problems: [], gamesNotFinal: 1 });
+    });
+
+    it.each<[string, Partial<CbbdGame>]>([
+      ["starts after the end", { startDate: "2026-03-01T00:00:01.000Z" }],
+      ["is a postseason game", { seasonType: "postseason" }],
+      ["has a non-Division I team", { awayTeamId: 999 }],
+    ])("isn't tallied when it %s", (_, change) => {
+      expect(select(buildCbbdGame({ ...unfinished, status: "scheduled", ...change })).gamesNotFinal).toBe(0);
+    });
   });
 
   it("counts a game starting exactly at the end and leaves out a later one", () => {
@@ -86,7 +104,7 @@ describe("selectGames", () => {
   });
 
   it("counts 5,647 games of the 2026 season", () => {
-    const { games, problems } = selectGames(
+    const { games, problems, gamesNotFinal } = selectGames(
       games2026,
       new Set(teams2026.map((team) => team.id)),
       SELECTION_SUNDAY_2026,
@@ -95,5 +113,6 @@ describe("selectGames", () => {
     expect(games2026).toHaveLength(6318);
     expect(games).toHaveLength(5647);
     expect(problems).toEqual([]);
+    expect(gamesNotFinal).toBe(0);
   });
 });

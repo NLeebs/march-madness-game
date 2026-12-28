@@ -63,7 +63,10 @@ function statsOf({ team, opponent, possessions, gamesWithPossessions }: TeamTota
 
 const noCounts = () => Object.fromEntries(COUNT_NAMES.map((name) => [name, 0])) as Counts;
 
-/** Null when a count is missing, or when there are no shots: a box score not filled in yet. */
+/**
+ * Null when a count is missing, or when there are no shots, defensive rebounds or fouls: a box score
+ * not filled in yet. No team plays a game without them.
+ */
 function readCounts(side: CbbdBoxScoreSide): Counts | null {
   const counts = noCounts();
   for (const name of COUNT_NAMES) {
@@ -71,7 +74,7 @@ function readCounts(side: CbbdBoxScoreSide): Counts | null {
     if (value === null) return null;
     counts[name] = value;
   }
-  return counts.fga > 0 ? counts : null;
+  return counts.fga > 0 && counts.defRebounds > 0 && counts.fouls > 0 ? counts : null;
 }
 
 function add(total: Counts, counts: Counts): void {
@@ -121,7 +124,8 @@ export function boxScoreStats(
     }
     const team = readCounts(row.teamStats);
     const opponent = readCounts(row.opponentStats);
-    if (!team || !opponent) {
+    // One team can go without a turnover (it happened in 2026), but not both.
+    if (!team || !opponent || team.turnovers + opponent.turnovers === 0) {
       problems.push(`${where}: incomplete box score`);
       return;
     }

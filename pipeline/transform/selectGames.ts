@@ -14,26 +14,30 @@ export interface CountedGame {
 /**
  * The games that count: final, regular season (CBBD files conference tournaments there), starting
  * at or before `until`, between two Division I teams. A game we can't trust is left out and named
- * in `problems`.
+ * in `problems`. `gamesNotFinal` is how many more would count, had CBBD marked them final: they
+ * should have started, but are still listed as scheduled or in progress, so the season may be incomplete.
  */
 export function selectGames(
   games: CbbdGame[],
   divisionOneIds: ReadonlySet<number>,
   until: string,
-): { games: CountedGame[]; problems: string[] } {
+): { games: CountedGame[]; problems: string[]; gamesNotFinal: number } {
   const end = Date.parse(until);
   if (Number.isNaN(end)) throw new TransformError([`"${until}" is not a valid end time`]);
 
   const counted: CountedGame[] = [];
   const problems: string[] = [];
+  let gamesNotFinal = 0;
   const ids = new Set<number>();
   const idByMatchup = new Map<string, number>();
 
   for (const game of games) {
     const { id, neutralSite, homeTeamId, awayTeamId, homePoints, awayPoints } = game;
     const start = Date.parse(game.startDate);
-    if (game.status !== "final" || game.seasonType !== "regular" || start > end) continue;
+    if (game.seasonType !== "regular" || start > end) continue;
     if (!divisionOneIds.has(homeTeamId) || !divisionOneIds.has(awayTeamId)) continue;
+    if (game.status === "scheduled" || game.status === "in_progress") gamesNotFinal++;
+    if (game.status !== "final") continue;
 
     if (ids.has(id)) {
       problems.push(`game ${id} is listed twice`);
@@ -57,5 +61,5 @@ export function selectGames(
       counted.push({ id, neutralSite, homeTeamId, awayTeamId, homePoints, awayPoints });
     }
   }
-  return { games: counted, problems };
+  return { games: counted, problems, gamesNotFinal };
 }

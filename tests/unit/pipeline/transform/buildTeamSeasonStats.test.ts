@@ -93,6 +93,12 @@ describe("buildTeamSeasonStats", () => {
     expect(build({ boxScores })).toMatchObject({ gamesCounted: 4, rowsWithoutPossessions: 1 });
   });
 
+  it("tallies games that should have started but aren't final, without failing", () => {
+    const late = buildCbbdGame({ id: 15, startDate: day(5), status: "in_progress" });
+
+    expect(build({ games: [...GAMES, late] })).toMatchObject({ gamesCounted: 4, gamesNotFinal: 1 });
+  });
+
   it("lists every problem in one error", () => {
     const games = GAMES.map((game) => (game.id === 11 ? { ...game, awayPoints: 76 } : game));
     const boxScores = boxesOf(GAMES).filter((row) => !(row.gameId === 13 && row.teamId === 3));

@@ -162,6 +162,30 @@ describe("boxScoreStats", () => {
       expect(problems).toEqual([expect.stringMatching(/game 41.*team 1/)]);
     });
 
+    it.each<["teamStats" | "opponentStats", string, (side: CbbdBoxScoreSide) => void]>([
+      ["teamStats", "defensive rebounds", (side) => (side.rebounds.defensive = 0)],
+      ["opponentStats", "defensive rebounds", (side) => (side.rebounds.defensive = 0)],
+      ["teamStats", "fouls", (side) => (side.fouls.total = 0)],
+      ["opponentStats", "fouls", (side) => (side.fouls.total = 0)],
+    ])("%s with shots but no %s", (who, _, erase) => {
+      const problems = problemsWith(([home, away]) => {
+        erase(home[who]);
+        return [home, away];
+      });
+
+      expect(problems).toEqual([expect.stringMatching(/game 41, team 1.*incomplete/)]);
+    });
+
+    it("a box score without turnovers on either side", () => {
+      const problems = problemsWith(([home, away]) => {
+        home.teamStats.turnovers.total = 0;
+        home.opponentStats.turnovers.total = 0;
+        return [home, away];
+      });
+
+      expect(problems).toEqual([expect.stringMatching(/game 41, team 1.*incomplete/)]);
+    });
+
     it("a box score that is still all zeros", () => {
       const zeros = { made: 0, attempted: 0 };
       const problems = problemsWith(([home, away]) => {
@@ -180,6 +204,13 @@ describe("boxScoreStats", () => {
 
       expect(problems).toEqual([expect.stringMatching(/game 41.*team 1/)]);
     });
+  });
+
+  it.each(["teamStats", "opponentStats"] as const)("accepts no turnovers in %s alone", (who) => {
+    const [home, away] = buildCbbdBoxScorePair(GAME);
+    home[who].turnovers.total = 0;
+
+    expect(boxScoreStats(counted(GAME), [home, away]).problems).toEqual([]);
   });
 
   describe("compares the box score's points with the final score", () => {
