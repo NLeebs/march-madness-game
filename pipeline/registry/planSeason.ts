@@ -41,6 +41,8 @@ export interface SeasonChanges {
   added: { school: string; conference: string }[];
   /** Rows of this season that CBBD no longer lists. They are kept. */
   dropped: { name: string }[];
+  /** Open season only: programs with a team last season, but no CBBD team and no row this season. */
+  notInCbbd: { name: string }[];
   /** Teams in another conference than last season, whether or not this run writes it. Not a write list. */
   moved: { school: string; from: string; to: string }[];
   renamed: { from: string; to: string }[];
@@ -113,6 +115,7 @@ export function planSeason(input: SeasonInput): SeasonPlan {
       newPrograms: [],
       added: [],
       dropped: [],
+      notInCbbd: [],
       moved: [],
       renamed: [],
       detailChanges: [],
@@ -291,6 +294,7 @@ function planOpenSeason(input: SeasonInput, entries: SeasonEntry[], { payload, c
   }
 
   changes.dropped = rowsNotInCbbd(input.teams, entries).map(({ name }) => ({ name }));
+  changes.notInCbbd = programsNotInCbbd(input, entries).map(({ name }) => ({ name }));
 }
 
 /** The database refuses a new program whose slug is taken; say so before any write. */
@@ -342,6 +346,17 @@ function issuesOf(values: TeamValues, coloursSwapped: boolean): AttentionIssue[]
 function rowsNotInCbbd(teams: RegistryTeam[], entries: SeasonEntry[]): RegistryTeam[] {
   const listed = new Set(entries.map((entry) => entry.row?.id));
   return teams.filter((row) => !listed.has(row.id)).sort((a, b) => a.name.localeCompare(b.name, "en"));
+}
+
+/** Programs that had a team last season and have neither a CBBD team nor a row this season. */
+function programsNotInCbbd(
+  { programs, teams, previousConferences }: SeasonInput,
+  entries: SeasonEntry[],
+): RegistryProgram[] {
+  const present = new Set([...entries.map((entry) => entry.program?.id), ...teams.map((row) => row.program_id)]);
+  return programs
+    .filter(({ id }) => previousConferences.has(id) && !present.has(id))
+    .sort((a, b) => a.name.localeCompare(b.name, "en"));
 }
 
 /** By id, where a row's id may be null. */

@@ -12,6 +12,12 @@ import { createSupabaseServiceRoleClient } from "@/infrastructure/db/supabaseSer
 import { readAllPages } from "@/infrastructure/db/readAllPages";
 
 /**
+ * Statuses that don't say whether the database committed: 0 is no response at all,
+ * the others are a gateway answering for it.
+ */
+const UNSURE_STATUSES = [0, 502, 503, 504];
+
+/**
  * The team registry (programs, conferences and a season's teams) for the stats pipeline.
  * Service role, because `sync_season_teams` is executable by it alone. Never import it in the app.
  */
@@ -105,8 +111,9 @@ export class TeamRegistryRepository {
   async syncSeasonTeams(payload: SyncSeasonTeamsPayload): Promise<SyncSeasonTeamsResult> {
     const { data, error, status } = await this.supabase.rpc("sync_season_teams", { payload });
     if (error) {
-      // Status 0: no response came back, so the database may have committed.
-      const unsure = status === 0 ? " (the write may have gone through; do a dry run to check)" : "";
+      const unsure = UNSURE_STATUSES.includes(status)
+        ? " (the write may have gone through; do a dry run to check)"
+        : "";
       throw new Error("Failed to sync season teams: " + error.message + unsure);
     }
     const result = syncSeasonTeamsResultSchema.safeParse(data);

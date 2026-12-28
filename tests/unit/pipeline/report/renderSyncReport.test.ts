@@ -9,6 +9,7 @@ function buildChanges(overrides: Partial<SeasonChanges> = {}): SeasonChanges {
     newPrograms: [],
     added: [],
     dropped: [],
+    notInCbbd: [],
     moved: [],
     renamed: [],
     detailChanges: [],
@@ -98,6 +99,15 @@ describe("renderSyncReport", () => {
     );
   });
 
+  it("does not count last season's teams that CBBD doesn't list", () => {
+    const report = renderChanges({ notInCbbd: [{ name: "St. Francis (PA)" }] });
+
+    expect(report).toContain("Planned changes: none.");
+    expect(section(report, "In last season, not in CBBD this season")).toBe(
+      "## In last season, not in CBBD this season\n\n- St. Francis (PA)",
+    );
+  });
+
   it("says when the season is frozen, and that differences are not changed", () => {
     const report = renderChanges(
       { differsFromCbbd: [{ name: "Gonzaga", field: "mascot", ours: "Bulldogs", cbbd: "Zags" }] },
@@ -153,6 +163,7 @@ describe("renderSyncReport", () => {
         newPrograms: [{ school: "New School", conference: "WAC" }],
         added: [{ school: "West Georgia", conference: "ASUN" }],
         dropped: [{ name: "Chicago State" }],
+        notInCbbd: [{ name: "St. Francis (PA)" }],
         moved: [{ school: "Gonzaga", from: "wcc", to: "Pac-12" }],
         renamed: [{ from: "Houston Baptist", to: "Houston Christian" }],
         detailChanges: [{ school: "Gonzaga", field: "team_logo", from: null, to: "gonzaga.png" }],
@@ -179,6 +190,7 @@ describe("renderSyncReport", () => {
       "## New programs",
       "## Teams added",
       "## Dropped by CBBD",
+      "## In last season, not in CBBD this season",
       "## Moved conference",
       "## Renamed",
       "## Detail changes",
@@ -191,6 +203,7 @@ describe("renderSyncReport", () => {
     expect(section(report, "New programs")).toContain("- New School (WAC)");
     expect(section(report, "Teams added")).toContain("- West Georgia (ASUN)");
     expect(section(report, "Dropped by CBBD")).toContain("Their rows are kept.\n\n- Chicago State");
+    expect(section(report, "In last season, not in CBBD this season")).toContain("- St. Francis (PA)");
     expect(section(report, "Renamed")).toContain("- Houston Baptist -> Houston Christian");
     expect(section(report, "Detail changes")).toContain("- Gonzaga: team_logo none -> gonzaga.png");
     expect(section(report, "Needs attention before a snapshot")).toContain("- West Georgia: no logo");

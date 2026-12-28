@@ -242,6 +242,19 @@ describe("planSeason, frozen season", () => {
     expect(message).toContain("add them to pipeline/config/cbbd-links.json");
   });
 
+  it("lists no team of last season as missing from CBBD", () => {
+    const stFrancis = buildRegistryPrograms().filter((program) => program.name === "St. Francis (PA)");
+    const previousConferences = new Map(stFrancis.map((program) => [program.id, "nec"]));
+    const input = frozen2026({
+      previousConferences,
+      teams: buildRegistryTeams().filter((team) => team.name !== "St. Francis (PA)"),
+      cbbdTeams: teams2027,
+    });
+
+    expect(previousConferences.size).toBe(1);
+    expect(planSeason(input).changes.notInCbbd).toEqual([]);
+  });
+
   it("allows an unmatched program that has no team this season", () => {
     const old = { id: "program-old", slug: "old", name: "Old School", cbbd_team_id: null };
 
@@ -279,6 +292,23 @@ describe("planSeason, open season without rows", () => {
       conference_id: "conference-nec",
       team_logo: null,
     });
+  });
+
+  it("lists the programs of last season that CBBD doesn't list, by our name", () => {
+    const { payload, changes } = planSeason(open2027());
+
+    expect(changes.notInCbbd).toEqual([{ name: "St. Francis (PA)" }]);
+    expect(JSON.stringify(payload)).not.toContain("st-francis-pa");
+  });
+
+  it("sorts the programs CBBD doesn't list, and leaves out those with no team last season", () => {
+    const input = open2027();
+    const old = { id: "program-old", slug: "old", name: "Old School", cbbd_team_id: null };
+    const cbbdTeams = teams2027.filter((team) => team.school !== "Iowa" && team.school !== "Yale");
+
+    const { changes } = planSeason({ ...input, programs: [old, ...input.programs].reverse(), cbbdTeams });
+
+    expect(changes.notInCbbd).toEqual([{ name: "Iowa" }, { name: "St. Francis (PA)" }, { name: "Yale" }]);
   });
 
   it("uses the program of a link made in this run", () => {
@@ -418,7 +448,9 @@ describe("planSeason, open season with rows", () => {
     const { changes } = planSeason(synced2027());
 
     expect(changes.moved).toHaveLength(27);
+    expect(changes.notInCbbd).toEqual([{ name: "St. Francis (PA)" }]);
     expect(issuesOf(synced2027(), "Le Moyne")).toEqual(["no logo", "no primary colour"]);
+    expect(summaryOf(synced2027())).toBe("Planned changes: none.");
   });
 
   it("keeps a stored value that CBBD has as null", () => {
@@ -573,6 +605,7 @@ describe("planSeason, open season with rows", () => {
     const { payload, changes } = planSeason({ ...input, teams: [...input.teams, ...stFrancis] });
 
     expect(changes.dropped).toEqual([{ name: "St. Francis (PA)" }]);
+    expect(changes.notInCbbd).toEqual([]);
     expect(payload.teams).toEqual([]);
   });
 

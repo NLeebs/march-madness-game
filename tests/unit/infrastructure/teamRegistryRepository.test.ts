@@ -249,6 +249,14 @@ describe("TeamRegistryRepository.syncSeasonTeams", () => {
     );
   });
 
+  it.each([502, 503, 504])("says the write may have gone through when a gateway answers %i", async (status) => {
+    const { repository } = withRpc({ data: null, error: { message: "upstream error" }, status });
+
+    await expect(repository.syncSeasonTeams(payload)).rejects.toThrow(
+      "Failed to sync season teams: upstream error (the write may have gone through; do a dry run to check)",
+    );
+  });
+
   it("rejects a result missing a count, saying the write went through", async () => {
     const { teams_updated: _, ...missing } = counts;
 

@@ -31,6 +31,10 @@ export function renderSyncReport(report: SyncReport): string {
       "Their rows are kept.",
     ),
     section(
+      "In last season, not in CBBD this season",
+      changes.notInCbbd.map(({ name }) => name),
+    ),
+    section(
       "Moved conference",
       changes.moved.map(({ school, from, to }) => `${school}: ${from} -> ${to}`),
       "Moves since last season. This is not the list of writes: the conference changes this run writes are under Teams added and Detail changes.",
@@ -70,7 +74,7 @@ function section(header: string, items: string[], note?: string): string {
   return [`## ${header}`, note, list].filter(Boolean).join("\n\n");
 }
 
-/** Counts what a write would change. `moved` is left out: it isn't a list of writes. */
+/** Counts what a write would change. `moved` and `notInCbbd` are left out: they aren't lists of writes. */
 function summary(changes: SeasonChanges): string {
   const counts = [
     count(changes.conferenceLinks, "conference link"),
