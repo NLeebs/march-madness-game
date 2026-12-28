@@ -1,0 +1,127 @@
+import type { SyncSeasonTeamsResult } from "@/models/teamRegistry";
+import type { SeasonChanges } from "@/pipeline/registry";
+
+interface SyncReport {
+  season: number;
+  frozen: boolean;
+  yearExists: boolean;
+  mode: "dry run" | "written";
+  changes: SeasonChanges;
+  /** What the write returned. */
+  result?: SyncSeasonTeamsResult;
+  calls?: { used: number; remaining: number | null };
+}
+
+/** The Markdown report of a team sync, read before deciding to run it with `--write`. */
+export function renderSyncReport(report: SyncReport): string {
+  const { season, frozen, yearExists, mode, changes, result, calls } = report;
+  const state = !yearExists ? "no years row yet" : frozen ? "frozen" : "open";
+
+  return [
+    `# Team sync ${season} (${state}, ${mode})`,
+    summary(changes),
+    !yearExists && `\`--write\` needs the ${season} years row (created January 1 by stats.add_current_year()).`,
+    section("Links", linkCounts(changes)),
+    section("New programs", changes.newPrograms.map(schoolInConference)),
+    section("Teams added", changes.added.map(schoolInConference)),
+    section(
+      "Dropped by CBBD",
+      changes.dropped.map(({ name }) => name),
+      "Their rows are kept.",
+    ),
+    section(
+      "Moved conference",
+      changes.moved.map(({ school, from, to }) => `${school}: ${from} -> ${to}`),
+      "Moves since last season (or a correction during this one). A move stays listed after it is written, so these are not all pending changes.",
+    ),
+    section(
+      "Renamed",
+      changes.renamed.map(({ from, to }) => `${from} -> ${to}`),
+    ),
+    frozen
+      ? section(`Differs from CBBD (not changed: ${season} is frozen)`, differences(changes))
+      : section(
+          "Detail changes",
+          changes.detailChanges.map(
+            ({ school, field, from, to }) => `${school}: ${field} ${orNone(from)} -> ${orNone(to)}`,
+          ),
+        ),
+    section(
+      "Needs attention before a snapshot",
+      changes.needsAttention.map(({ school, issue }) => `${school}: ${issue}`),
+    ),
+    section(
+      "Conference names (ours kept)",
+      changes.conferenceNames.map(({ key, ours, cbbd }) => `${key}: ours ${ours}, CBBD ${cbbd}`),
+    ),
+    result && section("Written", writtenCounts(result)),
+    calls &&
+      `## API calls\n\nused this run: ${calls.used}, left this month: ${calls.remaining ?? "unknown"}`,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/** A header and a list, or nothing when the list is empty. */
+function section(header: string, items: string[], note?: string): string {
+  if (items.length === 0) return "";
+  const list = items.map((item) => `- ${item}`).join("\n");
+  return [`## ${header}`, note, list].filter(Boolean).join("\n\n");
+}
+
+/** Counts what a write would change. `moved` is left out: it also lists moves already stored. */
+function summary(changes: SeasonChanges): string {
+  const counts = [
+    count(changes.conferenceLinks, "conference link"),
+    count(changes.programLinks, "program link"),
+    count(changes.newPrograms.length, "new program"),
+    count(changes.added.length, "team added", "teams added"),
+    count(changes.renamed.length, "rename"),
+    count(changes.detailChanges.length, "detail change"),
+  ].filter(Boolean);
+  if (counts.length > 0) return `Planned changes: ${counts.join(", ")}.`;
+  const uncounted = changes.moved.length > 0 ? " (conference moves are not counted)" : "";
+  return `Planned changes: none${uncounted}.`;
+}
+
+function count(total: number, one: string, many = `${one}s`): string {
+  return total === 0 ? "" : `${total} ${total === 1 ? one : many}`;
+}
+
+function linkCounts({ conferenceLinks, programLinks }: SeasonChanges): string[] {
+  const items: string[] = [];
+  if (conferenceLinks > 0) items.push(`Conference links: ${conferenceLinks}`);
+  if (programLinks > 0) items.push(`Program links: ${programLinks}`);
+  return items;
+}
+
+function schoolInConference({ school, conference }: { school: string; conference: string }): string {
+  return `${school} (${conference})`;
+}
+
+/** A frozen season's differences, including the teams only one side has. */
+function differences({ differsFromCbbd, cbbdOnly }: SeasonChanges): string[] {
+  return [
+    ...differsFromCbbd.map(({ name, field, ours, cbbd }) =>
+      field === "name" && cbbd === null
+        ? `${name}: CBBD doesn't list this team this season`
+        : `${name}: ${field}: ours ${orNone(ours)}, CBBD ${orNone(cbbd)}`,
+    ),
+    ...cbbdOnly.map((school) => `${school}: CBBD lists this team, we have no row for it this season`),
+  ];
+}
+
+function writtenCounts(result: SyncSeasonTeamsResult): string[] {
+  return [
+    `Conferences linked: ${result.conferences_linked}`,
+    `Programs linked: ${result.programs_linked}`,
+    `Programs created: ${result.programs_created}`,
+    `Programs renamed: ${result.programs_renamed}`,
+    `Teams inserted: ${result.teams_inserted}`,
+    `Teams updated: ${result.teams_updated}`,
+  ];
+}
+
+function orNone(value: string | null): string {
+  return value ?? "none";
+}
