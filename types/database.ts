@@ -574,11 +574,17 @@ isOneToOne: false
 "persist_bracket":
 { Args: { "payload": Json }; Returns: string
                            },
+"program_slug":
+{ Args: { "name": string }; Returns: string
+                           },
 "publish_team_stat_snapshot":
 { Args: { "p_final"?: boolean,"p_snapshot_id": string }; Returns: undefined
                            },
 "set_conference_keys":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"sync_season_teams":
+{ Args: { "payload": Json }; Returns: Json
                            }
           }
           Enums: {
