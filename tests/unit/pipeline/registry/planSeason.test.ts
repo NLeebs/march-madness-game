@@ -173,6 +173,16 @@ describe("planSeason, frozen season", () => {
     ]);
   });
 
+  it("doesn't report a swapped pair when CBBD lacks one of its colours", () => {
+    const input = changeCbbd(
+      changeRow(frozen2026(), "Iowa", { primary_color: "#000", secondary_color: "#FFF" }),
+      "Iowa",
+      { primaryColor: "ffffff", secondaryColor: null },
+    );
+
+    expect(planSeason(input).changes.differsFromCbbd.filter((entry) => entry.name === "Iowa")).toEqual([]);
+  });
+
   it("reports a linked team that CBBD doesn't list", () => {
     const input = frozen2026({
       programs: linkedPrograms(),
@@ -385,6 +395,93 @@ describe("planSeason, open season with rows", () => {
     expect(payload.teams).toEqual([]);
     expect(changes.detailChanges).toEqual([]);
     expect(issuesOf(input, "Iowa")).toEqual([]);
+  });
+
+  describe("a stored colour pair CBBD has only partly", () => {
+    const BLACK_WHITE = ["#000000", "#ffffff"];
+
+    /** Iowa's colours after the write, and the input with them stored. */
+    function planColours(stored: (string | null)[], cbbd: (string | null)[]) {
+      const [primary_color, secondary_color] = stored;
+      const [primaryColor, secondaryColor] = cbbd;
+      const input = changeCbbd(
+        changeRow(synced2027(), "Iowa", { primary_color, secondary_color }),
+        "Iowa",
+        { primaryColor, secondaryColor },
+      );
+      const planned = planSeason(input).payload.teams;
+      const after = planned[0] ?? { primary_color, secondary_color };
+      return {
+        planned,
+        colours: [after.primary_color, after.secondary_color],
+        next: changeRow(input, "Iowa", {
+          primary_color: after.primary_color,
+          secondary_color: after.secondary_color,
+        }),
+      };
+    }
+
+    it.each([
+      ["swapped, secondary missing", BLACK_WHITE, ["ffffff", null]],
+      ["swapped, primary missing", BLACK_WHITE, [null, "000000"]],
+      ["swapped, both missing", BLACK_WHITE, [null, null]],
+      ["swapped, both present", BLACK_WHITE, ["ffffff", "000000"]],
+      ["not swapped, primary missing", BLACK_WHITE, [null, "ffffff"]],
+      ["swapped, stored in short upper-case hex", ["#000", "#FFF"], [null, null]],
+    ])("plans no change: %s", (_case, stored, cbbd) => {
+      expect(planColours(stored, cbbd).planned).toEqual([]);
+    });
+
+    it("keeps the stored dark colour when CBBD's near-white one changes", () => {
+      expect(planColours(BLACK_WHITE, ["f5f5f5", null]).colours).toEqual(["#000000", "#f5f5f5"]);
+    });
+
+    it("swaps a pair stored unswapped, once", () => {
+      const { colours, next } = planColours(["#ffffff", "#123456"], ["ffffff", null]);
+
+      expect(colours).toEqual(["#123456", "#ffffff"]);
+      expect(planSeason(next).payload.teams).toEqual([]);
+    });
+  });
+
+  it.each(["", "  "])("treats the blank CBBD mascot %j as unknown", (mascot) => {
+    const input = changeCbbd(synced2027(), "Iowa", { mascot });
+
+    expect(planSeason(input).payload.teams).toEqual([]);
+    expect(issuesOf(changeRow(input, "Iowa", { mascot: null }), "Iowa")).toEqual(["no mascot"]);
+  });
+
+  it("reports a filled logo and conference", () => {
+    const input = changeRow(synced2027(), "Iowa", { team_logo: null, conference_id: null });
+
+    expect(planSeason(input).changes.detailChanges).toEqual([
+      { school: "Iowa", field: "team_logo", from: null, to: "/team-logos/bigTen/IowaLogo.png" },
+      { school: "Iowa", field: "conference", from: null, to: "Big Ten" },
+    ]);
+  });
+
+  it.each<[string, Partial<RegistryTeam>]>([
+    ["name", { name: "Old name" }],
+    ["mascot", { mascot: "Old" }],
+    ["primary colour", { primary_color: "#111111" }],
+    ["secondary colour", { secondary_color: "#111111" }],
+    ["logo", { team_logo: null }],
+    ["conference", { conference_id: "conference-acc" }],
+    ["missing conference", { conference_id: null }],
+  ])("shows every rewritten row in a change list: %s", (_column, change) => {
+    const synced = synced2027();
+    // Rows with a logo to fill; new programs have none.
+    const changed = synced.teams.map((row) => (row.team_logo === null ? row : { ...row, ...change }));
+
+    const { payload, changes } = planSeason({ ...synced, previousConferences: new Map(), teams: changed });
+
+    const shown = new Set([
+      ...changes.moved.map((entry) => entry.school),
+      ...changes.renamed.map((entry) => entry.to),
+      ...changes.detailChanges.map((entry) => entry.school),
+    ]);
+    expect(payload.teams.length).toBeGreaterThan(300);
+    expect(payload.teams.filter((team) => !shown.has(team.name))).toEqual([]);
   });
 
   it("plans and reports only the details that change", () => {

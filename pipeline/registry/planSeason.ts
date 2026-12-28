@@ -1,6 +1,6 @@
 import type { SyncSeasonTeamsPayload, SyncSeasonTeamsTeam } from "@/models/teamRegistry";
 import type { CbbdConference, CbbdTeam } from "@/pipeline/sources/cbbd";
-import { expandHexColour, isNearWhite, pickTeamColours } from "./colours";
+import { expandHexColour, isNearWhite, normaliseColour, pickTeamColours } from "./colours";
 import { linkConferences, linkPrograms, RegistryError } from "./link";
 import type { ConferenceLinks, ProgramLinks } from "./link";
 import type { LinkFile, RegistryConference, RegistryProgram, RegistryTeam } from "./types";
@@ -44,8 +44,13 @@ export interface SeasonChanges {
   /** Teams in another conference than last season, whether or not this run writes it. */
   moved: { school: string; from: string; to: string }[];
   renamed: { from: string; to: string }[];
-  /** Existing rows only. */
-  detailChanges: { school: string; field: DetailField; from: string | null; to: string | null }[];
+  /** Existing rows only. A conference is listed only where the row had none; `moved` has the rest. */
+  detailChanges: {
+    school: string;
+    field: DetailField | "team_logo" | "conference";
+    from: string | null;
+    to: string | null;
+  }[];
   /** Frozen season only. A `name` with a null `cbbd` is a team CBBD doesn't list. */
   differsFromCbbd: {
     name: string;
@@ -75,7 +80,7 @@ interface SeasonEntry {
   conference: RegistryConference;
   program: RegistryProgram | undefined;
   row: RegistryTeam | undefined;
-  /** CBBD's details as we store them. */
+  /** The details after a write: CBBD's, else the stored ones. */
   details: Record<DetailField, string | null>;
   coloursSwapped: boolean;
 }
@@ -160,14 +165,19 @@ function matchSeason(
         throw new RegistryError(`CBBD team ${team.school} has no conference of ours`);
       }
       const program = programLinks.byCbbdId.get(team.id);
-      const { primary, secondary, swapped } = pickTeamColours(team.primaryColor, team.secondaryColor);
+      const row = program && rowByProgram.get(program.id);
+      const mascot = team.mascot?.trim() ? team.mascot : null;
+      const { primary, secondary, swapped } = pickTeamColours(team.primaryColor, team.secondaryColor, {
+        primary: row?.primary_color ?? null,
+        secondary: row?.secondary_color ?? null,
+      });
       return {
         team,
         cbbdConference: abbreviations.get(team.conferenceId) ?? team.conference ?? conference.conference,
         conference,
         program,
-        row: program && rowByProgram.get(program.id),
-        details: { mascot: team.mascot, primary_color: primary, secondary_color: secondary },
+        row,
+        details: { mascot: mascot ?? row?.mascot ?? null, primary_color: primary, secondary_color: secondary },
         coloursSwapped: swapped,
       };
     })
@@ -200,8 +210,8 @@ function compareFrozenSeason(input: SeasonInput, entries: SeasonEntry[], changes
     for (const field of DETAIL_FIELDS) {
       const ours = row[field];
       const cbbd = details[field];
-      const comparable = field === "mascot" ? ours : normaliseColour(ours);
-      if (cbbd !== null && cbbd !== comparable) changes.differsFromCbbd.push({ name, field, ours, cbbd });
+      const same = field === "mascot" ? cbbd === ours : normaliseColour(cbbd) === normaliseColour(ours);
+      if (!same) changes.differsFromCbbd.push({ name, field, ours, cbbd });
     }
     if (row.conference_id !== conference.id) {
       const ours = conferenceLabel(conferenceById.get(row.conference_id));
@@ -222,12 +232,9 @@ function planOpenSeason(input: SeasonInput, entries: SeasonEntry[], { payload, c
   for (const entry of entries) {
     const { team, cbbdConference, conference, program, row, details } = entry;
     const { school } = team;
-    // The row after the write: CBBD's value, else the stored one.
     const values = {
       name: school,
-      mascot: details.mascot ?? row?.mascot ?? null,
-      primary_color: details.primary_color ?? row?.primary_color ?? null,
-      secondary_color: details.secondary_color ?? row?.secondary_color ?? null,
+      ...details,
       conference_id: conference.id,
       team_logo: row?.team_logo ?? (program && input.latestLogos.get(program.id)) ?? null,
     };
@@ -256,6 +263,12 @@ function planOpenSeason(input: SeasonInput, entries: SeasonEntry[], { payload, c
         if (row[field] !== values[field]) {
           changes.detailChanges.push({ school, field, from: row[field], to: values[field] });
         }
+      }
+      if (row.team_logo !== values.team_logo) {
+        changes.detailChanges.push({ school, field: "team_logo", from: row.team_logo, to: values.team_logo });
+      }
+      if (row.conference_id === null) {
+        changes.detailChanges.push({ school, field: "conference", from: null, to: cbbdConference });
       }
     }
     if (!row || differs(row, values)) {
@@ -316,10 +329,6 @@ function issuesOf(values: TeamValues, coloursSwapped: boolean): AttentionIssue[]
 function rowsNotInCbbd(teams: RegistryTeam[], entries: SeasonEntry[]): RegistryTeam[] {
   const listed = new Set(entries.map((entry) => entry.row?.id));
   return teams.filter((row) => !listed.has(row.id)).sort((a, b) => a.name.localeCompare(b.name, "en"));
-}
-
-function normaliseColour(colour: string | null): string | null {
-  return expandHexColour(colour)?.toLowerCase() ?? null;
 }
 
 /** By id, where a row's id may be null. */
