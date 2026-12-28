@@ -83,12 +83,14 @@ end $$;
 --                  "mascot", "primary_color", "secondary_color", "team_logo": text or null,
 --                  "conference_id": uuid } ] }
 -- A team's cbbd_team_id names a program linked already or by this payload.
--- Strict like ingest_team_stat_snapshot: a bad payload raises 22023.
+-- Strict like ingest_team_stat_snapshot: a bad payload raises 22023, except a colour
+-- that is not #rrggbb, which raises 23514 through the table's check.
 -- * A link is set once: an existing different CBBD id raises.
 -- * A new program already stored with the same slug and CBBD id is skipped, so a
---   re-run is a no-op; any other clash raises through the unique constraints.
+--   re-run is a no-op; any other clash raises 23505 through the unique constraints.
 -- * A null never replaces a stored value, and teams not in the payload are kept.
 -- * A year with a published snapshot is frozen: only links may be written.
+-- * Teams are refused while the year has a team with no program (link_team_programs()).
 -- * With no team to change, no teams statement runs: the change-tracking triggers
 --   fire even for zero rows and would queue a full stats rebuild.
 -- ---------------------------------------------------------------------------
@@ -175,9 +177,19 @@ begin
   if v_year_id is null then
     raise exception 'no years row for %', payload ->> 'year' using errcode = 'P0002';
   end if;
-  if (payload -> 'teams' <> '[]' or payload -> 'new_programs' <> '[]' or payload -> 'program_names' <> '[]')
-     and exists (select 1 from public.team_stat_snapshots where year_id = v_year_id and status = 'published') then
-    raise exception 'year % has a published snapshot: only links can be written', payload ->> 'year'
+  if payload -> 'teams' <> '[]' or payload -> 'new_programs' <> '[]' or payload -> 'program_names' <> '[]' then
+    -- Wait for a publish in progress; the check is its own statement so that it sees the result.
+    perform 1 from public.team_stat_snapshots where year_id = v_year_id for update;
+    if exists (select 1 from public.team_stat_snapshots where year_id = v_year_id and status = 'published') then
+      raise exception 'year % has a published snapshot: only links can be written', payload ->> 'year'
+        using errcode = '22023';
+    end if;
+  end if;
+
+  -- An unlinked team matches no payload entry, so its school would get a second row
+  if payload -> 'teams' <> '[]'
+     and exists (select 1 from public.teams where year_id = v_year_id and program_id is null) then
+    raise exception 'year % has teams with no program: run link_team_programs() first', payload ->> 'year'
       using errcode = '22023';
   end if;
 

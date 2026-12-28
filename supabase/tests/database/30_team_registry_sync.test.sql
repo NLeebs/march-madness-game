@@ -1,5 +1,5 @@
 begin;
-select plan(56);
+select plan(60);
 
 -- ---------------------------------------------------------------------------
 -- program_slug
@@ -230,11 +230,33 @@ from (values
 ) v (k, d);
 
 -- ---------------------------------------------------------------------------
+-- The frozen check locks the year's snapshots, so a publish waits for the sync
+-- (xmax is set once this transaction has locked the row)
+-- ---------------------------------------------------------------------------
+select tests.clear_authentication();
+insert into public.team_stat_snapshots (year_id, source, as_of) values (pg_temp.id('open'), 'cbbd', '2040-01-01');
+select tests.authenticate_as_service_role();
+select public.sync_season_teams(pg_temp.payload(2040, jsonb_build_object('program_links', jsonb_build_array(
+  jsonb_build_object('program_id', pg_temp.id('sync-old'), 'cbbd_team_id', 9101)))));
+select is((select xmax::text from public.team_stat_snapshots where year_id = pg_temp.id('open')), '0',
+  'a run with only links locks no snapshot');
+select public.sync_season_teams(pg_temp.payload(2040, jsonb_build_object('program_names', jsonb_build_array(
+  jsonb_build_object('program_id', pg_temp.id('sync-old'), 'name', 'Sync Renamed')))));
+select isnt((select xmax::text from public.team_stat_snapshots where year_id = pg_temp.id('open')), '0',
+  'any other run locks the year''s snapshots');
+
+-- ---------------------------------------------------------------------------
 -- link_team_programs builds the same slug (test 29 covers the rest)
 -- ---------------------------------------------------------------------------
 select tests.clear_authentication();
 select tests.create_team('Sync Other', pg_temp.id('open'), pg_temp.id('conf'));
 select tests.authenticate_as_service_role();
+select throws_ok($$select public.sync_season_teams(pg_temp.payload(2040, jsonb_build_object('teams',
+  jsonb_build_array(pg_temp.team()))))$$, '22023',
+  'year 2040 has teams with no program: run link_team_programs() first',
+  'teams are rejected while the year has a team with no program');
+select is(public.sync_season_teams(pg_temp.payload(2040)), pg_temp.counts(0, 0, 0, 0, 0, 0),
+  'a payload without teams is still accepted then');
 select is(public.link_team_programs(), 1, 'link_team_programs links a hand-inserted team as service_role');
 
 select tests.clear_authentication();
