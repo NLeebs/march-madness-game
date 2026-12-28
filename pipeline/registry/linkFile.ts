@@ -1,6 +1,5 @@
-import { readFileSync } from "node:fs";
 import { z } from "zod";
-import { RegistryError } from "./link";
+import { loadConfigFile } from "./configFile";
 import type { LinkFile } from "./types";
 
 // Relative to the repo root, where npm runs scripts.
@@ -16,17 +15,5 @@ export function parseLinkFile(json: unknown): LinkFile {
 }
 
 export function loadLinkFile(path: string = LINK_FILE_PATH): LinkFile {
-  const text = readFileSync(path, "utf8");
-  try {
-    return parseLinkFile(JSON.parse(text));
-  } catch (error) {
-    throw new RegistryError(`${path} is not a valid link file: ${reasonOf(error)}`);
-  }
-}
-
-function reasonOf(error: unknown): string {
-  if (error instanceof z.ZodError) {
-    return error.issues.map(({ path, message }) => [path.join("."), message].filter(Boolean).join(": ")).join("; ");
-  }
-  return error instanceof Error ? error.message : String(error);
+  return loadConfigFile(path, "link file", parseLinkFile);
 }

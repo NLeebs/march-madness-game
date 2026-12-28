@@ -16,6 +16,7 @@ function buildChanges(overrides: Partial<SeasonChanges> = {}): SeasonChanges {
     differsFromCbbd: [],
     cbbdOnly: [],
     needsAttention: [],
+    colourOverrides: [],
     conferenceNames: [],
     ...overrides,
   };
@@ -168,6 +169,7 @@ describe("renderSyncReport", () => {
         renamed: [{ from: "Houston Baptist", to: "Houston Christian" }],
         detailChanges: [{ school: "Gonzaga", field: "team_logo", from: null, to: "gonzaga.png" }],
         needsAttention: [{ school: "West Georgia", issue: "no logo" }],
+        colourOverrides: [{ school: "North Texas", primary: "#00853e", secondary: "#ffffff" }],
         conferenceNames: [{ key: "american", ours: "American Athletic", cbbd: "American" }],
       },
       {
@@ -195,6 +197,7 @@ describe("renderSyncReport", () => {
       "## Renamed",
       "## Detail changes",
       "## Needs attention before a snapshot",
+      "## Colours (ours kept)",
       "## Conference names (ours kept)",
       "## Written",
       "## API calls",
@@ -207,6 +210,7 @@ describe("renderSyncReport", () => {
     expect(section(report, "Renamed")).toContain("- Houston Baptist -> Houston Christian");
     expect(section(report, "Detail changes")).toContain("- Gonzaga: team_logo none -> gonzaga.png");
     expect(section(report, "Needs attention before a snapshot")).toContain("- West Georgia: no logo");
+    expect(section(report, "Colours (ours kept)")).toContain("- North Texas: #00853e, #ffffff");
     expect(section(report, "Conference names (ours kept)")).toContain(
       "- american: ours American Athletic, CBBD American",
     );

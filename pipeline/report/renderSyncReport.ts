@@ -56,6 +56,10 @@ export function renderSyncReport(report: SyncReport): string {
       changes.needsAttention.map(({ school, issue }) => `${school}: ${issue}`),
     ),
     section(
+      "Colours (ours kept)",
+      changes.colourOverrides.map(({ school, primary, secondary }) => `${school}: ${primary}, ${secondary}`),
+    ),
+    section(
       "Conference names (ours kept)",
       changes.conferenceNames.map(({ key, ours, cbbd }) => `${key}: ours ${ours}, CBBD ${cbbd}`),
     ),

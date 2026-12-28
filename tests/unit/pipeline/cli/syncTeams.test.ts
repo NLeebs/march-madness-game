@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SyncSeasonTeamsPayload, SyncSeasonTeamsResult } from "@/models/teamRegistry";
 import { main, runSync, type SyncDeps } from "@/pipeline/cli/syncTeams";
 import type { SyncOptions } from "@/pipeline/cli/target";
-import { loadLinkFile, planSeason } from "@/pipeline/registry";
+import { loadColourOverrides, loadLinkFile, planSeason } from "@/pipeline/registry";
 import type { RegistryTeam } from "@/pipeline/registry";
 import { CbbdError, createCbbdClient, type CbbdClient } from "@/pipeline/sources/cbbd";
 import { buildRegistryConferences, buildRegistryPrograms, buildRegistryTeams } from "@/tests/factories";
@@ -24,6 +24,7 @@ vi.mock("@/pipeline/sources/cbbd", async (importOriginal) => {
 });
 
 const linkFile = loadLinkFile();
+const colourOverrides = loadColourOverrides();
 
 function options(overrides: Partial<SyncOptions> = {}): SyncOptions {
   return { season: 2027, local: false, write: false, refresh: false, confirmProject: null, ...overrides };
@@ -112,7 +113,7 @@ function setup() {
   const repository = fakeRepository();
   const client = fakeClient();
   const printed: string[] = [];
-  const deps: SyncDeps = { repository, client, linkFile, print: (text) => void printed.push(text) };
+  const deps: SyncDeps = { repository, client, linkFile, colourOverrides, print: (text) => void printed.push(text) };
   return { repository, client, deps, output: () => printed.join("\n") };
 }
 
@@ -129,6 +130,8 @@ describe("runSync", () => {
     ]);
     expect(output()).toContain("# Team sync 2027 (open, dry run)");
     expect(output()).toContain("365 teams added");
+    expect(output()).toContain("- North Texas: #00853e, #ffffff");
+    expect(output()).toContain("- Charlotte: #005035, #a49665");
     expect(output()).toContain("used this run: 2, left this month: 998");
     expect(output()).not.toContain("## Written");
     expect(output()).not.toContain("went through");
@@ -149,6 +152,7 @@ describe("runSync", () => {
       cbbdTeams: teams2027,
       cbbdConferences,
       linkFile,
+      colourOverrides,
     });
 
     expect(await runSync(options({ write: true }), deps)).toBe(0);

@@ -8,7 +8,7 @@ import { createClient } from "@supabase/supabase-js";
 import { config } from "dotenv";
 import { TeamRegistryRepository } from "@/infrastructure/db/TeamRegistryRepository";
 import type { SyncSeasonTeamsPayload, SyncSeasonTeamsResult } from "@/models/teamRegistry";
-import { loadLinkFile, planSeason, type LinkFile } from "@/pipeline/registry";
+import { loadColourOverrides, loadLinkFile, planSeason, type ColourOverrides, type LinkFile } from "@/pipeline/registry";
 import { renderSyncReport } from "@/pipeline/report";
 import { createCbbdClient, type CbbdClient } from "@/pipeline/sources/cbbd";
 import type { Database } from "@/types/database";
@@ -29,6 +29,7 @@ export interface SyncDeps {
   >;
   client: CbbdClient;
   linkFile: LinkFile;
+  colourOverrides: ColourOverrides;
   print: (text: string) => void;
 }
 
@@ -43,7 +44,7 @@ export async function runSync(options: SyncOptions, deps: SyncDeps): Promise<0 |
 }
 
 async function sync({ season, write }: SyncOptions, deps: SyncDeps): Promise<0 | 1> {
-  const { repository, client, linkFile, print } = deps;
+  const { repository, client, linkFile, colourOverrides, print } = deps;
   const year = await repository.getYear(season);
   const yearExists = year !== null;
   const frozen = year !== null && (await repository.hasPublishedSnapshot(year.id));
@@ -65,6 +66,7 @@ async function sync({ season, write }: SyncOptions, deps: SyncDeps): Promise<0 |
     cbbdTeams: await client.teams(season),
     cbbdConferences: await client.conferences(),
     linkFile,
+    colourOverrides,
   });
 
   let mode: "dry run" | "written" | "nothing to write" = "dry run";
@@ -141,6 +143,7 @@ export async function main(argv: string[]): Promise<0 | 1> {
         warn: (message) => console.warn(message),
       }),
       linkFile: loadLinkFile(),
+      colourOverrides: loadColourOverrides(),
       print,
     });
   } catch (error) {

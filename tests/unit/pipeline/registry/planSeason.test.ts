@@ -38,6 +38,7 @@ function frozen2026(overrides: Partial<SeasonInput> = {}): SeasonInput {
     cbbdTeams: teams2026,
     cbbdConferences,
     linkFile,
+    colourOverrides: {},
     ...overrides,
   };
 }
@@ -56,6 +57,7 @@ function open2027(overrides: Partial<SeasonInput> = {}): SeasonInput {
     cbbdTeams: teams2027,
     cbbdConferences,
     linkFile,
+    colourOverrides: {},
     ...overrides,
   };
 }
@@ -354,6 +356,46 @@ describe("planSeason, open season without rows", () => {
       secondary_color: "#ffffff",
     });
     expect(issuesOf(open2027(), "North Texas")).toEqual(["colours swapped for readability"]);
+  });
+
+  describe("with colour overrides", () => {
+    const colourOverrides = { "north-texas": { primary: "#00853e", secondary: "#ffffff" } };
+    const north = (payload: SyncSeasonTeamsPayload) => payload.teams.find((team) => team.name === "North Texas");
+
+    it("uses the override instead of CBBD's colours, and says so", () => {
+      const { payload, changes } = planSeason(open2027({ colourOverrides }));
+
+      expect(north(payload)).toMatchObject({ primary_color: "#00853e", secondary_color: "#ffffff" });
+      expect(payload.teams.find((team) => team.name === "Charlotte")).toMatchObject({ primary_color: "#cfab7a" });
+      expect(issuesOf(open2027({ colourOverrides }), "North Texas")).toEqual([]);
+      expect(changes.colourOverrides).toEqual([{ school: "North Texas", primary: "#00853e", secondary: "#ffffff" }]);
+    });
+
+    it("corrects a season synced without it, once", () => {
+      const first = planSeason({ ...synced2027(), colourOverrides });
+
+      expect(first.payload.teams).toEqual([expect.objectContaining({ primary_color: "#00853e" })]);
+      expect(first.changes.detailChanges).toEqual([
+        { school: "North Texas", field: "primary_color", from: "#000000", to: "#00853e" },
+      ]);
+
+      const corrected = changeRow(synced2027(), "North Texas", { primary_color: "#00853e" });
+      expect(planSeason({ ...corrected, colourOverrides }).payload.teams).toEqual([]);
+    });
+
+    it("leaves a frozen season alone", () => {
+      const { payload, changes } = planSeason(frozen2026({ colourOverrides }));
+
+      expect(payload.teams).toEqual([]);
+      expect(changes.colourOverrides).toEqual([]);
+      expect(changes.differsFromCbbd).toEqual(planSeason(frozen2026()).changes.differsFromCbbd);
+    });
+
+    it("rejects a slug that isn't ours", () => {
+      const colours = { primary: "#00853e", secondary: "#ffffff" };
+
+      expect(registryErrorOf(open2027({ colourOverrides: { "north-texs": colours } }))).toContain("north-texs");
+    });
   });
 
   it("reports what a snapshot will need", () => {
