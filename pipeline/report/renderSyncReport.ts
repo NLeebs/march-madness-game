@@ -32,7 +32,7 @@ export function renderSyncReport(report: SyncReport): string {
     section(
       "Moved conference",
       changes.moved.map(({ school, from, to }) => `${school}: ${from} -> ${to}`),
-      "These are moves since last season, not pending changes.",
+      "Moves since last season. This is not the list of writes: what this run changes is under Teams added and Detail changes.",
     ),
     section(
       "Renamed",

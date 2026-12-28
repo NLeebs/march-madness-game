@@ -245,8 +245,10 @@ function planOpenSeason(input: SeasonInput, entries: SeasonEntry[], { payload, c
     } else {
       if (program.name !== school) payload.program_names.push({ program_id: program.id, name: school });
 
-      const oldName = [program.name, row?.name].find((name) => name !== undefined && name !== school);
-      if (oldName !== undefined) changes.renamed.push({ from: oldName, to: school });
+      // The program's and the row's names are written separately and can each be stale.
+      for (const from of new Set([program.name, row?.name ?? school])) {
+        if (from !== school) changes.renamed.push({ from, to: school });
+      }
 
       const previous = input.previousConferences.get(program.id);
       if (previous !== undefined && previous !== conferenceLabel(conference)) {

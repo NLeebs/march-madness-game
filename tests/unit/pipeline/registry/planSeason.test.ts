@@ -600,7 +600,7 @@ describe("planSeason, what the report calls pending", () => {
     programs: input.programs.map((program) => (program.slug === slug ? { ...program, ...change } : program)),
   });
 
-  it.each<[string, () => SeasonInput, Record<string, number>]>([
+  it.each<[string, () => SeasonInput, Record<string, number>, string]>([
     [
       "conference link",
       () => {
@@ -611,8 +611,14 @@ describe("planSeason, what the report calls pending", () => {
         return { ...input, conferences };
       },
       { conference_links: 1 },
+      "1 conference link",
     ],
-    ["program link", () => changeProgram(synced2027(), "iowa", { cbbd_team_id: null }), { program_links: 1 }],
+    [
+      "program link",
+      () => changeProgram(synced2027(), "iowa", { cbbd_team_id: null }),
+      { program_links: 1 },
+      "1 program link",
+    ],
     [
       // A new program always comes with its team row.
       "new program",
@@ -621,17 +627,39 @@ describe("planSeason, what the report calls pending", () => {
         return { ...input, programs: input.programs.filter((program) => program.name !== "Le Moyne") };
       },
       { new_programs: 1, teams: 1 },
+      "1 new program, 1 team added",
     ],
-    ["program rename", () => changeProgram(synced2027(), "iowa", { name: "Iowa Hawks" }), { program_names: 1 }],
-    ["added team", () => without(synced2027(), "Iowa"), { teams: 1 }],
-    ["row rename", () => changeRow(synced2027(), "Iowa", { name: "Iowa Hawks" }), { teams: 1 }],
-    ["mascot", () => changeRow(synced2027(), "Iowa", { mascot: "Hawks" }), { teams: 1 }],
-    ["logo", () => changeRow(synced2027(), "Iowa", { team_logo: null }), { teams: 1 }],
-    ["conference", () => changeRow(synced2027(), "Iowa", { conference_id: "conference-acc" }), { teams: 1 }],
-  ])("doesn't say none when the only write is a %s", (_kind, build, writes) => {
+    ["program rename", () => changeProgram(synced2027(), "iowa", { name: "Iowa Hawks" }), { program_names: 1 }, "1 rename"],
+    ["added team", () => without(synced2027(), "Iowa"), { teams: 1 }, "1 team added"],
+    ["row rename", () => changeRow(synced2027(), "Iowa", { name: "Iowa Hawks" }), { teams: 1 }, "1 rename"],
+    ["mascot", () => changeRow(synced2027(), "Iowa", { mascot: "Hawks" }), { teams: 1 }, "1 detail change"],
+    ["logo", () => changeRow(synced2027(), "Iowa", { team_logo: null }), { teams: 1 }, "1 detail change"],
+    ["conference", () => changeRow(synced2027(), "Iowa", { conference_id: "conference-acc" }), { teams: 1 }, "1 detail change"],
+  ])("names the only write, a %s, in the summary", (_kind, build, writes, line) => {
     const input = build();
 
     expect(writesOf(input)).toEqual(writes);
-    expect(summaryOf(input)).not.toContain("none");
+    expect(summaryOf(input)).toBe(`Planned changes: ${line}.`);
+  });
+
+  it("lists each old name when the program's and the row's differ", () => {
+    const row = changeRow(synced2027(), "Iowa", { name: "Iowa Hawkeyes" });
+    const input = changeProgram(row, "iowa", { name: "Iowa Hawks" });
+
+    expect(planSeason(input).changes.renamed).toEqual([
+      { from: "Iowa Hawks", to: "Iowa" },
+      { from: "Iowa Hawkeyes", to: "Iowa" },
+    ]);
+    expect(writesOf(input)).toEqual({ program_names: 1, teams: 1 });
+    expect(summaryOf(input)).toBe("Planned changes: 2 renames.");
+  });
+
+  it("lists an old name once when the program and the row share it", () => {
+    const input = changeProgram(changeRow(synced2027(), "Iowa", { name: "Iowa Hawks" }), "iowa", {
+      name: "Iowa Hawks",
+    });
+
+    expect(planSeason(input).changes.renamed).toEqual([{ from: "Iowa Hawks", to: "Iowa" }]);
+    expect(summaryOf(input)).toBe("Planned changes: 1 rename.");
   });
 });
