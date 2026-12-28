@@ -3,7 +3,7 @@ import type { CbbdConference, CbbdTeam } from "@/pipeline/sources/cbbd";
 import { expandHexColour, isNearWhite, normaliseColour, pickTeamColours, placeCbbdColours } from "./colours";
 import { linkConferences, linkPrograms, RegistryError } from "./link";
 import type { ConferenceLinks, ProgramLinks } from "./link";
-import type { LinkFile, RegistryConference, RegistryProgram, RegistryTeam } from "./types";
+import type { ColourOverrides, LinkFile, RegistryConference, RegistryProgram, RegistryTeam } from "./types";
 
 export interface SeasonInput {
   season: number;
@@ -22,6 +22,7 @@ export interface SeasonInput {
   cbbdTeams: CbbdTeam[];
   cbbdConferences: CbbdConference[];
   linkFile: LinkFile;
+  colourOverrides: ColourOverrides;
 }
 
 type DetailField = "mascot" | "primary_color" | "secondary_color";
@@ -64,6 +65,8 @@ export interface SeasonChanges {
   cbbdOnly: string[];
   /** Open season only: what a snapshot will need, judged on the values after the write. */
   needsAttention: { school: string; issue: AttentionIssue }[];
+  /** Open season only: teams that keep our colours instead of CBBD's, whether or not this run writes them. */
+  colourOverrides: { school: string; primary: string; secondary: string }[];
   conferenceNames: { key: string; ours: string; cbbd: string }[];
 }
 
@@ -82,7 +85,7 @@ interface SeasonEntry {
   conference: RegistryConference;
   program: RegistryProgram | undefined;
   row: RegistryTeam | undefined;
-  /** The details after a write: CBBD's, else the stored ones. */
+  /** The details after a write: CBBD's, else the stored ones. Colour overrides are applied later. */
   details: Record<DetailField, string | null>;
   coloursSwapped: boolean;
 }
@@ -122,6 +125,7 @@ export function planSeason(input: SeasonInput): SeasonPlan {
       differsFromCbbd: [],
       cbbdOnly: [],
       needsAttention: [],
+      colourOverrides: [],
       conferenceNames: conferenceLinks.renamed,
     },
   };
@@ -137,7 +141,11 @@ export function planSeason(input: SeasonInput): SeasonPlan {
 }
 
 /** Input the database would reject, or that can't be matched. */
-function checkSeasonData({ teams, cbbdTeams }: SeasonInput): void {
+function checkSeasonData({ teams, cbbdTeams, programs, colourOverrides }: SeasonInput): void {
+  const slugs = new Set(programs.map((program) => program.slug));
+  for (const slug of Object.keys(colourOverrides)) {
+    if (!slugs.has(slug)) throw new RegistryError(`colour overrides: "${slug}" is not one of our program slugs`);
+  }
   const schoolById = new Map<number, string>();
   for (const { id, school } of cbbdTeams) {
     if (school.trim() === "") throw new RegistryError(`CBBD team ${id} has no name`);
@@ -253,9 +261,12 @@ function planOpenSeason(input: SeasonInput, entries: SeasonEntry[], { payload, c
   for (const entry of entries) {
     const { team, cbbdConference, conference, program, row, details } = entry;
     const { school } = team;
+    const override = program && input.colourOverrides[program.slug];
+    if (override) changes.colourOverrides.push({ school, ...override });
     const values = {
       name: school,
       ...details,
+      ...(override && { primary_color: override.primary, secondary_color: override.secondary }),
       conference_id: conference.id,
       team_logo: row?.team_logo ?? (program && input.latestLogos.get(program.id)) ?? null,
     };
@@ -296,7 +307,7 @@ function planOpenSeason(input: SeasonInput, entries: SeasonEntry[], { payload, c
     if (!row || differs(row, values)) {
       payload.teams.push(program ? { program_id: program.id, ...values } : { cbbd_team_id: team.id, ...values });
     }
-    for (const issue of issuesOf(values, entry.coloursSwapped)) changes.needsAttention.push({ school, issue });
+    for (const issue of issuesOf(values, !override && entry.coloursSwapped)) changes.needsAttention.push({ school, issue });
   }
 
   changes.dropped = rowsNotInCbbd(input.teams, entries).map(({ name }) => ({ name }));
