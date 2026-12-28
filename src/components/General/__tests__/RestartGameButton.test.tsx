@@ -6,7 +6,6 @@ import { Provider } from "react-redux";
 import { configureStore } from "@reduxjs/toolkit";
 import { RestartGameButton } from "../RestartGameButton";
 import { PRIMARY_COLOR } from "@/src/constants";
-import userEvent from "@testing-library/user-event";
 
 beforeAll(() => {
   const originalError = console.error;
@@ -190,8 +189,10 @@ describe("RestartGameButton", () => {
     fireEvent.click(button);
     expect(mockDispatch).toHaveBeenCalledTimes(7);
 
-    userEvent.click(button);
+    fireEvent.click(button);
     expect(mockDispatch).toHaveBeenCalledTimes(7);
+
+    await waitFor(() => expect(button).not.toBeDisabled());
   });
 
   it("button has proper accessibility attributes", () => {
