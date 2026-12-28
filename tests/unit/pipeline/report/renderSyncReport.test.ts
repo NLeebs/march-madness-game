@@ -81,14 +81,14 @@ describe("renderSyncReport", () => {
     );
   });
 
-  it("does not count moves, and says they are not a list of pending changes", () => {
+  it("does not count moves, and says they are not pending changes", () => {
     const report = renderChanges({ moved: [{ school: "Gonzaga", from: "wcc", to: "Pac-12" }] });
 
-    expect(report).toContain("Planned changes: none (conference moves are not counted).");
+    expect(report).toContain("Planned changes: none.");
     expect(section(report, "Moved conference")).toBe(
       [
         "## Moved conference",
-        "Moves since last season (or a correction during this one). A move stays listed after it is written, so these are not all pending changes.",
+        "These are moves since last season, not pending changes.",
         "- Gonzaga: wcc -> Pac-12",
       ].join("\n\n"),
     );

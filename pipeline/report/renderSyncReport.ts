@@ -32,7 +32,7 @@ export function renderSyncReport(report: SyncReport): string {
     section(
       "Moved conference",
       changes.moved.map(({ school, from, to }) => `${school}: ${from} -> ${to}`),
-      "Moves since last season (or a correction during this one). A move stays listed after it is written, so these are not all pending changes.",
+      "These are moves since last season, not pending changes.",
     ),
     section(
       "Renamed",
@@ -69,7 +69,7 @@ function section(header: string, items: string[], note?: string): string {
   return [`## ${header}`, note, list].filter(Boolean).join("\n\n");
 }
 
-/** Counts what a write would change. `moved` is left out: it also lists moves already stored. */
+/** Counts what a write would change. `moved` is left out: it isn't a list of writes. */
 function summary(changes: SeasonChanges): string {
   const counts = [
     count(changes.conferenceLinks, "conference link"),
@@ -79,9 +79,7 @@ function summary(changes: SeasonChanges): string {
     count(changes.renamed.length, "rename"),
     count(changes.detailChanges.length, "detail change"),
   ].filter(Boolean);
-  if (counts.length > 0) return `Planned changes: ${counts.join(", ")}.`;
-  const uncounted = changes.moved.length > 0 ? " (conference moves are not counted)" : "";
-  return `Planned changes: none${uncounted}.`;
+  return `Planned changes: ${counts.join(", ") || "none"}.`;
 }
 
 function count(total: number, one: string, many = `${one}s`): string {

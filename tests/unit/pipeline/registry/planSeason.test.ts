@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SyncSeasonTeamsPayload } from "@/models";
 import { linkConferences, linkPrograms, loadLinkFile, planSeason, RegistryError } from "@/pipeline/registry";
 import type { RegistryConference, RegistryProgram, RegistryTeam, SeasonInput } from "@/pipeline/registry";
+import { renderSyncReport } from "@/pipeline/report";
 import type { CbbdTeam } from "@/pipeline/sources/cbbd";
 import { buildRegistryConferences, buildRegistryPrograms, buildRegistryTeams } from "@/tests/factories";
 import cbbdConferences from "@/tests/fixtures/cbbd/conferences.json";
@@ -456,7 +457,7 @@ describe("planSeason, open season with rows", () => {
 
     expect(planSeason(input).changes.detailChanges).toEqual([
       { school: "Iowa", field: "team_logo", from: null, to: "/team-logos/bigTen/IowaLogo.png" },
-      { school: "Iowa", field: "conference", from: null, to: "Big Ten" },
+      { school: "Iowa", field: "conference", from: null, to: "bigTen" },
     ]);
   });
 
@@ -476,7 +477,6 @@ describe("planSeason, open season with rows", () => {
     const { payload, changes } = planSeason({ ...synced, previousConferences: new Map(), teams: changed });
 
     const shown = new Set([
-      ...changes.moved.map((entry) => entry.school),
       ...changes.renamed.map((entry) => entry.to),
       ...changes.detailChanges.map((entry) => entry.school),
     ]);
@@ -528,7 +528,8 @@ describe("planSeason, open season with rows", () => {
 
     expect(payload.teams).toMatchObject([{ name: "Iowa", conference_id: "conference-bigTen" }]);
     expect(payload.program_names).toEqual([]);
-    expect(changes.moved).toContainEqual({ school: "Iowa", from: "acc", to: "Big Ten" });
+    expect(changes.detailChanges).toEqual([{ school: "Iowa", field: "conference", from: "acc", to: "bigTen" }]);
+    expect(changes.moved.map((entry) => entry.school)).not.toContain("Iowa");
     expect(changes.renamed).toEqual([{ from: "Iowa Hawks", to: "Iowa" }]);
   });
 
@@ -547,5 +548,90 @@ describe("planSeason, open season with rows", () => {
 
     expect(message).toContain("Iowa");
     expect(message).toContain("link_team_programs()");
+  });
+});
+
+/** The summary line of the report on this input's plan. */
+function summaryOf(input: SeasonInput): string {
+  const { season, frozen, yearExists } = input;
+  const { changes } = planSeason(input);
+  return renderSyncReport({ season, frozen, yearExists, mode: "dry run", changes }).split("\n\n")[1];
+}
+
+/** How many entries each part of the payload would write, leaving out the empty ones. */
+function writesOf(input: SeasonInput): Record<string, number> {
+  const { conference_links, program_links, new_programs, program_names, teams } = planSeason(input).payload;
+  const parts = { conference_links, program_links, new_programs, program_names, teams };
+  return Object.fromEntries(
+    Object.entries(parts).flatMap(([part, entries]) => (entries.length ? [[part, entries.length]] : [])),
+  );
+}
+
+describe("planSeason, what the report calls pending", () => {
+  it("lists a corrected conference as a change, not as a move", () => {
+    const input = changeRow(synced2027(), "Iowa", { conference_id: "conference-acc" });
+
+    const { payload, changes } = planSeason(input);
+
+    expect(changes.detailChanges).toEqual([{ school: "Iowa", field: "conference", from: "acc", to: "bigTen" }]);
+    expect(payload.teams.map((team) => team.name)).toEqual(["Iowa"]);
+    expect(changes.moved.map((entry) => entry.school)).not.toContain("Iowa");
+    expect(summaryOf(input)).toBe("Planned changes: 1 detail change.");
+  });
+
+  it("lists a move already stored as a move only, with nothing to write", () => {
+    const input = synced2027();
+
+    const { payload, changes } = planSeason(input);
+
+    expect(changes.moved).toContainEqual({ school: "Gonzaga", from: "wcc", to: "Pac-12" });
+    expect(changes.detailChanges).toEqual([]);
+    expect(payload.teams).toEqual([]);
+    expect(writesOf(input)).toEqual({});
+    expect(summaryOf(input)).toBe("Planned changes: none.");
+  });
+
+  const without = (input: SeasonInput, name: string): SeasonInput => ({
+    ...input,
+    teams: input.teams.filter((team) => team.name !== name),
+  });
+  const changeProgram = (input: SeasonInput, slug: string, change: Partial<RegistryProgram>): SeasonInput => ({
+    ...input,
+    programs: input.programs.map((program) => (program.slug === slug ? { ...program, ...change } : program)),
+  });
+
+  it.each<[string, () => SeasonInput, Record<string, number>]>([
+    [
+      "conference link",
+      () => {
+        const input = synced2027();
+        const conferences = input.conferences.map((conference) =>
+          conference.key === "bigTen" ? { ...conference, cbbd_conference_id: null } : conference,
+        );
+        return { ...input, conferences };
+      },
+      { conference_links: 1 },
+    ],
+    ["program link", () => changeProgram(synced2027(), "iowa", { cbbd_team_id: null }), { program_links: 1 }],
+    [
+      // A new program always comes with its team row.
+      "new program",
+      () => {
+        const input = without(synced2027(), "Le Moyne");
+        return { ...input, programs: input.programs.filter((program) => program.name !== "Le Moyne") };
+      },
+      { new_programs: 1, teams: 1 },
+    ],
+    ["program rename", () => changeProgram(synced2027(), "iowa", { name: "Iowa Hawks" }), { program_names: 1 }],
+    ["added team", () => without(synced2027(), "Iowa"), { teams: 1 }],
+    ["row rename", () => changeRow(synced2027(), "Iowa", { name: "Iowa Hawks" }), { teams: 1 }],
+    ["mascot", () => changeRow(synced2027(), "Iowa", { mascot: "Hawks" }), { teams: 1 }],
+    ["logo", () => changeRow(synced2027(), "Iowa", { team_logo: null }), { teams: 1 }],
+    ["conference", () => changeRow(synced2027(), "Iowa", { conference_id: "conference-acc" }), { teams: 1 }],
+  ])("doesn't say none when the only write is a %s", (_kind, build, writes) => {
+    const input = build();
+
+    expect(writesOf(input)).toEqual(writes);
+    expect(summaryOf(input)).not.toContain("none");
   });
 });

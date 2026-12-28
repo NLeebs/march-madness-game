@@ -41,10 +41,10 @@ export interface SeasonChanges {
   added: { school: string; conference: string }[];
   /** Rows of this season that CBBD no longer lists. They are kept. */
   dropped: { name: string }[];
-  /** Teams in another conference than last season, whether or not this run writes it. */
+  /** Teams in another conference than last season, whether or not this run writes it. Not a write list. */
   moved: { school: string; from: string; to: string }[];
   renamed: { from: string; to: string }[];
-  /** Existing rows only. A conference is listed only where the row had none; `moved` has the rest. */
+  /** Existing rows only: each value this run changes. A conference is given as our key. */
   detailChanges: {
     school: string;
     field: DetailField | "team_logo" | "conference";
@@ -248,12 +248,10 @@ function planOpenSeason(input: SeasonInput, entries: SeasonEntry[], { payload, c
       const oldName = [program.name, row?.name].find((name) => name !== undefined && name !== school);
       if (oldName !== undefined) changes.renamed.push({ from: oldName, to: school });
 
-      // Last season's conference, else the row's own when CBBD corrected it during the season.
-      const rowConference = row && conferenceLabel(conferenceById.get(row.conference_id));
-      const from = [input.previousConferences.get(program.id), rowConference].find(
-        (key) => key !== undefined && key !== null && key !== conferenceLabel(conference),
-      );
-      if (from) changes.moved.push({ school, from, to: cbbdConference });
+      const previous = input.previousConferences.get(program.id);
+      if (previous !== undefined && previous !== conferenceLabel(conference)) {
+        changes.moved.push({ school, from: previous, to: cbbdConference });
+      }
     }
 
     if (!row) {
@@ -267,8 +265,9 @@ function planOpenSeason(input: SeasonInput, entries: SeasonEntry[], { payload, c
       if (row.team_logo !== values.team_logo) {
         changes.detailChanges.push({ school, field: "team_logo", from: row.team_logo, to: values.team_logo });
       }
-      if (row.conference_id === null) {
-        changes.detailChanges.push({ school, field: "conference", from: null, to: cbbdConference });
+      if (row.conference_id !== values.conference_id) {
+        const from = conferenceLabel(conferenceById.get(row.conference_id));
+        changes.detailChanges.push({ school, field: "conference", from, to: conferenceLabel(conference) });
       }
     }
     if (!row || differs(row, values)) {
