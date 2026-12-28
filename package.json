@@ -16,7 +16,8 @@
     "test": "vitest",
     "test:coverage": "vitest run --coverage",
     "db:types": "node scripts/db/generate-types.mjs",
-    "db:types:check": "node scripts/db/generate-types.mjs --check"
+    "db:types:check": "node scripts/db/generate-types.mjs --check",
+    "stats:sync-teams": "tsx pipeline/cli/syncTeams.ts"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
