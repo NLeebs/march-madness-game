@@ -15,7 +15,7 @@ Turn CollegeBasketballData.com (CBBD) data into the 12 numbers and 2 ranks `play
 
 ## Non-goals
 
-- The parity report and sign-off (step 4); loading, publishing, `stats:refresh`, drift checks (step 5); the nightly job and the Selection Sunday date (step 6).
+- The parity report and sign-off (step 4); loading, publishing, `stats:refresh`, drift checks (step 5); the scheduled weekly job and the Selection Sunday date (step 6).
 - Any CLI command, database change, app change or game-engine change. No hosted write.
 
 ## Anti-goals
@@ -61,7 +61,7 @@ Expected effect, from simulating 200,000 games on the 2026 stats with every team
 |---|---|---|
 | **A (chosen by the owner)** | Sum `/games/teams` over Division I games | 5 pages for a full season. Same games as RPI. |
 | B | `/stats/team/season`, as the roadmap drafted | 1 call, but non-Division I games can't be removed. |
-| C | A, plus `/games/players` to leave out team rebounds | About 13 more calls per load (roughly 700 a month nightly). Not needed after decision 2. |
+| C | A, plus `/games/players` to leave out team rebounds | About 13 more calls per load (roughly 700 a month with the nightly runs planned then). Not needed after decision 2. |
 
 For possessions, a formula (`FGA + 0.475 x FTA + TO - OREB + 1.7`) would match TeamRankings within 0.3 a game and keep scoring level. The owner preferred the source's number.
 
@@ -93,6 +93,8 @@ tests/unit/pipeline/transform/, tests/fixtures/cbbd/
 ### Which games count
 
 `status` is `final`, `seasonType` is `regular`, `startDate` is at or before `until`, and both teams are in the season's `/teams` list. The same list of games feeds the 12 stats and the ranks. `until` is applied here too, so the pure functions don't depend on the client's filter.
+
+A game that passes every other filter but is still `scheduled` or `in_progress` is left out and tallied in `gamesNotFinal` (added after review): late source data shows up in step 5's report instead of a season quietly missing results. It isn't an error, so one late game doesn't stop a run.
 
 ### The 12 box-score stats
 
@@ -126,11 +128,11 @@ NCAA formula on the counted games, as decided on 2026-12-18:
 
 ### Output
 
-`buildTeamSeasonStats({ teams, games, boxScores, until })` returns one entry per Division I team: `cbbdTeamId`, the 14 stat columns under their `team_season_stats` names (typed from `TeamSeasonStatsSupabase`), rounded as the database requires (possessions 1 decimal, percentages 3), and `gamesCounted`. It also returns the number of games counted and of team rows without possessions, for step 5's report. Matching to our `team_id` through `programs.cbbd_team_id` is step 5.
+`buildTeamSeasonStats({ teams, games, boxScores, until })` returns one entry per Division I team: `cbbdTeamId`, the 14 stat columns under their `team_season_stats` names (typed from `TeamSeasonStatsSupabase`), rounded as the database requires (possessions 1 decimal, percentages 3), and `gamesCounted`. It also returns the number of games counted, of games not final yet (`gamesNotFinal`) and of team rows without possessions, for step 5's report. Matching to our `team_id` through `programs.cbbd_team_id` is step 5.
 
 It throws a `TransformError` naming the teams or games when:
 - a counted game lacks points, is tied, or appears twice;
-- a counted game lacks either team's box-score row, or a count other than `possessions` is null, or its points are more than 5 away from the final score (added after review: a box score only partly filled in; CBBD's own data is 2 off in 9 of 2026's 11,294 rows);
+- a counted game lacks either team's box-score row, or a count other than `possessions` is null, or a side has no shots, defensive rebounds or fouls, or neither side has a turnover (added after review), or its points are more than 5 away from the final score (added after review: a box score only partly filled in; CBBD's own data is 2 off in 9 of 2026's 11,294 rows);
 - a Division I team has no counted game, no game with possessions, or a value that isn't a finite number (a zero denominator, or an OWP with no usable opponent).
 
 All problems found are listed in one error. Range and drift checks belong to step 5.
@@ -153,7 +155,8 @@ One small live run confirms `endDateRange` on both endpoints (up to 5 calls).
 - the mapping table replaced by the formulas above (box scores, 0.475, CBBD possessions);
 - step 4 row: accepted differences for rebounds and possessions, cutoff March 8;
 - "To investigate": conference tournament games, free-tier endpoints and the 2026 window answered;
-- call estimate: about 12 a night for a full season (3 + 1 pages of games, 5 + 1 of box scores, teams, conferences), about 370 a month, instead of 5 and 150.
+- call estimate: about 12 a run for a full season (3 + 1 pages of games, 5 + 1 of box scores, teams, conferences), instead of 5;
+- schedule: weekly runs on Sunday nights instead of nightly ones, the last on Selection Sunday (owner, 2026-12-28), so at most about 75 calls a month.
 
 ## Left to the builder
 
