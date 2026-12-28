@@ -13,9 +13,9 @@ const day = (date: number) => new Date(Date.UTC(2025, 11, date)).toISOString();
 /** Alder beats Birch, wins at Cedar, Birch beats Cedar at a neutral site, Birch wins at Alder. */
 const GAMES: CbbdGame[] = [
   buildCbbdGame({ id: 11, startDate: day(1), homeTeamId: 1, awayTeamId: 2 }),
-  buildCbbdGame({ id: 12, startDate: day(2), homeTeamId: 3, awayTeamId: 1, homePoints: 60, awayPoints: 70 }),
+  buildCbbdGame({ id: 12, startDate: day(2), homeTeamId: 3, awayTeamId: 1, homePoints: 66, awayPoints: 76 }),
   buildCbbdGame({ id: 13, startDate: day(3), homeTeamId: 2, awayTeamId: 3, neutralSite: true }),
-  buildCbbdGame({ id: 14, startDate: day(4), homeTeamId: 1, awayTeamId: 2, homePoints: 60, awayPoints: 70 }),
+  buildCbbdGame({ id: 14, startDate: day(4), homeTeamId: 1, awayTeamId: 2, homePoints: 66, awayPoints: 76 }),
 ];
 const boxesOf = (games: CbbdGame[]) => games.flatMap(buildCbbdBoxScorePair);
 
@@ -57,33 +57,33 @@ describe("buildTeamSeasonStats", () => {
   });
 
   it("rounds possessions to 1 decimal and percentages to 3, in the database's columns", () => {
-    // Cedar is home once (team side) and away once (opponent side): sums of both default sides.
+    // Cedar lost both games, so its numbers are the default losing side's.
     expect(build().teams[0]).toEqual({
       cbbdTeamId: 3,
       gamesCounted: 2,
-      possessions: 68.5,
+      possessions: 69,
       rpi_rank: 3,
       schedule_strength_rank: 3,
-      three_point_pct: 0.325, // 13 / 40
-      two_point_pct: 0.487, // 38 / 78
-      free_throw_pct: 0.75, // 27 / 36
-      two_point_attempt_pct: 0.661, // 78 / 118
-      offensive_rebound_pct: 0.279, // 19 / (19 + 49)
-      draw_foul_pct: 0.217, // 35 / (118 + 0.475 x 36 + 26)
-      defensive_rebound_pct: 0.721, // 49 / (49 + 19)
-      opp_three_point_pct: 0.325,
-      opp_two_point_pct: 0.487,
-      cause_turnover_pct: 0.161, // 26 / 161.1
-      commit_foul_pct: 0.217,
+      three_point_pct: 0.3, // 6 / 20
+      two_point_pct: 0.474, // 18 / 38
+      free_throw_pct: 0.75, // 12 / 16
+      two_point_attempt_pct: 0.655, // 38 / 58
+      offensive_rebound_pct: 0.265, // 9 / (9 + 25)
+      draw_foul_pct: 0.226, // 18 / (58 + 0.475 x 16 + 14)
+      defensive_rebound_pct: 0.706, // 24 / (24 + 10)
+      opp_three_point_pct: 0.35,
+      opp_two_point_pct: 0.5,
+      cause_turnover_pct: 0.147, // 12 / (60 + 0.475 x 20 + 12)
+      commit_foul_pct: 0.209,
     });
   });
 
   it("rounds an average that isn't a whole tenth", () => {
     const boxScores = boxesOf(GAMES);
     const row = boxScores.find((box) => box.gameId === 11 && box.teamId === 1);
-    if (row) row.teamStats.possessions = 70; // (70 + 69 + 68) / 3 = 69; Birch: (69 + 68 + 69) / 3 = 68.67
+    if (row) row.teamStats.possessions = 70; // (70 + 68 + 69) / 3 = 69; Birch: (69 + 68 + 68) / 3 = 68.33
 
-    expect(build({ boxScores }).teams.map((entry) => entry.possessions)).toEqual([68.5, 69, 68.7]);
+    expect(build({ boxScores }).teams.map((entry) => entry.possessions)).toEqual([69, 69, 68.3]);
   });
 
   it("counts games and rows without possessions", () => {
@@ -94,7 +94,7 @@ describe("buildTeamSeasonStats", () => {
   });
 
   it("lists every problem in one error", () => {
-    const games = GAMES.map((game) => (game.id === 11 ? { ...game, awayPoints: 70 } : game));
+    const games = GAMES.map((game) => (game.id === 11 ? { ...game, awayPoints: 76 } : game));
     const boxScores = boxesOf(GAMES).filter((row) => !(row.gameId === 13 && row.teamId === 3));
 
     const problems = problemsOf(() => build({ games, boxScores }));
@@ -120,6 +120,12 @@ describe("buildTeamSeasonStats", () => {
 
   it("names a team and the stat it can't compute", () => {
     const boxScores = boxesWith(1, (row) => {
+      const { threePointFieldGoals: threes, freeThrows } = row.teamStats;
+      const points = 3 * (threes.made ?? 0);
+      row.teamStats.freeThrows = {
+        made: (freeThrows.made ?? 0) + points,
+        attempted: (freeThrows.attempted ?? 0) + points,
+      };
       row.teamStats.threePointFieldGoals = { made: 0, attempted: 0 };
     });
 

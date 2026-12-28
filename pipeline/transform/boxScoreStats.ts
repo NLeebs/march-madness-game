@@ -25,6 +25,14 @@ const PLAYS_PER_FREE_THROW = 0.475;
 
 const plays = (side: Counts) => side.fga + PLAYS_PER_FREE_THROW * side.ftTaken + side.turnovers;
 
+const points = (side: Counts) => 2 * side.twoMade + 3 * side.threeMade + side.ftMade;
+
+/**
+ * How far a box score's points may be from the final score. CBBD is 2 off in a few rows; a bigger
+ * gap means the box score was only partly filled in.
+ */
+const MAX_POINTS_GAP = 5;
+
 interface TeamTotals {
   games: number;
   possessions: number;
@@ -95,7 +103,11 @@ export function boxScoreStats(
   const problems: string[] = [];
   let rowsWithoutPossessions = 0;
 
-  function addTeamGame(gameId: number, teamId: number, opponentId: number): void {
+  function addTeamGame(
+    gameId: number,
+    [teamId, teamPoints]: [id: number, points: number],
+    [opponentId, opponentPoints]: [id: number, points: number],
+  ): void {
     const where = `game ${gameId}, team ${teamId}`;
     const rows = (rowsByGame.get(gameId) ?? []).filter((row) => row.teamId === teamId);
     if (rows.length !== 1) {
@@ -111,6 +123,14 @@ export function boxScoreStats(
     const opponent = readCounts(row.opponentStats);
     if (!team || !opponent) {
       problems.push(`${where}: incomplete box score`);
+      return;
+    }
+    const gap = Math.max(Math.abs(points(team) - teamPoints), Math.abs(points(opponent) - opponentPoints));
+    if (gap > MAX_POINTS_GAP) {
+      problems.push(
+        `${where}: box score has ${points(team)}-${points(opponent)} points, ` +
+          `the final score is ${teamPoints}-${opponentPoints}`,
+      );
       return;
     }
 
@@ -131,9 +151,9 @@ export function boxScoreStats(
     }
   }
 
-  for (const { id, homeTeamId, awayTeamId } of games) {
-    addTeamGame(id, homeTeamId, awayTeamId);
-    addTeamGame(id, awayTeamId, homeTeamId);
+  for (const { id, homeTeamId, awayTeamId, homePoints, awayPoints } of games) {
+    addTeamGame(id, [homeTeamId, homePoints], [awayTeamId, awayPoints]);
+    addTeamGame(id, [awayTeamId, awayPoints], [homeTeamId, homePoints]);
   }
 
   return {

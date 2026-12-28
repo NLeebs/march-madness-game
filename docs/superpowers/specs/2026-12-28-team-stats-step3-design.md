@@ -36,7 +36,7 @@ Turn CollegeBasketballData.com (CBBD) data into the 12 numbers and 2 ranks `play
 - **Team rebounds.** `rebounds.offensive` and `.defensive` include rebounds credited to no player: 1.68 offensive and 1.68 defensive per team per game on average, over 1,670 team box scores in November and February.
 - **`possessions`** is a whole number per team per game (47 to 101), of undocumented origin. It is missing in 56 of 11,294 final Division I rows (28 games, at most 2 per team).
 
-First comparison with the published 2026 TeamRankings numbers, Division I games through March 8 (best-fitting cutoff):
+First comparison with the published 2026 TeamRankings numbers, Division I games through March 8 (best-fitting cutoff, `until` = `2026-03-09T10:00:00.000Z`):
 
 | Stat | Mean difference per team | Worst team |
 |---|---|---|
@@ -130,7 +130,7 @@ NCAA formula on the counted games, as decided on 2026-12-18:
 
 It throws a `TransformError` naming the teams or games when:
 - a counted game lacks points, is tied, or appears twice;
-- a counted game lacks either team's box-score row, or a count other than `possessions` is null;
+- a counted game lacks either team's box-score row, or a count other than `possessions` is null, or its points are more than 5 away from the final score (added after review: a box score only partly filled in; CBBD's own data is 2 off in 9 of 2026's 11,294 rows);
 - a Division I team has no counted game, no game with possessions, or a value that isn't a finite number (a zero denominator, or an OWP with no usable opponent).
 
 All problems found are listed in one error. Range and drift checks belong to step 5.

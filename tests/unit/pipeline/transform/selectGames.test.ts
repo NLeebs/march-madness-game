@@ -12,7 +12,7 @@ const select = (...games: CbbdGame[]) => selectGames(games, DIVISION_ONE, UNTIL)
 describe("selectGames", () => {
   it("counts a final regular-season game between two Division I teams", () => {
     expect(select(buildCbbdGame({ id: 7, neutralSite: true }))).toEqual({
-      games: [{ id: 7, neutralSite: true, homeTeamId: 1, awayTeamId: 2, homePoints: 70, awayPoints: 60 }],
+      games: [{ id: 7, neutralSite: true, homeTeamId: 1, awayTeamId: 2, homePoints: 76, awayPoints: 66 }],
       problems: [],
     });
   });
@@ -50,7 +50,7 @@ describe("selectGames", () => {
   it.each<[string, Partial<CbbdGame>]>([
     ["missing home points", { homePoints: null }],
     ["missing away points", { awayPoints: null }],
-    ["a tie", { homePoints: 60 }],
+    ["a tie", { homePoints: 66 }],
   ])("reports %s and leaves the game out", (_, change) => {
     const { games, problems } = select(buildCbbdGame({ id: 41, ...change }));
 

@@ -1,6 +1,6 @@
 import type { CbbdBoxScoreSide, CbbdGame, CbbdTeamBoxScore } from "@/pipeline/sources/cbbd";
 
-/** A final regular-season game: team 1 beats team 2 at home, 70-60. */
+/** A final regular-season game: team 1 beats team 2 at home, 76-66, the score of the box scores below. */
 export function buildCbbdGame(overrides: Partial<CbbdGame> = {}): CbbdGame {
   return {
     id: 1,
@@ -10,13 +10,14 @@ export function buildCbbdGame(overrides: Partial<CbbdGame> = {}): CbbdGame {
     neutralSite: false,
     homeTeamId: 1,
     awayTeamId: 2,
-    homePoints: 70,
-    awayPoints: 60,
+    homePoints: 76,
+    awayPoints: 66,
     ...overrides,
   };
 }
 
-const TEAM_SIDE: CbbdBoxScoreSide = {
+/** 76 points. */
+const WINNER: CbbdBoxScoreSide = {
   fieldGoals: { made: 27, attempted: 60 },
   twoPointFieldGoals: { made: 20, attempted: 40 },
   threePointFieldGoals: { made: 7, attempted: 20 },
@@ -27,7 +28,8 @@ const TEAM_SIDE: CbbdBoxScoreSide = {
   possessions: 68,
 };
 
-const OPPONENT_SIDE: CbbdBoxScoreSide = {
+/** 66 points. */
+const LOSER: CbbdBoxScoreSide = {
   fieldGoals: { made: 24, attempted: 58 },
   twoPointFieldGoals: { made: 18, attempted: 38 },
   threePointFieldGoals: { made: 6, attempted: 20 },
@@ -45,25 +47,24 @@ export function buildCbbdBoxScore(overrides: Partial<CbbdTeamBoxScore> = {}): Cb
     teamId: 1,
     opponentId: 2,
     startDate: "2025-12-01T00:00:00.000Z",
-    teamStats: structuredClone(TEAM_SIDE),
-    opponentStats: structuredClone(OPPONENT_SIDE),
+    teamStats: structuredClone(WINNER),
+    opponentStats: structuredClone(LOSER),
     ...overrides,
   };
 }
 
-/** Both rows of a game: the home team's, then the away team's with the same numbers mirrored. */
+/** Both rows of a game, the home team's first. The winner has the 76-point side. */
 export function buildCbbdBoxScorePair(game: CbbdGame): CbbdTeamBoxScore[] {
   const { id: gameId, startDate, homeTeamId, awayTeamId } = game;
-  const home = buildCbbdBoxScore({ gameId, startDate, teamId: homeTeamId, opponentId: awayTeamId });
-  return [
-    home,
+  const homeWon = (game.homePoints ?? 0) > (game.awayPoints ?? 0);
+  const row = (teamId: number, opponentId: number, won: boolean) =>
     buildCbbdBoxScore({
       gameId,
       startDate,
-      teamId: awayTeamId,
-      opponentId: homeTeamId,
-      teamStats: structuredClone(home.opponentStats),
-      opponentStats: structuredClone(home.teamStats),
-    }),
-  ];
+      teamId,
+      opponentId,
+      teamStats: structuredClone(won ? WINNER : LOSER),
+      opponentStats: structuredClone(won ? LOSER : WINNER),
+    });
+  return [row(homeTeamId, awayTeamId, homeWon), row(awayTeamId, homeTeamId, !homeWon)];
 }

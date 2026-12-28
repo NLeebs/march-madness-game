@@ -23,6 +23,15 @@ function statsOf(stats: ReturnType<typeof boxScoreStats>["stats"], teamId: numbe
   return row;
 }
 
+/** Three of ten threes instead of seven of twenty, for the same 76 points. */
+function threeOfTen(row: CbbdTeamBoxScore) {
+  row.teamStats.threePointFieldGoals = { made: 3, attempted: 10 };
+  row.teamStats.twoPointFieldGoals = { made: 26, attempted: 40 };
+}
+
+const pointsOf = ({ twoPointFieldGoals, threePointFieldGoals, freeThrows }: CbbdBoxScoreSide) =>
+  2 * (twoPointFieldGoals.made ?? 0) + 3 * (threePointFieldGoals.made ?? 0) + (freeThrows.made ?? 0);
+
 /** Two games between teams 1 and 2; `change` edits the second one's rows. */
 function twoGames(change: (home: CbbdTeamBoxScore, away: CbbdTeamBoxScore) => void) {
   const [home, away] = buildCbbdBoxScorePair(SECOND);
@@ -67,7 +76,7 @@ describe("boxScoreStats", () => {
 
   it("divides sums, not averages of games", () => {
     const { stats } = twoGames((home) => {
-      home.teamStats.threePointFieldGoals = { made: 3, attempted: 10 };
+      threeOfTen(home);
     });
 
     expect(statsOf(stats, 1).three_point_pct).toBeCloseTo(10 / 30, 12);
@@ -76,7 +85,7 @@ describe("boxScoreStats", () => {
   it.each([null, 0])("skips a game with %j possessions for possessions only", (possessions) => {
     const { stats, gamesCounted, rowsWithoutPossessions, problems } = twoGames((home) => {
       home.teamStats.possessions = possessions;
-      home.teamStats.threePointFieldGoals = { made: 3, attempted: 10 };
+      threeOfTen(home);
     });
 
     expect(statsOf(stats, 1).possessions).toBe(68);
@@ -173,6 +182,29 @@ describe("boxScoreStats", () => {
     });
   });
 
+  describe("compares the box score's points with the final score", () => {
+    /** The home row's points are `gap` away from the game's 76. */
+    function problemsWithGap(side: "teamStats" | "opponentStats", gap: number) {
+      const [home, away] = buildCbbdBoxScorePair(GAME);
+      const { made, attempted } = home[side].freeThrows;
+      home[side].freeThrows = { made: (made ?? 0) + gap, attempted };
+      return boxScoreStats(counted(GAME), [home, away]).problems;
+    }
+
+    // CBBD's own data is 2 points off in 9 of 2026's 11,294 rows.
+    it.each([-5, -2, 2, 5])("accepts a gap of %i", (gap) => {
+      expect(problemsWithGap("teamStats", gap)).toEqual([]);
+    });
+
+    it.each<["teamStats" | "opponentStats", number]>([
+      ["teamStats", -6],
+      ["teamStats", 6],
+      ["opponentStats", -6],
+    ])("reports a half-filled box score (%s, %i)", (side, gap) => {
+      expect(problemsWithGap(side, gap)).toEqual([expect.stringMatching(/game 41, team 1.*points/)]);
+    });
+  });
+
   describe("on the 2026 season", () => {
     it("matches the separately calculated stats", () => {
       const games = fixtureGames(new Set(teams2026.map((team) => team.id)));
@@ -196,7 +228,12 @@ describe("boxScoreStats", () => {
       for (const teamId of FIXTURE_TEAM_IDS) {
         const { games, teamStats, opponentStats } = expected2026.seasonTotals[teamId];
         const total = { ...buildCbbdBoxScorePair(GAME)[0], teamStats, opponentStats };
-        const { stats: fromTotals } = boxScoreStats(counted(GAME), [total, buildCbbdBoxScorePair(GAME)[1]]);
+        const season = {
+          ...counted(GAME)[0],
+          homePoints: pointsOf(teamStats),
+          awayPoints: pointsOf(opponentStats),
+        };
+        const { stats: fromTotals } = boxScoreStats([season], [total, buildCbbdBoxScorePair(GAME)[1]]);
         const { possessions: _actual, ...actual } = statsOf(stats, teamId);
         const { possessions: _expected, ...expected } = statsOf(fromTotals, 1);
 
