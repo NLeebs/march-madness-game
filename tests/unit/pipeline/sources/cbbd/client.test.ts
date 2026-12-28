@@ -128,6 +128,20 @@ describe("createCbbdClient", () => {
       });
     });
 
+    it("never refuses a fully cached run", async () => {
+      await writeCache(todaysTeams(), JSON.stringify(teamsFixture));
+      await writeCache(
+        join(cacheDir, "2026-12-22", "conferences.json"),
+        JSON.stringify(conferencesFixture),
+      );
+      const cbbd = client(fakeApi({ info: infoWith(50) }));
+
+      await expect(cbbd.reserve([TEAMS_2027, CONFERENCES])).resolves.toEqual({
+        uncached: 0,
+        remainingCalls: 50,
+      });
+    });
+
     it("passes an unlimited tier", async () => {
       const cbbd = client(fakeApi({ info: infoWith(null) }));
 

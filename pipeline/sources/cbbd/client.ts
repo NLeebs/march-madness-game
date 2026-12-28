@@ -205,7 +205,8 @@ export function createCbbdClient(options: CbbdClientOptions): CbbdClient {
         if (!(await readCache(cacheFile(request), schema))) uncached.add(requestKey(request));
       }
       const { remainingCalls } = await info();
-      if (remainingCalls !== null && remainingCalls - uncached.size < minRemaining) {
+      // A fully cached run costs nothing, so there is nothing to guard.
+      if (uncached.size > 0 && remainingCalls !== null && remainingCalls - uncached.size < minRemaining) {
         throw new CbbdError(
           `CBBD budget guard: ${remainingCalls} calls remaining and this run needs ${uncached.size}, ` +
             `which would leave fewer than ${minRemaining}`,
