@@ -89,11 +89,18 @@ export function linkPrograms(
   seasonTeams: CbbdTeam[],
 ): ProgramLinks {
   const teamBySchool = new Map(seasonTeams.map((team) => [team.school, team]));
-  const slugs = new Set(programs.map((program) => program.slug));
+  const programBySlug = new Map(programs.map((program) => [program.slug, program]));
   for (const [slug, school] of Object.entries(linkFile.programs)) {
-    if (!slugs.has(slug)) throw new RegistryError(`link file: "${slug}" is not one of our program slugs`);
-    if (!teamBySchool.has(school)) {
+    const program = programBySlug.get(slug);
+    if (!program) throw new RegistryError(`link file: "${slug}" is not one of our program slugs`);
+    const team = teamBySchool.get(school);
+    if (!team) {
       throw new RegistryError(`link file: program "${slug}" has school "${school}", which is not in CBBD's season`);
+    }
+    if (program.cbbd_team_id !== null && program.cbbd_team_id !== team.id) {
+      throw new RegistryError(
+        `link file: program "${slug}" has school "${school}" (CBBD team ${team.id}), but it is already linked to ${program.cbbd_team_id}`,
+      );
     }
   }
 

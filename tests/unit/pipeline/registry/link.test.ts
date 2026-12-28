@@ -193,6 +193,17 @@ describe("linkPrograms", () => {
     expect(message).toContain('"Masachusetts"');
   });
 
+  it("rejects a linked program whose link-file school is another CBBD team", () => {
+    const massachusetts = teams2026.find((team) => team.school === "Massachusetts")!;
+
+    const message = registryErrorOf(() => linkPrograms(linkFile, setTeamId("umass", 999999), teams2026));
+
+    expect(message).toContain('"umass"');
+    expect(message).toContain('"Massachusetts"');
+    expect(message).toContain(String(massachusetts.id));
+    expect(message).toContain("999999");
+  });
+
   it("rejects two programs that match the same school", () => {
     const message = registryErrorOf(() =>
       linkPrograms(withProgram("umass", "Siena"), buildRegistryPrograms(), teams2026),

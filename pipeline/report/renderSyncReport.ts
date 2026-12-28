@@ -5,7 +5,8 @@ interface SyncReport {
   season: number;
   frozen: boolean;
   yearExists: boolean;
-  mode: "dry run" | "written";
+  /** "nothing to write": run with `--write`, but the season already matched. */
+  mode: "dry run" | "written" | "nothing to write";
   changes: SeasonChanges;
   /** What the write returned. */
   result?: SyncSeasonTeamsResult;
@@ -32,7 +33,7 @@ export function renderSyncReport(report: SyncReport): string {
     section(
       "Moved conference",
       changes.moved.map(({ school, from, to }) => `${school}: ${from} -> ${to}`),
-      "Moves since last season. This is not the list of writes: what this run changes is under Teams added and Detail changes.",
+      "Moves since last season. This is not the list of writes: the conference changes this run writes are under Teams added and Detail changes.",
     ),
     section(
       "Renamed",

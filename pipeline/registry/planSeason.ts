@@ -1,6 +1,6 @@
 import type { SyncSeasonTeamsPayload, SyncSeasonTeamsTeam } from "@/models/teamRegistry";
 import type { CbbdConference, CbbdTeam } from "@/pipeline/sources/cbbd";
-import { expandHexColour, isNearWhite, normaliseColour, pickTeamColours } from "./colours";
+import { expandHexColour, isNearWhite, normaliseColour, pickTeamColours, placeCbbdColours } from "./colours";
 import { linkConferences, linkPrograms, RegistryError } from "./link";
 import type { ConferenceLinks, ProgramLinks } from "./link";
 import type { LinkFile, RegistryConference, RegistryProgram, RegistryTeam } from "./types";
@@ -166,7 +166,6 @@ function matchSeason(
       }
       const program = programLinks.byCbbdId.get(team.id);
       const row = program && rowByProgram.get(program.id);
-      const mascot = team.mascot?.trim() ? team.mascot : null;
       const { primary, secondary, swapped } = pickTeamColours(team.primaryColor, team.secondaryColor, {
         primary: row?.primary_color ?? null,
         secondary: row?.secondary_color ?? null,
@@ -177,11 +176,16 @@ function matchSeason(
         conference,
         program,
         row,
-        details: { mascot: mascot ?? row?.mascot ?? null, primary_color: primary, secondary_color: secondary },
+        details: { mascot: knownMascot(team) ?? row?.mascot ?? null, primary_color: primary, secondary_color: secondary },
         coloursSwapped: swapped,
       };
     })
     .sort((a, b) => a.team.school.localeCompare(b.team.school, "en"));
+}
+
+/** CBBD's mascot; null when it is missing or blank. */
+function knownMascot({ mascot }: CbbdTeam): string | null {
+  return mascot?.trim() ? mascot : null;
 }
 
 function checkAllLinked(teams: RegistryTeam[], unlinked: RegistryProgram[]): void {
@@ -198,7 +202,7 @@ function checkAllLinked(teams: RegistryTeam[], unlinked: RegistryProgram[]): voi
 function compareFrozenSeason(input: SeasonInput, entries: SeasonEntry[], changes: SeasonChanges): void {
   const conferenceById = byId(input.conferences);
 
-  for (const { team, row, conference, cbbdConference, details } of entries) {
+  for (const { team, row, conference, cbbdConference } of entries) {
     if (!row) {
       changes.cbbdOnly.push(team.school);
       continue;
@@ -207,10 +211,18 @@ function compareFrozenSeason(input: SeasonInput, entries: SeasonEntry[], changes
     if (name !== team.school) {
       changes.differsFromCbbd.push({ name, field: "name", ours: name, cbbd: team.school });
     }
+    const stored = { primary: row.primary_color, secondary: row.secondary_color };
+    const colours = placeCbbdColours(team.primaryColor, team.secondaryColor, stored);
+    const theirs = {
+      mascot: knownMascot(team),
+      primary_color: colours.primary,
+      secondary_color: colours.secondary,
+    };
     for (const field of DETAIL_FIELDS) {
       const ours = row[field];
-      const cbbd = details[field];
-      const same = field === "mascot" ? cbbd === ours : normaliseColour(cbbd) === normaliseColour(ours);
+      const cbbd = theirs[field];
+      if (cbbd === null) continue;
+      const same = field === "mascot" ? cbbd === ours : cbbd === normaliseColour(ours);
       if (!same) changes.differsFromCbbd.push({ name, field, ours, cbbd });
     }
     if (row.conference_id !== conference.id) {

@@ -125,6 +125,7 @@ describe("planSeason, frozen season", () => {
   it("reports how CBBD differs, and nothing as a change", () => {
     const { changes } = planSeason(frozen2026());
 
+    expect(changes.differsFromCbbd).toHaveLength(637);
     expect(changes.differsFromCbbd).toContainEqual({
       name: "Iowa",
       field: "primary_color",
@@ -182,6 +183,38 @@ describe("planSeason, frozen season", () => {
     );
 
     expect(planSeason(input).changes.differsFromCbbd.filter((entry) => entry.name === "Iowa")).toEqual([]);
+  });
+
+  it.each([
+    [
+      "a near-white primary next to a stored dark pair",
+      ["#123456", "#aa0000"],
+      ["ffffff", null],
+      [{ field: "primary_color", ours: "#123456", cbbd: "#ffffff" }],
+    ],
+    ["a near-white primary we store unswapped", ["#ffffff", "#123456"], ["ffffff", null], []],
+    [
+      "another near-white next to a pair stored swapped",
+      ["#000000", "#ffffff"],
+      ["f5f5f5", null],
+      [{ field: "secondary_color", ours: "#ffffff", cbbd: "#f5f5f5" }],
+    ],
+    [
+      "only a secondary",
+      ["#123456", "#aa0000"],
+      [null, "00ff00"],
+      [{ field: "secondary_color", ours: "#aa0000", cbbd: "#00ff00" }],
+    ],
+  ])("never gives our own colour as CBBD's: %s", (_case, stored, cbbd, expected) => {
+    const input = changeCbbd(
+      changeRow(frozen2026(), "Iowa", { primary_color: stored[0], secondary_color: stored[1] }),
+      "Iowa",
+      { primaryColor: cbbd[0], secondaryColor: cbbd[1] },
+    );
+
+    expect(planSeason(input).changes.differsFromCbbd.filter((entry) => entry.name === "Iowa")).toEqual(
+      expected.map((difference) => ({ name: "Iowa", ...difference })),
+    );
   });
 
   it("reports a linked team that CBBD doesn't list", () => {

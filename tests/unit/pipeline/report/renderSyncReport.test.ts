@@ -56,6 +56,10 @@ describe("renderSyncReport", () => {
     );
   });
 
+  it("says in the title when a write had nothing to write", () => {
+    expect(render({ mode: "nothing to write" }).split("\n")[0]).toBe("# Team sync 2027 (open, nothing to write)");
+  });
+
   it("leaves out API calls when they are not given, and says so when the rest is unknown", () => {
     expect(render()).not.toContain("## API calls");
     expect(render({ calls: { used: 0, remaining: null } })).toContain(
@@ -88,7 +92,7 @@ describe("renderSyncReport", () => {
     expect(section(report, "Moved conference")).toBe(
       [
         "## Moved conference",
-        "Moves since last season. This is not the list of writes: what this run changes is under Teams added and Detail changes.",
+        "Moves since last season. This is not the list of writes: the conference changes this run writes are under Teams added and Detail changes.",
         "- Gonzaga: wcc -> Pac-12",
       ].join("\n\n"),
     );

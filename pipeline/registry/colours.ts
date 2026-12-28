@@ -33,7 +33,7 @@ export function pickTeamColours(
   const cbbd = { primary: toCbbdHex(primary), secondary: toCbbdHex(secondary) };
   if (cbbd.primary === null && cbbd.secondary === null) return { ...stored, swapped: false };
 
-  const known = inCbbdOrder(stored, cbbd);
+  const known = isStoredSwapped(stored, cbbd) ? { primary: stored.secondary, secondary: stored.primary } : stored;
   const first = cbbd.primary ?? known.primary;
   const second = cbbd.secondary ?? known.secondary;
   if (isKnownNearWhite(first) && second !== null && !isKnownNearWhite(second)) {
@@ -42,14 +42,27 @@ export function pickTeamColours(
   return { primary: first, secondary: second, swapped: false };
 }
 
-/** The stored pair as CBBD orders it: turned back if an earlier sync swapped it. */
-function inCbbdOrder(stored: ColourPair, cbbd: ColourPair): ColourPair {
+/**
+ * CBBD's own colours (from raw values) in the places our row would hold them, to compare with
+ * the stored pair. Null where CBBD has none: unlike pickTeamColours, a stored colour never fills in.
+ */
+export function placeCbbdColours(primary: string | null, secondary: string | null, stored: ColourPair): ColourPair {
+  const cbbd = { primary: toCbbdHex(primary), secondary: toCbbdHex(secondary) };
+  const swapped =
+    cbbd.primary !== null && cbbd.secondary !== null
+      ? pickTeamColours(primary, secondary).swapped
+      : isStoredSwapped(stored, cbbd);
+  return swapped ? { primary: cbbd.secondary, secondary: cbbd.primary } : cbbd;
+}
+
+/** Whether an earlier sync swapped the stored pair, so that it is the reverse of CBBD's order. */
+function isStoredSwapped(stored: ColourPair, cbbd: ColourPair): boolean {
   const looksSwapped =
     isKnownNearWhite(stored.secondary) && stored.primary !== null && !isKnownNearWhite(stored.primary);
   const cbbdAgrees =
     isKnownNearWhite(cbbd.primary) ||
     (cbbd.secondary !== null && cbbd.secondary === normaliseColour(stored.primary));
-  return looksSwapped && cbbdAgrees ? { primary: stored.secondary, secondary: stored.primary } : stored;
+  return looksSwapped && cbbdAgrees;
 }
 
 /** A stored colour as `#rrggbb` in lower case, to compare it with CBBD's. */
