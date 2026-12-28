@@ -31,3 +31,9 @@ export { splitConference } from "./splitConference";
 export type { League } from "./league.factory";
 
 export { chalkPicks } from "./picks.factory";
+
+export {
+  buildRegistryConferences,
+  buildRegistryPrograms,
+  buildRegistryTeams,
+} from "./teamRegistry.factory";

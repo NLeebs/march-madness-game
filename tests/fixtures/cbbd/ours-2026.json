@@ -1,0 +1,3269 @@
+[
+ {
+  "name": "Abilene Christian",
+  "slug": "abilene-christian",
+  "conference": "wac",
+  "team_logo": "/team-logos/wac/AbileneChristianLogo.png",
+  "mascot": "Wildcats",
+  "primary_color": "#4f2170",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "Air Force",
+  "slug": "air-force",
+  "conference": "mountainWest",
+  "team_logo": "/team-logos/mountainWest/AirForceLogo.png",
+  "mascot": "Falcons",
+  "primary_color": "#003087",
+  "secondary_color": "#8a8d8f"
+ },
+ {
+  "name": "Akron",
+  "slug": "akron",
+  "conference": "mac",
+  "team_logo": "/team-logos/mac/AkronLogo.png",
+  "mascot": "Zips",
+  "primary_color": "#041E42",
+  "secondary_color": "#A89968"
+ },
+ {
+  "name": "Alabama",
+  "slug": "alabama",
+  "conference": "sec",
+  "team_logo": "/team-logos/sec/AlabamaLogo.png",
+  "mascot": "Crimson Tide",
+  "primary_color": "#9e1b32",
+  "secondary_color": "#9e1b32"
+ },
+ {
+  "name": "Alabama A&M",
+  "slug": "alabama-a-m",
+  "conference": "swac",
+  "team_logo": "/team-logos/swac/AlabamaAnMLogo.png",
+  "mascot": "Bulldogs",
+  "primary_color": "#660000",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "Alabama State",
+  "slug": "alabama-state",
+  "conference": "swac",
+  "team_logo": "/team-logos/swac/AlabamaStLogo.png",
+  "mascot": "Hornets",
+  "primary_color": "#c99700",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Albany",
+  "slug": "albany",
+  "conference": "americaEast",
+  "team_logo": "/team-logos/americaEast/AlbanyLogo.png",
+  "mascot": "Great Danes",
+  "primary_color": "#461660",
+  "secondary_color": "#eeb211"
+ },
+ {
+  "name": "Alcorn State",
+  "slug": "alcorn-state",
+  "conference": "swac",
+  "team_logo": "/team-logos/swac/AlcornStLogo.png",
+  "mascot": "Braves",
+  "primary_color": "#ce8e00",
+  "secondary_color": "#4b306a"
+ },
+ {
+  "name": "American",
+  "slug": "american",
+  "conference": "patriot",
+  "team_logo": "/team-logos/patriot/AmericanLogo.png",
+  "mascot": "Eagles",
+  "primary_color": "#143d8d",
+  "secondary_color": "#c41230"
+ },
+ {
+  "name": "Appalachian State",
+  "slug": "appalachian-state",
+  "conference": "sunBelt",
+  "team_logo": "/team-logos/sunBelt/AppalachianStLogo.png",
+  "mascot": "Mountaineers",
+  "primary_color": "#222222",
+  "secondary_color": "#ffcc00"
+ },
+ {
+  "name": "Arizona",
+  "slug": "arizona",
+  "conference": "big12",
+  "team_logo": "/team-logos/pac12/ArizonaLogo.png",
+  "mascot": "Wildcats",
+  "primary_color": "#cc0033",
+  "secondary_color": "#003366"
+ },
+ {
+  "name": "Arizona State",
+  "slug": "arizona-state",
+  "conference": "big12",
+  "team_logo": "/team-logos/pac12/ArizonaStLogo.png",
+  "mascot": "Sun Devils",
+  "primary_color": "#8c1d40",
+  "secondary_color": "#ffc627"
+ },
+ {
+  "name": "Arkansas",
+  "slug": "arkansas",
+  "conference": "sec",
+  "team_logo": "/team-logos/sec/ArkansasLogo.png",
+  "mascot": "Razorbacks",
+  "primary_color": "#9d2235",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Arkansas-Pine Bluff",
+  "slug": "arkansas-pine-bluff",
+  "conference": "swac",
+  "team_logo": "/team-logos/swac/ArkansasPineBluffLogo.png",
+  "mascot": "Golden Lions",
+  "primary_color": "#eeb310",
+  "secondary_color": "#e31837"
+ },
+ {
+  "name": "Arkansas State",
+  "slug": "arkansas-state",
+  "conference": "sunBelt",
+  "team_logo": "/team-logos/sunBelt/ArkansasStLogo.png",
+  "mascot": "Red Wolves",
+  "primary_color": "#cc092f",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Army",
+  "slug": "army",
+  "conference": "patriot",
+  "team_logo": "/team-logos/patriot/ArmyLogo.png",
+  "mascot": "Black Knights",
+  "primary_color": "#d4bf91",
+  "secondary_color": "#b2b4b3"
+ },
+ {
+  "name": "Auburn",
+  "slug": "auburn",
+  "conference": "sec",
+  "team_logo": "/team-logos/sec/AuburnLogo.png",
+  "mascot": "Tigers",
+  "primary_color": "#0c2340",
+  "secondary_color": "#e87722"
+ },
+ {
+  "name": "Austin Peay",
+  "slug": "austin-peay",
+  "conference": "asun",
+  "team_logo": "/team-logos/asun/AustinPeayLogo.png",
+  "mascot": "Governors",
+  "primary_color": "#c41e3a",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "Ball State",
+  "slug": "ball-state",
+  "conference": "mac",
+  "team_logo": "/team-logos/mac/BallStLogo.png",
+  "mascot": "Cardinals",
+  "primary_color": "#BA0C2F",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Baylor",
+  "slug": "baylor",
+  "conference": "big12",
+  "team_logo": "/team-logos/big12/BaylorLogo.png",
+  "mascot": "Bears",
+  "primary_color": "#154734",
+  "secondary_color": "#ffb81c"
+ },
+ {
+  "name": "Bellarmine",
+  "slug": "bellarmine",
+  "conference": "asun",
+  "team_logo": "/team-logos/asun/BellarmineLogo.png",
+  "mascot": "Knights",
+  "primary_color": "#752936",
+  "secondary_color": "#C8C8C8"
+ },
+ {
+  "name": "Belmont",
+  "slug": "belmont",
+  "conference": "missouriValley",
+  "team_logo": "/team-logos/missouriValley/BelmontLogo.png",
+  "mascot": "Bruins",
+  "primary_color": "#c8102e",
+  "secondary_color": "#00205b"
+ },
+ {
+  "name": "Bethune-Cookman",
+  "slug": "bethune-cookman",
+  "conference": "swac",
+  "team_logo": "/team-logos/swac/BethuneCookmanLogo.png",
+  "mascot": "Wildcats",
+  "primary_color": "#f2a900",
+  "secondary_color": "#6f263d"
+ },
+ {
+  "name": "Binghamton",
+  "slug": "binghamton",
+  "conference": "americaEast",
+  "team_logo": "/team-logos/americaEast/BinghamtonLogo.png",
+  "mascot": "Bearcats",
+  "primary_color": "#005a43",
+  "secondary_color": "#169b62"
+ },
+ {
+  "name": "Boise State",
+  "slug": "boise-state",
+  "conference": "mountainWest",
+  "team_logo": "/team-logos/mountainWest/BoiseStLogo.png",
+  "mascot": "Broncos",
+  "primary_color": "#d64309",
+  "secondary_color": "#0033a0"
+ },
+ {
+  "name": "Boston College",
+  "slug": "boston-college",
+  "conference": "acc",
+  "team_logo": "/team-logos/acc/BostonCollegeLogo.png",
+  "mascot": "Eagles",
+  "primary_color": "#98002e",
+  "secondary_color": "#bc9b6a"
+ },
+ {
+  "name": "Boston University",
+  "slug": "boston-university",
+  "conference": "patriot",
+  "team_logo": "/team-logos/patriot/BostonLogo.png",
+  "mascot": "Terriers",
+  "primary_color": "#cc0000",
+  "secondary_color": "#a3011b"
+ },
+ {
+  "name": "Bowling Green",
+  "slug": "bowling-green",
+  "conference": "mac",
+  "team_logo": "/team-logos/mac/BowlingGreenLogo.png",
+  "mascot": "Falcons",
+  "primary_color": "#FE5000",
+  "secondary_color": "#4F2C1D"
+ },
+ {
+  "name": "Bradley",
+  "slug": "bradley",
+  "conference": "missouriValley",
+  "team_logo": "/team-logos/missouriValley/BradleyLogo.png",
+  "mascot": "Braves",
+  "primary_color": "#A50000",
+  "secondary_color": "#999999"
+ },
+ {
+  "name": "Brown",
+  "slug": "brown",
+  "conference": "ivy",
+  "team_logo": "/team-logos/ivy/BrownLogo.png",
+  "mascot": "Bears",
+  "primary_color": "#4E3629",
+  "secondary_color": "#7C2529"
+ },
+ {
+  "name": "Bryant",
+  "slug": "bryant",
+  "conference": "americaEast",
+  "team_logo": "/team-logos/americaEast/BryantLogo.png",
+  "mascot": "Bulldogs",
+  "primary_color": "#b4975b",
+  "secondary_color": "#c9bb8c"
+ },
+ {
+  "name": "Bucknell",
+  "slug": "bucknell",
+  "conference": "patriot",
+  "team_logo": "/team-logos/patriot/BucknellLogo.png",
+  "mascot": "Bison",
+  "primary_color": "#e87722",
+  "secondary_color": "#003865"
+ },
+ {
+  "name": "Buffalo",
+  "slug": "buffalo",
+  "conference": "mac",
+  "team_logo": "/team-logos/mac/BuffaloLogo.png",
+  "mascot": "Bulls",
+  "primary_color": "#005BBB",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Butler",
+  "slug": "butler",
+  "conference": "bigEast",
+  "team_logo": "/team-logos/bigEast/ButlerLogo.png",
+  "mascot": "dogs",
+  "primary_color": "#13294b",
+  "secondary_color": "#747678"
+ },
+ {
+  "name": "BYU",
+  "slug": "byu",
+  "conference": "big12",
+  "team_logo": "/team-logos/big12/BYULogo.png",
+  "mascot": "Cougars",
+  "primary_color": "#002e5d",
+  "secondary_color": "#0062b8"
+ },
+ {
+  "name": "Cal Poly",
+  "slug": "cal-poly",
+  "conference": "bigWest",
+  "team_logo": "/team-logos/bigWest/CalPolyLogo.png",
+  "mascot": "Mustangs",
+  "primary_color": "#003831",
+  "secondary_color": "#ffe395"
+ },
+ {
+  "name": "Cal State Bakersfield",
+  "slug": "cal-state-bakersfield",
+  "conference": "bigWest",
+  "team_logo": "/team-logos/bigWest/CalStateBakersfieldLogo.png",
+  "mascot": "Roadrunners",
+  "primary_color": "#003594",
+  "secondary_color": "#FFC72C"
+ },
+ {
+  "name": "Cal State Fullerton",
+  "slug": "cal-state-fullerton",
+  "conference": "bigWest",
+  "team_logo": "/team-logos/bigWest/CalStateFullertonLogo.png",
+  "mascot": "Titans",
+  "primary_color": "#00274C",
+  "secondary_color": "#DC8218"
+ },
+ {
+  "name": "Cal State Northridge",
+  "slug": "cal-state-northridge",
+  "conference": "bigWest",
+  "team_logo": "/team-logos/bigWest/CalStateNorthridgeLogo.png",
+  "mascot": "Matadors",
+  "primary_color": "#CE1126",
+  "secondary_color": "#D1CEC6"
+ },
+ {
+  "name": "California",
+  "slug": "california",
+  "conference": "acc",
+  "team_logo": "/team-logos/pac12/CaliforniaLogo.png",
+  "mascot": "Golden Bears",
+  "primary_color": "#003262",
+  "secondary_color": "#3b7ea1"
+ },
+ {
+  "name": "California Baptist",
+  "slug": "california-baptist",
+  "conference": "wac",
+  "team_logo": "/team-logos/wac/CaliforniaBaptistLogo.png",
+  "mascot": "Lancers",
+  "primary_color": "#002554",
+  "secondary_color": "#a37400"
+ },
+ {
+  "name": "Campbell",
+  "slug": "campbell",
+  "conference": "caa",
+  "team_logo": "/team-logos/caa/CampbellLogo.png",
+  "mascot": "Fighting Camels",
+  "primary_color": "#f58025",
+  "secondary_color": "#231f20"
+ },
+ {
+  "name": "Canisius",
+  "slug": "canisius",
+  "conference": "maac",
+  "team_logo": "/team-logos/maac/CanisiusLogo.png",
+  "mascot": "Golden Griffins",
+  "primary_color": "#0C2340",
+  "secondary_color": "#ffba00"
+ },
+ {
+  "name": "Central Arkansas",
+  "slug": "central-arkansas",
+  "conference": "asun",
+  "team_logo": "/team-logos/asun/CentralArkansasLogo.png",
+  "mascot": "Bears",
+  "primary_color": "#4f2d7f",
+  "secondary_color": "#818a8f"
+ },
+ {
+  "name": "Central Connecticut",
+  "slug": "central-connecticut",
+  "conference": "nec",
+  "team_logo": "/team-logos/nec/CentralConnecticutStLogo.png",
+  "mascot": "Blue Devils",
+  "primary_color": "#00539b",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "Central Michigan",
+  "slug": "central-michigan",
+  "conference": "mac",
+  "team_logo": "/team-logos/mac/CentralMichiganLogo.png",
+  "mascot": "Chippewas",
+  "primary_color": "#6a0032",
+  "secondary_color": "#ffc82e"
+ },
+ {
+  "name": "Charleston",
+  "slug": "charleston",
+  "conference": "caa",
+  "team_logo": "/team-logos/caa/CharlestonLogo.png",
+  "mascot": "Cougars",
+  "primary_color": "#800000",
+  "secondary_color": "#9d8958"
+ },
+ {
+  "name": "Charleston Southern",
+  "slug": "charleston-southern",
+  "conference": "bigSouth",
+  "team_logo": "/team-logos/bigSouth/CharlestonSouthernLogo.png",
+  "mascot": "Buccaneers",
+  "primary_color": "#a8996e",
+  "secondary_color": "#002855"
+ },
+ {
+  "name": "Charlotte",
+  "slug": "charlotte",
+  "conference": "americanAthletic",
+  "team_logo": "/team-logos/americanAthletic/CharlotteLogo.png",
+  "mascot": "49ers",
+  "primary_color": "#046a38",
+  "secondary_color": "#b9975b"
+ },
+ {
+  "name": "Chattanooga",
+  "slug": "chattanooga",
+  "conference": "southern",
+  "team_logo": "/team-logos/southern/ChattanoogaLogo.png",
+  "mascot": "Mocs",
+  "primary_color": "#00386b",
+  "secondary_color": "#e0aa0f"
+ },
+ {
+  "name": "Chicago State",
+  "slug": "chicago-state",
+  "conference": "nec",
+  "team_logo": "/team-logos/nec/ChicagoStateLogo.png",
+  "mascot": "Cougars",
+  "primary_color": "#006666",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Cincinnati",
+  "slug": "cincinnati",
+  "conference": "big12",
+  "team_logo": "/team-logos/big12/CincinnatiLogo.png",
+  "mascot": "Bearcats",
+  "primary_color": "#e00122",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Clemson",
+  "slug": "clemson",
+  "conference": "acc",
+  "team_logo": "/team-logos/acc/ClemsonLogo.png",
+  "mascot": "Tigers",
+  "primary_color": "#f56600",
+  "secondary_color": "#522d80"
+ },
+ {
+  "name": "Cleveland State",
+  "slug": "cleveland-state",
+  "conference": "horizon",
+  "team_logo": "/team-logos/horizon/ClevelandStLogo.png",
+  "mascot": "Vikings",
+  "primary_color": "#006747",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Coastal Carolina",
+  "slug": "coastal-carolina",
+  "conference": "sunBelt",
+  "team_logo": "/team-logos/sunBelt/CoastalCarolinaLogo.png",
+  "mascot": "Chanticleers",
+  "primary_color": "#006f71",
+  "secondary_color": "#a27752"
+ },
+ {
+  "name": "Colgate",
+  "slug": "colgate",
+  "conference": "patriot",
+  "team_logo": "/team-logos/patriot/ColgateLogo.png",
+  "mascot": "Raiders",
+  "primary_color": "#821019",
+  "secondary_color": "#E10028"
+ },
+ {
+  "name": "Colorado",
+  "slug": "colorado",
+  "conference": "big12",
+  "team_logo": "/team-logos/pac12/ColoradoLogo.png",
+  "mascot": "Buffaloes",
+  "primary_color": "#cfb87c",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Colorado State",
+  "slug": "colorado-state",
+  "conference": "mountainWest",
+  "team_logo": "/team-logos/mountainWest/ColoradoStLogo.png",
+  "mascot": "Rams",
+  "primary_color": "#1e4d2b",
+  "secondary_color": "#c8c372"
+ },
+ {
+  "name": "Columbia",
+  "slug": "columbia",
+  "conference": "ivy",
+  "team_logo": "/team-logos/ivy/ColumbiaLogo.png",
+  "mascot": "Lions",
+  "primary_color": "#003865",
+  "secondary_color": "#9bcbeb"
+ },
+ {
+  "name": "Coppin State",
+  "slug": "coppin-state",
+  "conference": "meac",
+  "team_logo": "/team-logos/meac/CoppinStLogo.png",
+  "mascot": "Eagles",
+  "primary_color": "#003056",
+  "secondary_color": "#ffc915"
+ },
+ {
+  "name": "Cornell",
+  "slug": "cornell",
+  "conference": "ivy",
+  "team_logo": "/team-logos/ivy/CornellLogo.png",
+  "mascot": "Big Red",
+  "primary_color": "#b31b1b",
+  "secondary_color": "#5e3920"
+ },
+ {
+  "name": "Creighton",
+  "slug": "creighton",
+  "conference": "bigEast",
+  "team_logo": "/team-logos/bigEast/CreightonLogo.png",
+  "mascot": "Bluejays",
+  "primary_color": "#005ca9",
+  "secondary_color": "#00235d"
+ },
+ {
+  "name": "Dartmouth",
+  "slug": "dartmouth",
+  "conference": "ivy",
+  "team_logo": "/team-logos/ivy/DartmouthLogo.png",
+  "mascot": "Big Green",
+  "primary_color": "#046A38",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Davidson",
+  "slug": "davidson",
+  "conference": "atlantic10",
+  "team_logo": "/team-logos/atlantic10/DavidsonLogo.png",
+  "mascot": "Wildcats",
+  "primary_color": "#ac1a2f",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Dayton",
+  "slug": "dayton",
+  "conference": "atlantic10",
+  "team_logo": "/team-logos/atlantic10/DaytonLogo.png",
+  "mascot": "Flyers",
+  "primary_color": "#CE1141",
+  "secondary_color": "#004B8D"
+ },
+ {
+  "name": "Delaware",
+  "slug": "delaware",
+  "conference": "cusa",
+  "team_logo": "/team-logos/caa/DelawareLogo.png",
+  "mascot": "Blue Hens",
+  "primary_color": "#00539f",
+  "secondary_color": "#ffdd31"
+ },
+ {
+  "name": "Delaware State",
+  "slug": "delaware-state",
+  "conference": "meac",
+  "team_logo": "/team-logos/meac/DelawareStLogo.png",
+  "mascot": "Hornets",
+  "primary_color": "#ee3124",
+  "secondary_color": "#72cdf4"
+ },
+ {
+  "name": "Denver",
+  "slug": "denver",
+  "conference": "summit",
+  "team_logo": "/team-logos/summit/DenverLogo.png",
+  "mascot": "Pioneers",
+  "primary_color": "#8b2332",
+  "secondary_color": "#8b6f4b"
+ },
+ {
+  "name": "DePaul",
+  "slug": "depaul",
+  "conference": "bigEast",
+  "team_logo": "/team-logos/bigEast/DePaulLogo.png",
+  "mascot": "Blue Demons",
+  "primary_color": "#005EB8",
+  "secondary_color": "#E4002B"
+ },
+ {
+  "name": "Detroit Mercy",
+  "slug": "detroit-mercy",
+  "conference": "horizon",
+  "team_logo": "/team-logos/horizon/DetroitMercyLogo.png",
+  "mascot": "Titans",
+  "primary_color": "#A6093D",
+  "secondary_color": "#002D72"
+ },
+ {
+  "name": "Drake",
+  "slug": "drake",
+  "conference": "missouriValley",
+  "team_logo": "/team-logos/missouriValley/DrakeLogo.png",
+  "mascot": "Bulldogs",
+  "primary_color": "#004477",
+  "secondary_color": "#999999"
+ },
+ {
+  "name": "Drexel",
+  "slug": "drexel",
+  "conference": "caa",
+  "team_logo": "/team-logos/caa/DrexelLogo.png",
+  "mascot": "Dragons",
+  "primary_color": "#00437b",
+  "secondary_color": "#ffda02"
+ },
+ {
+  "name": "Duke",
+  "slug": "duke",
+  "conference": "acc",
+  "team_logo": "/team-logos/acc/DukeLogo.png",
+  "mascot": "Blue Devils",
+  "primary_color": "#003087",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "Duquesne",
+  "slug": "duquesne",
+  "conference": "atlantic10",
+  "team_logo": "/team-logos/atlantic10/DuquesneLogo.png",
+  "mascot": "Dukes",
+  "primary_color": "#041e42",
+  "secondary_color": "#ba0c2f"
+ },
+ {
+  "name": "East Carolina",
+  "slug": "east-carolina",
+  "conference": "americanAthletic",
+  "team_logo": "/team-logos/americanAthletic/EastCarolinaLogo.png",
+  "mascot": "Pirates",
+  "primary_color": "#592a8a",
+  "secondary_color": "#fdc82f"
+ },
+ {
+  "name": "East Tennessee State",
+  "slug": "east-tennessee-state",
+  "conference": "southern",
+  "team_logo": "/team-logos/southern/ETSULogo.png",
+  "mascot": "Buccaneers",
+  "primary_color": "#041e42",
+  "secondary_color": "#ffc72c"
+ },
+ {
+  "name": "East Texas A&M",
+  "slug": "east-texas-a-m",
+  "conference": "southland",
+  "team_logo": "/team-logos/southland/TexasAnMCommerceLogo.png",
+  "mascot": "Lions",
+  "primary_color": "#1D2953",
+  "secondary_color": "#E8A311"
+ },
+ {
+  "name": "Eastern Illinois",
+  "slug": "eastern-illinois",
+  "conference": "ohioValley",
+  "team_logo": "/team-logos/ohioValley/EasternIllinoisLogo.png",
+  "mascot": "Panthers",
+  "primary_color": "#919295",
+  "secondary_color": "#004b83"
+ },
+ {
+  "name": "Eastern Kentucky",
+  "slug": "eastern-kentucky",
+  "conference": "asun",
+  "team_logo": "/team-logos/asun/EasternKentuckyLogo.png",
+  "mascot": "Colonels",
+  "primary_color": "#8a0039",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "Eastern Michigan",
+  "slug": "eastern-michigan",
+  "conference": "mac",
+  "team_logo": "/team-logos/mac/EasternMichiganLogo.png",
+  "mascot": "Eagles",
+  "primary_color": "#006633",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Eastern Washington",
+  "slug": "eastern-washington",
+  "conference": "bigSky",
+  "team_logo": "/team-logos/bigSky/EasternWashingtonLogo.png",
+  "mascot": "Eagles",
+  "primary_color": "#a10022",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Elon",
+  "slug": "elon",
+  "conference": "caa",
+  "team_logo": "/team-logos/caa/ElonLogo.png",
+  "mascot": "Phoenix",
+  "primary_color": "#73000a",
+  "secondary_color": "#b59a57"
+ },
+ {
+  "name": "Evansville",
+  "slug": "evansville",
+  "conference": "missouriValley",
+  "team_logo": "/team-logos/missouriValley/EvansvilleLogo.png",
+  "mascot": "Purple Aces",
+  "primary_color": "#52237f",
+  "secondary_color": "#f36f21"
+ },
+ {
+  "name": "Fairfield",
+  "slug": "fairfield",
+  "conference": "maac",
+  "team_logo": "/team-logos/maac/FairfieldLogo.png",
+  "mascot": "Stags",
+  "primary_color": "#C8102E",
+  "secondary_color": "#A2AAAD"
+ },
+ {
+  "name": "Fairleigh Dickinson",
+  "slug": "fairleigh-dickinson",
+  "conference": "nec",
+  "team_logo": "/team-logos/nec/FairleighDickinsonLogo.png",
+  "mascot": "Knights",
+  "primary_color": "#28334a",
+  "secondary_color": "#72293c"
+ },
+ {
+  "name": "Florida",
+  "slug": "florida",
+  "conference": "sec",
+  "team_logo": "/team-logos/sec/FloridaLogo.png",
+  "mascot": "Gators",
+  "primary_color": "#0021a5",
+  "secondary_color": "#fa4616"
+ },
+ {
+  "name": "Florida A&M",
+  "slug": "florida-a-m",
+  "conference": "swac",
+  "team_logo": "/team-logos/swac/FloridaAnMLogo.png",
+  "mascot": "Rattlers",
+  "primary_color": "#ee7624",
+  "secondary_color": "#1b5633"
+ },
+ {
+  "name": "Florida Atlantic",
+  "slug": "florida-atlantic",
+  "conference": "americanAthletic",
+  "team_logo": "/team-logos/americanAthletic/FloridaAtlanticLogo.png",
+  "mascot": "Owls",
+  "primary_color": "#003366",
+  "secondary_color": "#cc0000"
+ },
+ {
+  "name": "Florida Gulf Coast",
+  "slug": "florida-gulf-coast",
+  "conference": "asun",
+  "team_logo": "/team-logos/asun/FGCULogo.png",
+  "mascot": "Eagles",
+  "primary_color": "#002d72",
+  "secondary_color": "#007749"
+ },
+ {
+  "name": "Florida International",
+  "slug": "florida-international",
+  "conference": "cusa",
+  "team_logo": "/team-logos/cusa/FloridaInternationalLogo.png",
+  "mascot": "Panthers",
+  "primary_color": "#081e3f",
+  "secondary_color": "#b6862c"
+ },
+ {
+  "name": "Florida State",
+  "slug": "florida-state",
+  "conference": "acc",
+  "team_logo": "/team-logos/acc/FloridaStateLogo.png",
+  "mascot": "Seminoles",
+  "primary_color": "#782f40",
+  "secondary_color": "#ceb888"
+ },
+ {
+  "name": "Fordham",
+  "slug": "fordham",
+  "conference": "atlantic10",
+  "team_logo": "/team-logos/atlantic10/FordhamLogo.png",
+  "mascot": "Rams",
+  "primary_color": "#860038",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Fresno State",
+  "slug": "fresno-state",
+  "conference": "mountainWest",
+  "team_logo": "/team-logos/mountainWest/FresnoStLogo.png",
+  "mascot": "Bulldogs",
+  "primary_color": "#db0032",
+  "secondary_color": "#002e6d"
+ },
+ {
+  "name": "Furman",
+  "slug": "furman",
+  "conference": "southern",
+  "team_logo": "/team-logos/southern/FurmanLogo.png",
+  "mascot": "Paladins",
+  "primary_color": "#201547",
+  "secondary_color": "#582c83"
+ },
+ {
+  "name": "Gardner-Webb",
+  "slug": "gardner-webb",
+  "conference": "bigSouth",
+  "team_logo": "/team-logos/bigSouth/GardnerWebbLogo.png",
+  "mascot": "Runnin' Bulldogs",
+  "primary_color": "#bf2f37",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "George Mason",
+  "slug": "george-mason",
+  "conference": "atlantic10",
+  "team_logo": "/team-logos/atlantic10/GeorgeMasonLogo.png",
+  "mascot": "Patriots",
+  "primary_color": "#006633",
+  "secondary_color": "#ffcc33"
+ },
+ {
+  "name": "George Washington",
+  "slug": "george-washington",
+  "conference": "atlantic10",
+  "team_logo": "/team-logos/atlantic10/GeorgeWashingtonLogo.png",
+  "mascot": "Revolutionaries",
+  "primary_color": "#e2cb92",
+  "secondary_color": "#002654"
+ },
+ {
+  "name": "Georgetown",
+  "slug": "georgetown",
+  "conference": "bigEast",
+  "team_logo": "/team-logos/bigEast/GeorgetownLogo.png",
+  "mascot": "Hoyas",
+  "primary_color": "#041e42",
+  "secondary_color": "#8d817b"
+ },
+ {
+  "name": "Georgia",
+  "slug": "georgia",
+  "conference": "sec",
+  "team_logo": "/team-logos/sec/GeorgiaLogo.png",
+  "mascot": "Bulldogs",
+  "primary_color": "#ba0c2f",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Georgia Southern",
+  "slug": "georgia-southern",
+  "conference": "sunBelt",
+  "team_logo": "/team-logos/sunBelt/GeorgiaSouthernLogo.png",
+  "mascot": "Eagles",
+  "primary_color": "#011e41",
+  "secondary_color": "#a7a9ac"
+ },
+ {
+  "name": "Georgia State",
+  "slug": "georgia-state",
+  "conference": "sunBelt",
+  "team_logo": "/team-logos/sunBelt/GeorgiaStLogo.png",
+  "mascot": "Panthers",
+  "primary_color": "#0039a6",
+  "secondary_color": "#c60c30"
+ },
+ {
+  "name": "Georgia Tech",
+  "slug": "georgia-tech",
+  "conference": "acc",
+  "team_logo": "/team-logos/acc/GeorgiaTechLogo.png",
+  "mascot": "Yellow Jackets",
+  "primary_color": "#b3a369",
+  "secondary_color": "#a28d5b"
+ },
+ {
+  "name": "Gonzaga",
+  "slug": "gonzaga",
+  "conference": "wcc",
+  "team_logo": "/team-logos/wcc/GonzagaLogo.png",
+  "mascot": "Bulldogs",
+  "primary_color": "#041e42",
+  "secondary_color": "#c8102e"
+ },
+ {
+  "name": "Grambling",
+  "slug": "grambling",
+  "conference": "swac",
+  "team_logo": "/team-logos/swac/GramblingStLogo.png",
+  "mascot": "Tigers",
+  "primary_color": "#eaa921",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Grand Canyon",
+  "slug": "grand-canyon",
+  "conference": "mountainWest",
+  "team_logo": "/team-logos/wac/GrandCanyonLogo.png",
+  "mascot": "Lopes",
+  "primary_color": "#522398",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Green Bay",
+  "slug": "green-bay",
+  "conference": "horizon",
+  "team_logo": "/team-logos/horizon/GreenBayLogo.png",
+  "mascot": "Phoenix",
+  "primary_color": "#006747",
+  "secondary_color": "#9D2235"
+ },
+ {
+  "name": "Hampton",
+  "slug": "hampton",
+  "conference": "caa",
+  "team_logo": "/team-logos/caa/HamptonLogo.png",
+  "mascot": "Pirates",
+  "primary_color": "#0060a9",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "Harvard",
+  "slug": "harvard",
+  "conference": "ivy",
+  "team_logo": "/team-logos/ivy/HarvardLogo.png",
+  "mascot": "Crimson",
+  "primary_color": "#a41034",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Hawai'i",
+  "slug": "hawai-i",
+  "conference": "bigWest",
+  "team_logo": "/team-logos/bigWest/HawaiiLogo.png",
+  "mascot": "Rainbow Warriors",
+  "primary_color": "#024731",
+  "secondary_color": "#c8c8c8"
+ },
+ {
+  "name": "High Point",
+  "slug": "high-point",
+  "conference": "bigSouth",
+  "team_logo": "/team-logos/bigSouth/HighPointLogo.png",
+  "mascot": "Panthers",
+  "primary_color": "#330072",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "Hofstra",
+  "slug": "hofstra",
+  "conference": "caa",
+  "team_logo": "/team-logos/caa/HofstraLogo.png",
+  "mascot": "Hawks",
+  "primary_color": "#0b1e73",
+  "secondary_color": "#feb612"
+ },
+ {
+  "name": "Holy Cross",
+  "slug": "holy-cross",
+  "conference": "patriot",
+  "team_logo": "/team-logos/patriot/HolyCrossLogo.png",
+  "mascot": "Crusaders",
+  "primary_color": "#602d89",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Houston",
+  "slug": "houston",
+  "conference": "big12",
+  "team_logo": "/team-logos/big12/HoustonLogo.png",
+  "mascot": "Cougars",
+  "primary_color": "#c8102e",
+  "secondary_color": "#76232f"
+ },
+ {
+  "name": "Houston Christian",
+  "slug": "houston-christian",
+  "conference": "southland",
+  "team_logo": "/team-logos/southland/HoustonChristianLogo.png",
+  "mascot": "Huskies",
+  "primary_color": "#1c4e9d",
+  "secondary_color": "#f3652c"
+ },
+ {
+  "name": "Howard",
+  "slug": "howard",
+  "conference": "meac",
+  "team_logo": "/team-logos/meac/HowardLogo.png",
+  "mascot": "Bison",
+  "primary_color": "#003a63",
+  "secondary_color": "#e51937"
+ },
+ {
+  "name": "Idaho",
+  "slug": "idaho",
+  "conference": "bigSky",
+  "team_logo": "/team-logos/bigSky/IdahoLogo.png",
+  "mascot": "Vandals",
+  "primary_color": "#B3A369",
+  "secondary_color": "#EAAB00"
+ },
+ {
+  "name": "Idaho State",
+  "slug": "idaho-state",
+  "conference": "bigSky",
+  "team_logo": "/team-logos/bigSky/IdahoStLogo.png",
+  "mascot": "Bengals",
+  "primary_color": "#FF671F",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Illinois",
+  "slug": "illinois",
+  "conference": "bigTen",
+  "team_logo": "/team-logos/bigTen/IllinoisLogo.png",
+  "mascot": "Fighting Illini",
+  "primary_color": "#13294b",
+  "secondary_color": "#e84a27"
+ },
+ {
+  "name": "Illinois Chicago",
+  "slug": "illinois-chicago",
+  "conference": "missouriValley",
+  "team_logo": "/team-logos/missouriValley/UICLogo.png",
+  "mascot": "Flames",
+  "primary_color": "#ac1e2d",
+  "secondary_color": "#041E42"
+ },
+ {
+  "name": "Illinois State",
+  "slug": "illinois-state",
+  "conference": "missouriValley",
+  "team_logo": "/team-logos/missouriValley/IllinoisStLogo.png",
+  "mascot": "Redbirds",
+  "primary_color": "#ce1126",
+  "secondary_color": "#f9dd16"
+ },
+ {
+  "name": "Incarnate Word",
+  "slug": "incarnate-word",
+  "conference": "southland",
+  "team_logo": "/team-logos/southland/IncarnateWordLogo.png",
+  "mascot": "Cardinals",
+  "primary_color": "#cb333b",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Indiana",
+  "slug": "indiana",
+  "conference": "bigTen",
+  "team_logo": "/team-logos/bigTen/IndianaLogo.png",
+  "mascot": "Hoosiers",
+  "primary_color": "#990000",
+  "secondary_color": "#eeedeb"
+ },
+ {
+  "name": "Indiana State",
+  "slug": "indiana-state",
+  "conference": "missouriValley",
+  "team_logo": "/team-logos/missouriValley/IndianaStLogo.png",
+  "mascot": "Sycamores",
+  "primary_color": "#0142BC",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Iona",
+  "slug": "iona",
+  "conference": "maac",
+  "team_logo": "/team-logos/maac/IonaLogo.png",
+  "mascot": "Gaels",
+  "primary_color": "#6F2C3F",
+  "secondary_color": "#F2A900"
+ },
+ {
+  "name": "Iowa",
+  "slug": "iowa",
+  "conference": "bigTen",
+  "team_logo": "/team-logos/bigTen/IowaLogo.png",
+  "mascot": "Hawkeyes",
+  "primary_color": "#ffcd00",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Iowa State",
+  "slug": "iowa-state",
+  "conference": "big12",
+  "team_logo": "/team-logos/big12/IowaStLogo.png",
+  "mascot": "Cyclones",
+  "primary_color": "#c8102e",
+  "secondary_color": "#f1be48"
+ },
+ {
+  "name": "IUPUI",
+  "slug": "iupui",
+  "conference": "horizon",
+  "team_logo": "/team-logos/horizon/IUPUILogo.png",
+  "mascot": "ndy Jaguars",
+  "primary_color": "#9d2235",
+  "secondary_color": "#dfd1a7"
+ },
+ {
+  "name": "Jackson State",
+  "slug": "jackson-state",
+  "conference": "swac",
+  "team_logo": "/team-logos/swac/JacksonStLogo.png",
+  "mascot": "Tigers",
+  "primary_color": "#002147",
+  "secondary_color": "#008ed6"
+ },
+ {
+  "name": "Jacksonville",
+  "slug": "jacksonville",
+  "conference": "asun",
+  "team_logo": "/team-logos/asun/JacksonvilleLogo.png",
+  "mascot": "Dolphins",
+  "primary_color": "#004e44",
+  "secondary_color": "#898a8d"
+ },
+ {
+  "name": "Jacksonville State",
+  "slug": "jacksonville-state",
+  "conference": "cusa",
+  "team_logo": "/team-logos/cusa/JacksonvilleStLogo.png",
+  "mascot": "Gamecocks",
+  "primary_color": "#cc0000",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "James Madison",
+  "slug": "james-madison",
+  "conference": "sunBelt",
+  "team_logo": "/team-logos/sunBelt/JamesMadisonLogo.png",
+  "mascot": "Dukes",
+  "primary_color": "#450084",
+  "secondary_color": "#cbb677"
+ },
+ {
+  "name": "Kansas",
+  "slug": "kansas",
+  "conference": "big12",
+  "team_logo": "/team-logos/big12/KansasLogo.png",
+  "mascot": "Jayhawks",
+  "primary_color": "#0051ba",
+  "secondary_color": "#e8000d"
+ },
+ {
+  "name": "Kansas City",
+  "slug": "kansas-city",
+  "conference": "summit",
+  "team_logo": "/team-logos/summit/UMKCLogo.png",
+  "mascot": "Roos",
+  "primary_color": "#005293",
+  "secondary_color": "#fecb00"
+ },
+ {
+  "name": "Kansas State",
+  "slug": "kansas-state",
+  "conference": "big12",
+  "team_logo": "/team-logos/big12/KansasStLogo.png",
+  "mascot": "Wildcats",
+  "primary_color": "#512888",
+  "secondary_color": "#d1d1d1"
+ },
+ {
+  "name": "Kennesaw State",
+  "slug": "kennesaw-state",
+  "conference": "cusa",
+  "team_logo": "/team-logos/asun/KennesawStLogo.png",
+  "mascot": "Owls",
+  "primary_color": "#FDBB30",
+  "secondary_color": "#0B1315"
+ },
+ {
+  "name": "Kent State",
+  "slug": "kent-state",
+  "conference": "mac",
+  "team_logo": "/team-logos/mac/KentStLogo.png",
+  "mascot": "Golden Flashes",
+  "primary_color": "#002664",
+  "secondary_color": "#EAAB00"
+ },
+ {
+  "name": "Kentucky",
+  "slug": "kentucky",
+  "conference": "sec",
+  "team_logo": "/team-logos/sec/KentuckyLogo.png",
+  "mascot": "Wildcats",
+  "primary_color": "#0033a0",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "La Salle",
+  "slug": "la-salle",
+  "conference": "atlantic10",
+  "team_logo": "/team-logos/atlantic10/LaSalleLogo.png",
+  "mascot": "Explorers",
+  "primary_color": "#ffcc00",
+  "secondary_color": "#003366"
+ },
+ {
+  "name": "Lafayette",
+  "slug": "lafayette",
+  "conference": "patriot",
+  "team_logo": "/team-logos/patriot/LafayetteLogo.png",
+  "mascot": "Leopards",
+  "primary_color": "#a8996e",
+  "secondary_color": "#98002e"
+ },
+ {
+  "name": "Lamar",
+  "slug": "lamar",
+  "conference": "southland",
+  "team_logo": "/team-logos/southland/LamarLogo.png",
+  "mascot": "Cardinals",
+  "primary_color": "#dc0032",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "Lehigh",
+  "slug": "lehigh",
+  "conference": "patriot",
+  "team_logo": "/team-logos/patriot/LehighLogo.png",
+  "mascot": "Mountain Hawks",
+  "primary_color": "#653600",
+  "secondary_color": "#ffd24f"
+ },
+ {
+  "name": "Liberty",
+  "slug": "liberty",
+  "conference": "cusa",
+  "team_logo": "/team-logos/cusa/LibertyLogo.png",
+  "mascot": "Flames",
+  "primary_color": "#002d62",
+  "secondary_color": "#c41230"
+ },
+ {
+  "name": "Lindenwood",
+  "slug": "lindenwood",
+  "conference": "ohioValley",
+  "team_logo": "/team-logos/ohioValley/LindenwoodLogo.png",
+  "mascot": "Lions",
+  "primary_color": "#101820",
+  "secondary_color": "#B5A36A"
+ },
+ {
+  "name": "Lipscomb",
+  "slug": "lipscomb",
+  "conference": "asun",
+  "team_logo": "/team-logos/asun/LibscombLogo.png",
+  "mascot": "Bisons",
+  "primary_color": "#331e54",
+  "secondary_color": "#F4AA00"
+ },
+ {
+  "name": "Little Rock",
+  "slug": "little-rock",
+  "conference": "ohioValley",
+  "team_logo": "/team-logos/ohioValley/LittleRockLogo.png",
+  "mascot": "Trojans",
+  "primary_color": "#6e2639",
+  "secondary_color": "#A7A9AC"
+ },
+ {
+  "name": "LIU",
+  "slug": "liu",
+  "conference": "nec",
+  "team_logo": "/team-logos/nec/LIULogo.png",
+  "mascot": "ong Island Sharks",
+  "primary_color": "#69b3e7",
+  "secondary_color": "#ffc72c"
+ },
+ {
+  "name": "Long Beach State",
+  "slug": "long-beach-state",
+  "conference": "bigWest",
+  "team_logo": "/team-logos/bigWest/LongBeachStLogo.png",
+  "mascot": "Beach",
+  "primary_color": "#ffc72a",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Longwood",
+  "slug": "longwood",
+  "conference": "bigSouth",
+  "team_logo": "/team-logos/bigSouth/LongwoodLogo.png",
+  "mascot": "Lancers",
+  "primary_color": "#15213b",
+  "secondary_color": "#999d9e"
+ },
+ {
+  "name": "Louisiana Lafayette",
+  "slug": "louisiana-lafayette",
+  "conference": "sunBelt",
+  "team_logo": "/team-logos/sunBelt/LouisianaLafayetteLogo.png",
+  "mascot": "Ragin' Cajuns",
+  "primary_color": "#ce181e",
+  "secondary_color": "#0a0203"
+ },
+ {
+  "name": "Louisiana-Monroe",
+  "slug": "louisiana-monroe",
+  "conference": "sunBelt",
+  "team_logo": "/team-logos/sunBelt/LouisianaMonroeLogo.png",
+  "mascot": "Warhawks",
+  "primary_color": "#840029",
+  "secondary_color": "#fdb913"
+ },
+ {
+  "name": "Louisiana Tech",
+  "slug": "louisiana-tech",
+  "conference": "cusa",
+  "team_logo": "/team-logos/cusa/LouisianaTechLogo.png",
+  "mascot": "Bulldogs",
+  "primary_color": "#002f8b",
+  "secondary_color": "#e31b23"
+ },
+ {
+  "name": "Louisville",
+  "slug": "louisville",
+  "conference": "acc",
+  "team_logo": "/team-logos/acc/LouisvilleLogo.png",
+  "mascot": "Cardinals",
+  "primary_color": "#ad0000",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Loyola Chicago",
+  "slug": "loyola-chicago",
+  "conference": "atlantic10",
+  "team_logo": "/team-logos/atlantic10/LoyolaChicagoLogo.png",
+  "mascot": "Ramblers",
+  "primary_color": "#922247",
+  "secondary_color": "#FEBD18"
+ },
+ {
+  "name": "Loyola Marymount",
+  "slug": "loyola-marymount",
+  "conference": "wcc",
+  "team_logo": "/team-logos/wcc/LoyolaMarymountLogo.png",
+  "mascot": "Lions",
+  "primary_color": "#b62b3a",
+  "secondary_color": "#00447c"
+ },
+ {
+  "name": "Loyola (MD)",
+  "slug": "loyola-md",
+  "conference": "patriot",
+  "team_logo": "/team-logos/patriot/LoyolaMDLogo.png",
+  "mascot": "ryland Greyhounds",
+  "primary_color": "#00694e",
+  "secondary_color": "#cacac8"
+ },
+ {
+  "name": "LSU",
+  "slug": "lsu",
+  "conference": "sec",
+  "team_logo": "/team-logos/sec/LSULogo.png",
+  "mascot": "Tigers",
+  "primary_color": "#461d7c",
+  "secondary_color": "#fdd023"
+ },
+ {
+  "name": "Maine",
+  "slug": "maine",
+  "conference": "americaEast",
+  "team_logo": "/team-logos/americaEast/MaineLogo.png",
+  "mascot": "Black Bears",
+  "primary_color": "#003263",
+  "secondary_color": "#b0d7ff"
+ },
+ {
+  "name": "Manhattan",
+  "slug": "manhattan",
+  "conference": "maac",
+  "team_logo": "/team-logos/maac/ManhattanLogo.png",
+  "mascot": "Jaspers",
+  "primary_color": "#00703C",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Marist",
+  "slug": "marist",
+  "conference": "maac",
+  "team_logo": "/team-logos/maac/MaristLogo.png",
+  "mascot": "Red Foxes",
+  "primary_color": "#C8102E",
+  "secondary_color": "#b2b2b2"
+ },
+ {
+  "name": "Marquette",
+  "slug": "marquette",
+  "conference": "bigEast",
+  "team_logo": "/team-logos/bigEast/MarquetteLogo.png",
+  "mascot": "Golden Eagles",
+  "primary_color": "#003366",
+  "secondary_color": "#ffcc00"
+ },
+ {
+  "name": "Marshall",
+  "slug": "marshall",
+  "conference": "sunBelt",
+  "team_logo": "/team-logos/sunBelt/MarshallLogo.png",
+  "mascot": "Thundering Herd",
+  "primary_color": "#00B140",
+  "secondary_color": "#A2AAAD"
+ },
+ {
+  "name": "Maryland",
+  "slug": "maryland",
+  "conference": "bigTen",
+  "team_logo": "/team-logos/bigTen/MarylandLogo.png",
+  "mascot": "Terrapins",
+  "primary_color": "#e03a3e",
+  "secondary_color": "#ffd520"
+ },
+ {
+  "name": "Maryland-Eastern Shore",
+  "slug": "maryland-eastern-shore",
+  "conference": "meac",
+  "team_logo": "/team-logos/meac/MarylandESLogo.png",
+  "mascot": "Hawks",
+  "primary_color": "#862633",
+  "secondary_color": "#888b8d"
+ },
+ {
+  "name": "Massachusetts Lowell River",
+  "slug": "massachusetts-lowell-river",
+  "conference": "americaEast",
+  "team_logo": "/team-logos/americaEast/MassachusettsLowellRiverLogo.png",
+  "mascot": "UMass Lowell River Hawks",
+  "primary_color": "#003DA5",
+  "secondary_color": "#C8102E"
+ },
+ {
+  "name": "McNeese State",
+  "slug": "mcneese-state",
+  "conference": "southland",
+  "team_logo": "/team-logos/southland/McNeeseStLogo.png",
+  "mascot": "Cowboys",
+  "primary_color": "#00529b",
+  "secondary_color": "#ffd204"
+ },
+ {
+  "name": "Memphis",
+  "slug": "memphis",
+  "conference": "americanAthletic",
+  "team_logo": "/team-logos/americanAthletic/MemphisLogo.png",
+  "mascot": "Tigers",
+  "primary_color": "#003087",
+  "secondary_color": "#898d8d"
+ },
+ {
+  "name": "Mercer",
+  "slug": "mercer",
+  "conference": "southern",
+  "team_logo": "/team-logos/southern/MercerLogo.png",
+  "mascot": "Bears",
+  "primary_color": "#f76800",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Mercyhurst",
+  "slug": "mercyhurst",
+  "conference": "nec",
+  "team_logo": "/team-logos/nec/MercyhurstLogo.png",
+  "mascot": "Lakers",
+  "primary_color": "#07594D",
+  "secondary_color": "#182752"
+ },
+ {
+  "name": "Merrimack",
+  "slug": "merrimack",
+  "conference": "maac",
+  "team_logo": "/team-logos/nec/MerrimackLogo.png",
+  "mascot": "Warriors",
+  "primary_color": "#003768",
+  "secondary_color": "#fdb813"
+ },
+ {
+  "name": "Miami",
+  "slug": "miami",
+  "conference": "acc",
+  "team_logo": "/team-logos/acc/MiamiLogo.png",
+  "mascot": "Hurricanes",
+  "primary_color": "#f47321",
+  "secondary_color": "#005030"
+ },
+ {
+  "name": "Miami (OH)",
+  "slug": "miami-oh",
+  "conference": "mac",
+  "team_logo": "/team-logos/mac/MiamiOHLogo.png",
+  "mascot": "RedHawks",
+  "primary_color": "#b61e2e",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Michigan",
+  "slug": "michigan",
+  "conference": "bigTen",
+  "team_logo": "/team-logos/bigTen/MichiganLogo.png",
+  "mascot": "Wolverines",
+  "primary_color": "#00274c",
+  "secondary_color": "#ffcb05"
+ },
+ {
+  "name": "Michigan State",
+  "slug": "michigan-state",
+  "conference": "bigTen",
+  "team_logo": "/team-logos/bigTen/MichiganStLogo.png",
+  "mascot": "Spartans",
+  "primary_color": "#18453b",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Middle Tennessee State",
+  "slug": "middle-tennessee-state",
+  "conference": "cusa",
+  "team_logo": "/team-logos/cusa/MiddleTNStLogo.png",
+  "mascot": "Blue Raiders",
+  "primary_color": "#000000",
+  "secondary_color": "#0066CC"
+ },
+ {
+  "name": "Milwaukee",
+  "slug": "milwaukee",
+  "conference": "horizon",
+  "team_logo": "/team-logos/horizon/MilwaukeeLogo.png",
+  "mascot": "Panthers",
+  "primary_color": "#FFBD00",
+  "secondary_color": "#CCCCCC"
+ },
+ {
+  "name": "Minnesota",
+  "slug": "minnesota",
+  "conference": "bigTen",
+  "team_logo": "/team-logos/bigTen/MinnesotaLogo.png",
+  "mascot": "Golden Gophers",
+  "primary_color": "#7a0019",
+  "secondary_color": "#ffcc33"
+ },
+ {
+  "name": "Mississippi State",
+  "slug": "mississippi-state",
+  "conference": "sec",
+  "team_logo": "/team-logos/sec/MississippiStLogo.png",
+  "mascot": "Bulldogs",
+  "primary_color": "#660000",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Mississippi Valley State",
+  "slug": "mississippi-valley-state",
+  "conference": "swac",
+  "team_logo": "/team-logos/swac/MississippiValleyStLogo.png",
+  "mascot": "Delta Devils",
+  "primary_color": "#00703c",
+  "secondary_color": "#e51937"
+ },
+ {
+  "name": "Missouri",
+  "slug": "missouri",
+  "conference": "sec",
+  "team_logo": "/team-logos/sec/MissouriLogo.png",
+  "mascot": "Tigers",
+  "primary_color": "#000000",
+  "secondary_color": "#F1B82D"
+ },
+ {
+  "name": "Missouri State",
+  "slug": "missouri-state",
+  "conference": "cusa",
+  "team_logo": "/team-logos/missouriValley/MissouriStLogo.png",
+  "mascot": "Bears",
+  "primary_color": "#5E0009",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Monmouth",
+  "slug": "monmouth",
+  "conference": "caa",
+  "team_logo": "/team-logos/caa/MonmouthLogo.png",
+  "mascot": "Hawks",
+  "primary_color": "#041E42",
+  "secondary_color": "#53565A"
+ },
+ {
+  "name": "Montana",
+  "slug": "montana",
+  "conference": "bigSky",
+  "team_logo": "/team-logos/bigSky/MontanaLogo.png",
+  "mascot": "Grizzlies",
+  "primary_color": "#660033",
+  "secondary_color": "#999999"
+ },
+ {
+  "name": "Montana State",
+  "slug": "montana-state",
+  "conference": "bigSky",
+  "team_logo": "/team-logos/bigSky/MontanaStLogo.png",
+  "mascot": "Bobcats",
+  "primary_color": "#00205b",
+  "secondary_color": "#b9975b"
+ },
+ {
+  "name": "Morehead State",
+  "slug": "morehead-state",
+  "conference": "ohioValley",
+  "team_logo": "/team-logos/ohioValley/MoreheadStLogo.png",
+  "mascot": "Eagles",
+  "primary_color": "#ffcf00",
+  "secondary_color": "#005eb8"
+ },
+ {
+  "name": "Morgan State",
+  "slug": "morgan-state",
+  "conference": "meac",
+  "team_logo": "/team-logos/meac/MorganStLogo.png",
+  "mascot": "Bears",
+  "primary_color": "#1b4383",
+  "secondary_color": "#f47937"
+ },
+ {
+  "name": "Mount Saint Mary's",
+  "slug": "mount-saint-mary-s",
+  "conference": "maac",
+  "team_logo": "/team-logos/maac/MountStMarysLogo.png",
+  "mascot": "Mountaineers",
+  "primary_color": "#002855",
+  "secondary_color": "#84754e"
+ },
+ {
+  "name": "Murray State",
+  "slug": "murray-state",
+  "conference": "missouriValley",
+  "team_logo": "/team-logos/missouriValley/MurrayStLogo.png",
+  "mascot": "Racers",
+  "primary_color": "#ecac00",
+  "secondary_color": "#002144"
+ },
+ {
+  "name": "Navy",
+  "slug": "navy",
+  "conference": "patriot",
+  "team_logo": "/team-logos/patriot/NavyLogo.png",
+  "mascot": "Midshipmen",
+  "primary_color": "#00205b",
+  "secondary_color": "#c5b783"
+ },
+ {
+  "name": "Nebraska",
+  "slug": "nebraska",
+  "conference": "bigTen",
+  "team_logo": "/team-logos/bigTen/NebraskaLogo.png",
+  "mascot": "Cornhuskers",
+  "primary_color": "#c8102e",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Nevada",
+  "slug": "nevada",
+  "conference": "mountainWest",
+  "team_logo": "/team-logos/mountainWest/NevadaLogo.png",
+  "mascot": "Wolf Pack",
+  "primary_color": "#003366",
+  "secondary_color": "#807f84"
+ },
+ {
+  "name": "New Hampshire",
+  "slug": "new-hampshire",
+  "conference": "americaEast",
+  "team_logo": "/team-logos/americaEast/NewHampshireLogo.png",
+  "mascot": "Wildcats",
+  "primary_color": "#041e42",
+  "secondary_color": "#bbbcbc"
+ },
+ {
+  "name": "New Mexico",
+  "slug": "new-mexico",
+  "conference": "mountainWest",
+  "team_logo": "/team-logos/mountainWest/NewMexicoLogo.png",
+  "mascot": "Lobos",
+  "primary_color": "#BA0C2F",
+  "secondary_color": "#a7a8aa"
+ },
+ {
+  "name": "New Mexico State",
+  "slug": "new-mexico-state",
+  "conference": "cusa",
+  "team_logo": "/team-logos/cusa/NewMexicoStLogo.png",
+  "mascot": "Aggies",
+  "primary_color": "#861F41",
+  "secondary_color": "#97999B"
+ },
+ {
+  "name": "New Orleans",
+  "slug": "new-orleans",
+  "conference": "southland",
+  "team_logo": "/team-logos/southland/NewOrleansLogo.png",
+  "mascot": "Privateers",
+  "primary_color": "#005ca6",
+  "secondary_color": "#a3a9ac"
+ },
+ {
+  "name": "Niagara",
+  "slug": "niagara",
+  "conference": "maac",
+  "team_logo": "/team-logos/maac/NiagaraLogo.png",
+  "mascot": "Purple Eagles",
+  "primary_color": "#582C83",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Nicholls State",
+  "slug": "nicholls-state",
+  "conference": "southland",
+  "team_logo": "/team-logos/southland/NichollsStLogo.png",
+  "mascot": "Colonels",
+  "primary_color": "#ae132a",
+  "secondary_color": "#72808a"
+ },
+ {
+  "name": "NJIT",
+  "slug": "njit",
+  "conference": "americaEast",
+  "team_logo": "/team-logos/americaEast/NJITLogo.png",
+  "mascot": "Highlanders",
+  "primary_color": "#D22630",
+  "secondary_color": "#071D49"
+ },
+ {
+  "name": "Norfolk State",
+  "slug": "norfolk-state",
+  "conference": "meac",
+  "team_logo": "/team-logos/meac/NorfolkStLogo.png",
+  "mascot": "Spartans",
+  "primary_color": "#007a53",
+  "secondary_color": "#f3d03e"
+ },
+ {
+  "name": "North Alabama",
+  "slug": "north-alabama",
+  "conference": "asun",
+  "team_logo": "/team-logos/asun/NorthAlabamaLogo.png",
+  "mascot": "Lions",
+  "primary_color": "#46166B",
+  "secondary_color": "#DB9F11"
+ },
+ {
+  "name": "North Carolina",
+  "slug": "north-carolina",
+  "conference": "acc",
+  "team_logo": "/team-logos/acc/NorthCarolinaLogo.png",
+  "mascot": "Tar Heels",
+  "primary_color": "#7bafd4",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "North Carolina A&T",
+  "slug": "north-carolina-a-t",
+  "conference": "caa",
+  "team_logo": "/team-logos/caa/NorthCarolinaAnMLogo.png",
+  "mascot": "Aggies",
+  "primary_color": "#f3b237",
+  "secondary_color": "#003d6d"
+ },
+ {
+  "name": "North Carolina Central",
+  "slug": "north-carolina-central",
+  "conference": "meac",
+  "team_logo": "/team-logos/meac/NCCentralLogo.png",
+  "mascot": "Eagles",
+  "primary_color": "#880023",
+  "secondary_color": "#8e9093"
+ },
+ {
+  "name": "North Carolina State",
+  "slug": "north-carolina-state",
+  "conference": "acc",
+  "team_logo": "/team-logos/acc/NorthCarolinaStateLogo.png",
+  "mascot": "Wolfpack",
+  "primary_color": "#cc0000",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "North Dakota",
+  "slug": "north-dakota",
+  "conference": "summit",
+  "team_logo": "/team-logos/summit/NorthDakotaLogo.png",
+  "mascot": "Fighting Hawks",
+  "primary_color": "#009A44",
+  "secondary_color": "#AAAEAD"
+ },
+ {
+  "name": "North Dakota State",
+  "slug": "north-dakota-state",
+  "conference": "summit",
+  "team_logo": "/team-logos/summit/NorthDakotaStLogo.png",
+  "mascot": "Bison",
+  "primary_color": "#0a5640",
+  "secondary_color": "#ffc72a"
+ },
+ {
+  "name": "North Florida",
+  "slug": "north-florida",
+  "conference": "asun",
+  "team_logo": "/team-logos/asun/NorthFloridaLogo.png",
+  "mascot": "Ospreys",
+  "primary_color": "#00246b",
+  "secondary_color": "#D9D9D9"
+ },
+ {
+  "name": "North Texas",
+  "slug": "north-texas",
+  "conference": "americanAthletic",
+  "team_logo": "/team-logos/americanAthletic/NorthTexasLogo.png",
+  "mascot": "Mean Green",
+  "primary_color": "#00853e",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Northeastern",
+  "slug": "northeastern",
+  "conference": "caa",
+  "team_logo": "/team-logos/caa/NortheasternLogo.png",
+  "mascot": "Huskies",
+  "primary_color": "#d41b2c",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Northern Arizona",
+  "slug": "northern-arizona",
+  "conference": "bigSky",
+  "team_logo": "/team-logos/bigSky/NorthernArizonaLogo.png",
+  "mascot": "Lumberjacks",
+  "primary_color": "#003466",
+  "secondary_color": "#FFD200"
+ },
+ {
+  "name": "Northern Colorado",
+  "slug": "northern-colorado",
+  "conference": "bigSky",
+  "team_logo": "/team-logos/bigSky/NorthernColoradoLogo.png",
+  "mascot": "Bears",
+  "primary_color": "#013C65",
+  "secondary_color": "#f6b000"
+ },
+ {
+  "name": "Northern Illinois",
+  "slug": "northern-illinois",
+  "conference": "mac",
+  "team_logo": "/team-logos/mac/NorthernIllinoisLogo.png",
+  "mascot": "Huskies",
+  "primary_color": "#BA0C2F",
+  "secondary_color": "#8A8D8F"
+ },
+ {
+  "name": "Northern Iowa",
+  "slug": "northern-iowa",
+  "conference": "missouriValley",
+  "team_logo": "/team-logos/missouriValley/NorthernIowaLogo.png",
+  "mascot": "Panthers",
+  "primary_color": "#4B116F",
+  "secondary_color": "#FFCC00"
+ },
+ {
+  "name": "Northern Kentucky",
+  "slug": "northern-kentucky",
+  "conference": "horizon",
+  "team_logo": "/team-logos/horizon/NorthernKentuckyLogo.png",
+  "mascot": "Norse",
+  "primary_color": "#FFC72C",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Northwestern",
+  "slug": "northwestern",
+  "conference": "bigTen",
+  "team_logo": "/team-logos/bigTen/NorthwesternLogo.png",
+  "mascot": "Wildcats",
+  "primary_color": "#4e2a84",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Northwestern State",
+  "slug": "northwestern-state",
+  "conference": "southland",
+  "team_logo": "/team-logos/southland/NorthwesternStLogo.png",
+  "mascot": "Demons",
+  "primary_color": "#663399",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "Notre Dame",
+  "slug": "notre-dame",
+  "conference": "acc",
+  "team_logo": "/team-logos/acc/NotreDameLogo.png",
+  "mascot": "Fighting Irish",
+  "primary_color": "#0c2340",
+  "secondary_color": "#c99700"
+ },
+ {
+  "name": "Oakland",
+  "slug": "oakland",
+  "conference": "horizon",
+  "team_logo": "/team-logos/horizon/OaklandLogo.png",
+  "mascot": "Golden Grizzlies",
+  "primary_color": "#B59A57",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Ohio",
+  "slug": "ohio",
+  "conference": "mac",
+  "team_logo": "/team-logos/mac/OhioLogo.png",
+  "mascot": "Bobcats",
+  "primary_color": "#00694E",
+  "secondary_color": "#CDA077"
+ },
+ {
+  "name": "Ohio State",
+  "slug": "ohio-state",
+  "conference": "bigTen",
+  "team_logo": "/team-logos/bigTen/OhioStLogo.png",
+  "mascot": "Buckeyes",
+  "primary_color": "#bb0000",
+  "secondary_color": "#bb0000"
+ },
+ {
+  "name": "Oklahoma",
+  "slug": "oklahoma",
+  "conference": "sec",
+  "team_logo": "/team-logos/big12/OklahomaLogo.png",
+  "mascot": "Sooners",
+  "primary_color": "#841617",
+  "secondary_color": "#fdf9d8"
+ },
+ {
+  "name": "Oklahoma State",
+  "slug": "oklahoma-state",
+  "conference": "big12",
+  "team_logo": "/team-logos/big12/OklahomaStLogo.png",
+  "mascot": "Cowboys",
+  "primary_color": "#ff7300",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Old Dominion",
+  "slug": "old-dominion",
+  "conference": "sunBelt",
+  "team_logo": "/team-logos/sunBelt/OldDominionLogo.png",
+  "mascot": "Monarchs",
+  "primary_color": "#003057",
+  "secondary_color": "#7C878E"
+ },
+ {
+  "name": "Ole Miss",
+  "slug": "ole-miss",
+  "conference": "sec",
+  "team_logo": "/team-logos/sec/MississippiLogo.png",
+  "mascot": "Rebels",
+  "primary_color": "#ce1126",
+  "secondary_color": "#14213d"
+ },
+ {
+  "name": "Omaha",
+  "slug": "omaha",
+  "conference": "summit",
+  "team_logo": "/team-logos/summit/OmahaLogo.png",
+  "mascot": "Mavericks",
+  "primary_color": "#000000",
+  "secondary_color": "#D71920"
+ },
+ {
+  "name": "Oral Roberts",
+  "slug": "oral-roberts",
+  "conference": "summit",
+  "team_logo": "/team-logos/summit/OralRobertsLogo.png",
+  "mascot": "Golden Eagles",
+  "primary_color": "#002f60",
+  "secondary_color": "#C5b783"
+ },
+ {
+  "name": "Oregon",
+  "slug": "oregon",
+  "conference": "bigTen",
+  "team_logo": "/team-logos/pac12/OregonLogo.png",
+  "mascot": "Ducks",
+  "primary_color": "#154733",
+  "secondary_color": "#fce122"
+ },
+ {
+  "name": "Oregon State",
+  "slug": "oregon-state",
+  "conference": "wcc",
+  "team_logo": "/team-logos/pac12/OregonStLogo.png",
+  "mascot": "Beavers",
+  "primary_color": "#dc4405",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Pacific",
+  "slug": "pacific",
+  "conference": "wcc",
+  "team_logo": "/team-logos/wcc/PacificLogo.png",
+  "mascot": "Tigers",
+  "primary_color": "#E35205",
+  "secondary_color": "#231f20"
+ },
+ {
+  "name": "Penn",
+  "slug": "penn",
+  "conference": "ivy",
+  "team_logo": "/team-logos/ivy/PennLogo.png",
+  "mascot": "Quakers",
+  "primary_color": "#990000",
+  "secondary_color": "#011f5b"
+ },
+ {
+  "name": "Penn State",
+  "slug": "penn-state",
+  "conference": "bigTen",
+  "team_logo": "/team-logos/bigTen/PennStLogo.png",
+  "mascot": "Nittany Lions",
+  "primary_color": "#041e42",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Pepperdine",
+  "slug": "pepperdine",
+  "conference": "wcc",
+  "team_logo": "/team-logos/wcc/PepperdineLogo.png",
+  "mascot": "Waves",
+  "primary_color": "#00205c",
+  "secondary_color": "#ee7624"
+ },
+ {
+  "name": "Pittsburgh",
+  "slug": "pittsburgh",
+  "conference": "acc",
+  "team_logo": "/team-logos/acc/PittsburghLogo.png",
+  "mascot": "Panthers",
+  "primary_color": "#003594",
+  "secondary_color": "#ffb81c"
+ },
+ {
+  "name": "Portland",
+  "slug": "portland",
+  "conference": "wcc",
+  "team_logo": "/team-logos/wcc/PortlandLogo.png",
+  "mascot": "Pilots",
+  "primary_color": "#1e1656",
+  "secondary_color": "#5e6A71"
+ },
+ {
+  "name": "Portland State",
+  "slug": "portland-state",
+  "conference": "bigSky",
+  "team_logo": "/team-logos/bigSky/PortlandStLogo.png",
+  "mascot": "Vikings",
+  "primary_color": "#154734",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "Prairie View A&M",
+  "slug": "prairie-view-a-m",
+  "conference": "swac",
+  "team_logo": "/team-logos/swac/PrairieViewAnMLogo.png",
+  "mascot": "Panthers",
+  "primary_color": "#330066",
+  "secondary_color": "#ffcc33"
+ },
+ {
+  "name": "Presbyterian",
+  "slug": "presbyterian",
+  "conference": "bigSouth",
+  "team_logo": "/team-logos/bigSouth/PresbyterianLogo.png",
+  "mascot": "Blue Hose",
+  "primary_color": "#0060a9",
+  "secondary_color": "#9d2235"
+ },
+ {
+  "name": "Princeton",
+  "slug": "princeton",
+  "conference": "ivy",
+  "team_logo": "/team-logos/ivy/PrincetonLogo.png",
+  "mascot": "Tigers",
+  "primary_color": "#ff671f",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Providence",
+  "slug": "providence",
+  "conference": "bigEast",
+  "team_logo": "/team-logos/bigEast/ProvidenceLogo.png",
+  "mascot": "Friars",
+  "primary_color": "#8a8d8f",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Purdue",
+  "slug": "purdue",
+  "conference": "bigTen",
+  "team_logo": "/team-logos/bigTen/PurdueLogo.png",
+  "mascot": "Boilermakers",
+  "primary_color": "#ceb888",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Purdue Fort Wayne",
+  "slug": "purdue-fort-wayne",
+  "conference": "horizon",
+  "team_logo": "/team-logos/horizon/PurdueFortWayneLogo.png",
+  "mascot": "Mastadons",
+  "primary_color": "#002F6C",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Queens",
+  "slug": "queens",
+  "conference": "asun",
+  "team_logo": "/team-logos/asun/QueensLogo.png",
+  "mascot": "Royals",
+  "primary_color": "#192C66",
+  "secondary_color": "#857040"
+ },
+ {
+  "name": "Quinnipiac",
+  "slug": "quinnipiac",
+  "conference": "maac",
+  "team_logo": "/team-logos/maac/QuinnipiacLogo.png",
+  "mascot": "Bobcats",
+  "primary_color": "#0c2340",
+  "secondary_color": "#ffb81c"
+ },
+ {
+  "name": "Radford",
+  "slug": "radford",
+  "conference": "bigSouth",
+  "team_logo": "/team-logos/bigSouth/RadfordLogo.png",
+  "mascot": "Highlanders",
+  "primary_color": "#c2011b",
+  "secondary_color": "#d1d3d4"
+ },
+ {
+  "name": "Rhode Island",
+  "slug": "rhode-island",
+  "conference": "atlantic10",
+  "team_logo": "/team-logos/atlantic10/RhodeIslandLogo.png",
+  "mascot": "Rams",
+  "primary_color": "#68abe8",
+  "secondary_color": "#002147"
+ },
+ {
+  "name": "Rice",
+  "slug": "rice",
+  "conference": "americanAthletic",
+  "team_logo": "/team-logos/americanAthletic/RiceLogo.png",
+  "mascot": "Owls",
+  "primary_color": "#00205B",
+  "secondary_color": "#C1C6C8"
+ },
+ {
+  "name": "Richmond",
+  "slug": "richmond",
+  "conference": "atlantic10",
+  "team_logo": "/team-logos/atlantic10/RichmondLogo.png",
+  "mascot": "Spiders",
+  "primary_color": "#000066",
+  "secondary_color": "#990000"
+ },
+ {
+  "name": "Rider",
+  "slug": "rider",
+  "conference": "maac",
+  "team_logo": "/team-logos/maac/RiderLogo.png",
+  "mascot": "Broncs",
+  "primary_color": "#981E32",
+  "secondary_color": "#6C6F70"
+ },
+ {
+  "name": "Robert Morris",
+  "slug": "robert-morris",
+  "conference": "horizon",
+  "team_logo": "/team-logos/horizon/RobertMorrisLogo.png",
+  "mascot": "Colonials",
+  "primary_color": "#14234b",
+  "secondary_color": "#a6192e"
+ },
+ {
+  "name": "Rutgers",
+  "slug": "rutgers",
+  "conference": "bigTen",
+  "team_logo": "/team-logos/bigTen/RutgersLogo.png",
+  "mascot": "Scarlet Knights",
+  "primary_color": "#cc0033",
+  "secondary_color": "#5f6a72"
+ },
+ {
+  "name": "Sacramento State",
+  "slug": "sacramento-state",
+  "conference": "bigSky",
+  "team_logo": "/team-logos/bigSky/SacramentoStLogo.png",
+  "mascot": "Hornets",
+  "primary_color": "#043927",
+  "secondary_color": "#c4b581"
+ },
+ {
+  "name": "Sacred Heart",
+  "slug": "sacred-heart",
+  "conference": "maac",
+  "team_logo": "/team-logos/nec/SacredHeartLogo.png",
+  "mascot": "Pioneers",
+  "primary_color": "#ce1141",
+  "secondary_color": "#b1b3b6"
+ },
+ {
+  "name": "Saint Bonaventure",
+  "slug": "saint-bonaventure",
+  "conference": "atlantic10",
+  "team_logo": "/team-logos/atlantic10/StBonaventureLogo.png",
+  "mascot": "Bonnies",
+  "primary_color": "#54261a",
+  "secondary_color": "#fdb726"
+ },
+ {
+  "name": "Saint Joseph's",
+  "slug": "saint-joseph-s",
+  "conference": "atlantic10",
+  "team_logo": "/team-logos/atlantic10/StJosephsLogo.png",
+  "mascot": "Hawks",
+  "primary_color": "#9e1b32",
+  "secondary_color": "#6c6f70"
+ },
+ {
+  "name": "Saint Louis",
+  "slug": "saint-louis",
+  "conference": "atlantic10",
+  "team_logo": "/team-logos/atlantic10/StLouisLogo.png",
+  "mascot": "Billikens",
+  "primary_color": "#003DA5",
+  "secondary_color": "#C8C9C7"
+ },
+ {
+  "name": "Saint Mary's",
+  "slug": "saint-mary-s",
+  "conference": "wcc",
+  "team_logo": "/team-logos/wcc/StMarysLogo.png",
+  "mascot": "Gaels",
+  "primary_color": "#D80024",
+  "secondary_color": "#06315B"
+ },
+ {
+  "name": "Saint Peter's",
+  "slug": "saint-peter-s",
+  "conference": "maac",
+  "team_logo": "/team-logos/maac/StPetersLogo.png",
+  "mascot": "Peacocks",
+  "primary_color": "#003C71",
+  "secondary_color": "#0072CE"
+ },
+ {
+  "name": "Sam Houston State",
+  "slug": "sam-houston-state",
+  "conference": "cusa",
+  "team_logo": "/team-logos/cusa/SamHoustonStLogo.png",
+  "mascot": "Bearkats",
+  "primary_color": "#fe5100",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "Samford",
+  "slug": "samford",
+  "conference": "southern",
+  "team_logo": "/team-logos/southern/SamfordLogo.png",
+  "mascot": "Bulldogs",
+  "primary_color": "#002649",
+  "secondary_color": "#C4161D"
+ },
+ {
+  "name": "San Diego",
+  "slug": "san-diego",
+  "conference": "wcc",
+  "team_logo": "/team-logos/wcc/SanDiegoLogo.png",
+  "mascot": "Toreros",
+  "primary_color": "#002868",
+  "secondary_color": "#84bce8"
+ },
+ {
+  "name": "San Diego State",
+  "slug": "san-diego-state",
+  "conference": "mountainWest",
+  "team_logo": "/team-logos/mountainWest/SanDiegoStLogo.png",
+  "mascot": "Aztecs",
+  "primary_color": "#a6192e",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "San Francisco",
+  "slug": "san-francisco",
+  "conference": "wcc",
+  "team_logo": "/team-logos/wcc/SanFranciscoLogo.png",
+  "mascot": "Dons",
+  "primary_color": "#FDBB30",
+  "secondary_color": "#00543C"
+ },
+ {
+  "name": "San Jose State",
+  "slug": "san-jose-state",
+  "conference": "mountainWest",
+  "team_logo": "/team-logos/mountainWest/SanJoseStLogo.png",
+  "mascot": "Spartans",
+  "primary_color": "#0055a2",
+  "secondary_color": "#e5a823"
+ },
+ {
+  "name": "Santa Clara",
+  "slug": "santa-clara",
+  "conference": "wcc",
+  "team_logo": "/team-logos/wcc/SantaClaraLogo.png",
+  "mascot": "Broncos",
+  "primary_color": "#862633",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Seattle",
+  "slug": "seattle",
+  "conference": "wcc",
+  "team_logo": "/team-logos/wac/SeattleLogo.png",
+  "mascot": "Redhawks",
+  "primary_color": "#AA0000",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Seton Hall",
+  "slug": "seton-hall",
+  "conference": "bigEast",
+  "team_logo": "/team-logos/bigEast/SetonHallLogo.png",
+  "mascot": "Pirates",
+  "primary_color": "#004488",
+  "secondary_color": "#a2aaad"
+ },
+ {
+  "name": "Siena",
+  "slug": "siena",
+  "conference": "maac",
+  "team_logo": "/team-logos/maac/SienaLogo.png",
+  "mascot": "Saints",
+  "primary_color": "#FFC72C",
+  "secondary_color": "#C8102E"
+ },
+ {
+  "name": "SIU-Edwardsville",
+  "slug": "siu-edwardsville",
+  "conference": "ohioValley",
+  "team_logo": "/team-logos/ohioValley/SIUEdwardsvilleLogo.png",
+  "mascot": "Cougars",
+  "primary_color": "#ef3829",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "SMU",
+  "slug": "smu",
+  "conference": "acc",
+  "team_logo": "/team-logos/americanAthletic/SMULogo.png",
+  "mascot": "Mustangs",
+  "primary_color": "#0033a0",
+  "secondary_color": "#c8102e"
+ },
+ {
+  "name": "South Alabama",
+  "slug": "south-alabama",
+  "conference": "sunBelt",
+  "team_logo": "/team-logos/sunBelt/SouthAlabamaLogo.png",
+  "mascot": "Jaguars",
+  "primary_color": "#00205b",
+  "secondary_color": "#bf0d3e"
+ },
+ {
+  "name": "South Carolina",
+  "slug": "south-carolina",
+  "conference": "sec",
+  "team_logo": "/team-logos/sec/SouthCarolinaLogo.png",
+  "mascot": "Gamecocks",
+  "primary_color": "#73000a",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "South Carolina State",
+  "slug": "south-carolina-state",
+  "conference": "meac",
+  "team_logo": "/team-logos/meac/SouthCarolinaStLogo.png",
+  "mascot": "Bulldogs",
+  "primary_color": "#862633",
+  "secondary_color": "#001a72"
+ },
+ {
+  "name": "South Dakota",
+  "slug": "south-dakota",
+  "conference": "summit",
+  "team_logo": "/team-logos/summit/SouthDakotaLogo.png",
+  "mascot": "Coyotes",
+  "primary_color": "#ad0000",
+  "secondary_color": "#b4b4b4"
+ },
+ {
+  "name": "South Dakota State",
+  "slug": "south-dakota-state",
+  "conference": "summit",
+  "team_logo": "/team-logos/summit/SouthDakotaStLogo.png",
+  "mascot": "Jackrabbits",
+  "primary_color": "#0033A0",
+  "secondary_color": "#FFD100"
+ },
+ {
+  "name": "South Florida",
+  "slug": "south-florida",
+  "conference": "americanAthletic",
+  "team_logo": "/team-logos/americanAthletic/SouthFloridaLogo.png",
+  "mascot": "Bulls",
+  "primary_color": "#006747",
+  "secondary_color": "#CFC493"
+ },
+ {
+  "name": "Southeast Missouri State",
+  "slug": "southeast-missouri-state",
+  "conference": "ohioValley",
+  "team_logo": "/team-logos/ohioValley/SoutheastMissouriStLogo.png",
+  "mascot": "Redhawks",
+  "primary_color": "#000000",
+  "secondary_color": "#c8102e"
+ },
+ {
+  "name": "Southeastern Louisiana",
+  "slug": "southeastern-louisiana",
+  "conference": "southland",
+  "team_logo": "/team-logos/southland/SoutheasternLouisianaLogo.png",
+  "mascot": "Lions",
+  "primary_color": "#006341",
+  "secondary_color": "#eaaa00"
+ },
+ {
+  "name": "Southern",
+  "slug": "southern",
+  "conference": "swac",
+  "team_logo": "/team-logos/swac/SouthernLogo.png",
+  "mascot": "Jaguars",
+  "primary_color": "#58b6e7",
+  "secondary_color": "#ffce34"
+ },
+ {
+  "name": "Southern Illinois",
+  "slug": "southern-illinois",
+  "conference": "missouriValley",
+  "team_logo": "/team-logos/missouriValley/SouthernIllinoisLogo.png",
+  "mascot": "Salukis",
+  "primary_color": "#720000",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "Southern Indiana",
+  "slug": "southern-indiana",
+  "conference": "ohioValley",
+  "team_logo": "/team-logos/ohioValley/SouthernIndianaLogo.png",
+  "mascot": "Screaming Eagles",
+  "primary_color": "#CF102D",
+  "secondary_color": "#002D5D"
+ },
+ {
+  "name": "Southern Miss",
+  "slug": "southern-miss",
+  "conference": "sunBelt",
+  "team_logo": "/team-logos/sunBelt/SouthernMissLogo.png",
+  "mascot": "Golden Eagles",
+  "primary_color": "#000000",
+  "secondary_color": "#FFAB00"
+ },
+ {
+  "name": "Southern Utah",
+  "slug": "southern-utah",
+  "conference": "wac",
+  "team_logo": "/team-logos/wac/SouthernUtahLogo.png",
+  "mascot": "Thunderbirds",
+  "primary_color": "#C41425",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "St. Francis (PA)",
+  "slug": "st-francis-pa",
+  "conference": "nec",
+  "team_logo": "/team-logos/nec/StFrancisPALogo.png",
+  "mascot": "Red Flash",
+  "primary_color": "#bd1f25",
+  "secondary_color": "#790000"
+ },
+ {
+  "name": "St. John's",
+  "slug": "st-john-s",
+  "conference": "bigEast",
+  "team_logo": "/team-logos/bigEast/StJohnsLogo.png",
+  "mascot": "Red Storm",
+  "primary_color": "#ba0c2f",
+  "secondary_color": "#041c2c"
+ },
+ {
+  "name": "St. Thomas",
+  "slug": "st-thomas",
+  "conference": "summit",
+  "team_logo": "/team-logos/summit/StThomasLogo.png",
+  "mascot": "Tommies",
+  "primary_color": "#512773",
+  "secondary_color": "#98999B"
+ },
+ {
+  "name": "Stanford",
+  "slug": "stanford",
+  "conference": "acc",
+  "team_logo": "/team-logos/pac12/StanfordLogo.png",
+  "mascot": "Cardinal",
+  "primary_color": "#8c1515",
+  "secondary_color": "#4d4f53"
+ },
+ {
+  "name": "Stephen F. Austin",
+  "slug": "stephen-f-austin",
+  "conference": "southland",
+  "team_logo": "/team-logos/wac/StephenFAustinLogo.png",
+  "mascot": "Lumberjacks",
+  "primary_color": "#613393",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "Stetson",
+  "slug": "stetson",
+  "conference": "asun",
+  "team_logo": "/team-logos/asun/StetsonLogo.png",
+  "mascot": "Hatters",
+  "primary_color": "#00523e",
+  "secondary_color": "#3b8729"
+ },
+ {
+  "name": "Stonehill",
+  "slug": "stonehill",
+  "conference": "nec",
+  "team_logo": "/team-logos/nec/StonehillLogo.png",
+  "mascot": "Skyhawks",
+  "primary_color": "#2F2975",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Stony Brook",
+  "slug": "stony-brook",
+  "conference": "caa",
+  "team_logo": "/team-logos/caa/StonyBrookLogo.png",
+  "mascot": "Seawolves",
+  "primary_color": "#990000",
+  "secondary_color": "#16243e"
+ },
+ {
+  "name": "Syracuse",
+  "slug": "syracuse",
+  "conference": "acc",
+  "team_logo": "/team-logos/acc/SyracuseLogo.png",
+  "mascot": "Orange",
+  "primary_color": "#f76900",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "Tarleton State",
+  "slug": "tarleton-state",
+  "conference": "wac",
+  "team_logo": "/team-logos/wac/TarletonStLogo.png",
+  "mascot": "Texans",
+  "primary_color": "#4F2D7F",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Temple",
+  "slug": "temple",
+  "conference": "americanAthletic",
+  "team_logo": "/team-logos/americanAthletic/TempleLogo.png",
+  "mascot": "Owls",
+  "primary_color": "#9d2235",
+  "secondary_color": "#ffcd00"
+ },
+ {
+  "name": "Tennessee",
+  "slug": "tennessee",
+  "conference": "sec",
+  "team_logo": "/team-logos/sec/TennesseeLogo.png",
+  "mascot": "Volunteers",
+  "primary_color": "#ff8200",
+  "secondary_color": "#58595b"
+ },
+ {
+  "name": "Tennessee-Martin",
+  "slug": "tennessee-martin",
+  "conference": "ohioValley",
+  "team_logo": "/team-logos/ohioValley/TennesseeMartinLogo.png",
+  "mascot": "Skyhawks",
+  "primary_color": "#f79728",
+  "secondary_color": "#002a5b"
+ },
+ {
+  "name": "Tennessee State",
+  "slug": "tennessee-state",
+  "conference": "ohioValley",
+  "team_logo": "/team-logos/ohioValley/TennesseeStLogo.png",
+  "mascot": "Tigers",
+  "primary_color": "#00539f",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "Tennessee Tech",
+  "slug": "tennessee-tech",
+  "conference": "ohioValley",
+  "team_logo": "/team-logos/ohioValley/TennesseeTechLogo.png",
+  "mascot": "Golden Eagles",
+  "primary_color": "#4f2984",
+  "secondary_color": "#ffdd00"
+ },
+ {
+  "name": "Texas",
+  "slug": "texas",
+  "conference": "sec",
+  "team_logo": "/team-logos/big12/TexasLogo.png",
+  "mascot": "Longhorns",
+  "primary_color": "#bf5700",
+  "secondary_color": "#333f48"
+ },
+ {
+  "name": "Texas A&M",
+  "slug": "texas-a-m",
+  "conference": "sec",
+  "team_logo": "/team-logos/sec/TexasAnMLogo.png",
+  "mascot": "Aggies",
+  "primary_color": "#500000",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Texas A&M-CC",
+  "slug": "texas-a-m-cc",
+  "conference": "southland",
+  "team_logo": "/team-logos/southland/TexasAnMCCLogo.png",
+  "mascot": "orpus Christi Islanders",
+  "primary_color": "#0067c5",
+  "secondary_color": "#007f3e"
+ },
+ {
+  "name": "Texas-Arlington",
+  "slug": "texas-arlington",
+  "conference": "wac",
+  "team_logo": "/team-logos/wac/TexasArlingtonLogo.png",
+  "mascot": "UT Arlington Mavericks",
+  "primary_color": "#f58025",
+  "secondary_color": "#0064b1"
+ },
+ {
+  "name": "Texas Christian",
+  "slug": "texas-christian",
+  "conference": "big12",
+  "team_logo": "/team-logos/big12/TexasChristianLogo.png",
+  "mascot": "U Horned Frogs",
+  "primary_color": "#4d1979",
+  "secondary_color": "#a3a9ac"
+ },
+ {
+  "name": "Texas Rio Grande",
+  "slug": "texas-rio-grande",
+  "conference": "southland",
+  "team_logo": "/team-logos/wac/TexasRioGrandeLogo.png",
+  "mascot": "UT Rio Grande Valley Vaqueros",
+  "primary_color": "#FFA300",
+  "secondary_color": "#f05023"
+ },
+ {
+  "name": "Texas Southern",
+  "slug": "texas-southern",
+  "conference": "swac",
+  "team_logo": "/team-logos/swac/TexasSouthernLogo.png",
+  "mascot": "Tigers",
+  "primary_color": "#7c183e",
+  "secondary_color": "#9da6ab"
+ },
+ {
+  "name": "Texas State",
+  "slug": "texas-state",
+  "conference": "sunBelt",
+  "team_logo": "/team-logos/sunBelt/TexasStLogo.png",
+  "mascot": "Bobcats",
+  "primary_color": "#501214",
+  "secondary_color": "#8d734a"
+ },
+ {
+  "name": "Texas Tech",
+  "slug": "texas-tech",
+  "conference": "big12",
+  "team_logo": "/team-logos/big12/TexasTechLogo.png",
+  "mascot": "Red Raiders",
+  "primary_color": "#cc0000",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "The Citadel",
+  "slug": "the-citadel",
+  "conference": "southern",
+  "team_logo": "/team-logos/southern/TheCitadelLogo.png",
+  "mascot": "Bulldogs",
+  "primary_color": "#3975B7",
+  "secondary_color": "#1F3A60"
+ },
+ {
+  "name": "Toledo",
+  "slug": "toledo",
+  "conference": "mac",
+  "team_logo": "/team-logos/mac/ToledoLogo.png",
+  "mascot": "Rockets",
+  "primary_color": "#15397F",
+  "secondary_color": "#005CB9"
+ },
+ {
+  "name": "Towson",
+  "slug": "towson",
+  "conference": "caa",
+  "team_logo": "/team-logos/caa/TowsonLogo.png",
+  "mascot": "Tigers",
+  "primary_color": "#ffbb00",
+  "secondary_color": "#3c3c3c"
+ },
+ {
+  "name": "Troy",
+  "slug": "troy",
+  "conference": "sunBelt",
+  "team_logo": "/team-logos/sunBelt/TroyLogo.png",
+  "mascot": "Trojans",
+  "primary_color": "#8a2432",
+  "secondary_color": "#b3b5b8"
+ },
+ {
+  "name": "Tulane",
+  "slug": "tulane",
+  "conference": "americanAthletic",
+  "team_logo": "/team-logos/americanAthletic/TulaneLogo.png",
+  "mascot": "Green Wave",
+  "primary_color": "#006747",
+  "secondary_color": "#43b02a"
+ },
+ {
+  "name": "Tulsa",
+  "slug": "tulsa",
+  "conference": "americanAthletic",
+  "team_logo": "/team-logos/americanAthletic/TulsaLogo.png",
+  "mascot": "Golden Hurricane",
+  "primary_color": "#002d72",
+  "secondary_color": "#c8102e"
+ },
+ {
+  "name": "UAB",
+  "slug": "uab",
+  "conference": "americanAthletic",
+  "team_logo": "/team-logos/americanAthletic/UABLogo.png",
+  "mascot": "Blazers",
+  "primary_color": "#006341",
+  "secondary_color": "#cc8a00"
+ },
+ {
+  "name": "UC Davis",
+  "slug": "uc-davis",
+  "conference": "bigWest",
+  "team_logo": "/team-logos/bigWest/UCDavisLogo.png",
+  "mascot": "Aggies",
+  "primary_color": "#002855",
+  "secondary_color": "#b3a369"
+ },
+ {
+  "name": "UC Irvine",
+  "slug": "uc-irvine",
+  "conference": "bigWest",
+  "team_logo": "/team-logos/bigWest/UCIrvineLogo.png",
+  "mascot": "Anteaters",
+  "primary_color": "#0C2340",
+  "secondary_color": "#FFC72C"
+ },
+ {
+  "name": "UC Riverside",
+  "slug": "uc-riverside",
+  "conference": "bigWest",
+  "team_logo": "/team-logos/bigWest/UCRiversideLogo.png",
+  "mascot": "Highlanders",
+  "primary_color": "#2D6CC0",
+  "secondary_color": "#003066"
+ },
+ {
+  "name": "UC San Diego",
+  "slug": "uc-san-diego",
+  "conference": "bigWest",
+  "team_logo": "/team-logos/bigWest/UCSanDiegoLogo.png",
+  "mascot": "Tritons",
+  "primary_color": "#182B49",
+  "secondary_color": "#FFCD00"
+ },
+ {
+  "name": "UC Santa Barbara",
+  "slug": "uc-santa-barbara",
+  "conference": "bigWest",
+  "team_logo": "/team-logos/bigWest/UCSantaBarbaraLogo.png",
+  "mascot": "Gauchos",
+  "primary_color": "#003660",
+  "secondary_color": "#FEBC11"
+ },
+ {
+  "name": "UCF",
+  "slug": "ucf",
+  "conference": "big12",
+  "team_logo": "/team-logos/big12/CentralFloridaLogo.png",
+  "mascot": "Knights",
+  "primary_color": "#ffc904",
+  "secondary_color": "#ba9b37"
+ },
+ {
+  "name": "UCLA",
+  "slug": "ucla",
+  "conference": "bigTen",
+  "team_logo": "/team-logos/pac12/UCLALogo.png",
+  "mascot": "Bruins",
+  "primary_color": "#2d68c4",
+  "secondary_color": "#f2a900"
+ },
+ {
+  "name": "UConn",
+  "slug": "uconn",
+  "conference": "bigEast",
+  "team_logo": "/team-logos/bigEast/UConnLogo.png",
+  "mascot": "Huskies",
+  "primary_color": "#000e2f",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "UMass",
+  "slug": "umass",
+  "conference": "mac",
+  "team_logo": "/team-logos/atlantic10/UMassLogo.png",
+  "mascot": "Minutemen",
+  "primary_color": "#971b2f",
+  "secondary_color": "#572932"
+ },
+ {
+  "name": "UMBC",
+  "slug": "umbc",
+  "conference": "americaEast",
+  "team_logo": "/team-logos/americaEast/UMBCLogo.png",
+  "mascot": "Retrievers",
+  "primary_color": "#b18906",
+  "secondary_color": "#ffc20e"
+ },
+ {
+  "name": "UNC Asheville",
+  "slug": "unc-asheville",
+  "conference": "bigSouth",
+  "team_logo": "/team-logos/bigSouth/UNCAshevilleLogo.png",
+  "mascot": "Bulldogs",
+  "primary_color": "#003da5",
+  "secondary_color": "#ffffff"
+ },
+ {
+  "name": "UNC Greensboro",
+  "slug": "unc-greensboro",
+  "conference": "southern",
+  "team_logo": "/team-logos/southern/UNCGreensboroLogo.png",
+  "mascot": "Spartans",
+  "primary_color": "#0f2044",
+  "secondary_color": "#ffb71b"
+ },
+ {
+  "name": "UNC Wilmington",
+  "slug": "unc-wilmington",
+  "conference": "caa",
+  "team_logo": "/team-logos/caa/UNCWilmingtonLogo.png",
+  "mascot": "Seahawks",
+  "primary_color": "#003366",
+  "secondary_color": "#006666"
+ },
+ {
+  "name": "UNLV",
+  "slug": "unlv",
+  "conference": "mountainWest",
+  "team_logo": "/team-logos/mountainWest/UNLVLogo.png",
+  "mascot": "Rebels",
+  "primary_color": "#CF0A2C",
+  "secondary_color": "#CAC8C8"
+ },
+ {
+  "name": "USC",
+  "slug": "usc",
+  "conference": "bigTen",
+  "team_logo": "/team-logos/pac12/USCLogo.png",
+  "mascot": "Trojans",
+  "primary_color": "#9d2235",
+  "secondary_color": "#ffc72c"
+ },
+ {
+  "name": "USC Upstate",
+  "slug": "usc-upstate",
+  "conference": "bigSouth",
+  "team_logo": "/team-logos/bigSouth/SouthCarolinaUpstateLogo.png",
+  "mascot": "Spartans",
+  "primary_color": "#00703c",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Utah",
+  "slug": "utah",
+  "conference": "big12",
+  "team_logo": "/team-logos/pac12/UtahLogo.png",
+  "mascot": "Utes",
+  "primary_color": "#cc0000",
+  "secondary_color": "#808080"
+ },
+ {
+  "name": "Utah State",
+  "slug": "utah-state",
+  "conference": "mountainWest",
+  "team_logo": "/team-logos/mountainWest/UtahStLogo.png",
+  "mascot": "Aggies",
+  "primary_color": "#00263a",
+  "secondary_color": "#8a8d8f"
+ },
+ {
+  "name": "Utah Tech",
+  "slug": "utah-tech",
+  "conference": "wac",
+  "team_logo": "/team-logos/wac/UtahTechLogo.png",
+  "mascot": "Trailblazers",
+  "primary_color": "#BA1C21",
+  "secondary_color": "#0C233F"
+ },
+ {
+  "name": "Utah Valley",
+  "slug": "utah-valley",
+  "conference": "wac",
+  "team_logo": "/team-logos/wac/UtahValleyLogo.png",
+  "mascot": "Wolverines",
+  "primary_color": "#275d38",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "UTEP",
+  "slug": "utep",
+  "conference": "cusa",
+  "team_logo": "/team-logos/cusa/UTEPLogo.png",
+  "mascot": "Miners",
+  "primary_color": "#ff8200",
+  "secondary_color": "#041e42"
+ },
+ {
+  "name": "UTSA",
+  "slug": "utsa",
+  "conference": "americanAthletic",
+  "team_logo": "/team-logos/americanAthletic/UTSALogo.png",
+  "mascot": "Roadrunners",
+  "primary_color": "#f15a22",
+  "secondary_color": "#0c2340"
+ },
+ {
+  "name": "Valparaiso",
+  "slug": "valparaiso",
+  "conference": "missouriValley",
+  "team_logo": "/team-logos/missouriValley/ValparaisoLogo.png",
+  "mascot": "Beacons",
+  "primary_color": "#381e0e",
+  "secondary_color": "#613318"
+ },
+ {
+  "name": "Vanderbilt",
+  "slug": "vanderbilt",
+  "conference": "sec",
+  "team_logo": "/team-logos/sec/VanderbiltLogo.png",
+  "mascot": "Commodores",
+  "primary_color": "#000000",
+  "secondary_color": "#866d4b"
+ },
+ {
+  "name": "VCU",
+  "slug": "vcu",
+  "conference": "atlantic10",
+  "team_logo": "/team-logos/atlantic10/VCULogo.png",
+  "mascot": "Rams",
+  "primary_color": "#ffb300",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Vermont",
+  "slug": "vermont",
+  "conference": "americaEast",
+  "team_logo": "/team-logos/americaEast/VermontLogo.png",
+  "mascot": "Catamounts",
+  "primary_color": "#154734",
+  "secondary_color": "#8B5B29"
+ },
+ {
+  "name": "Villanova",
+  "slug": "villanova",
+  "conference": "bigEast",
+  "team_logo": "/team-logos/bigEast/VillanovaLogo.png",
+  "mascot": "Wildcats",
+  "primary_color": "#00205b",
+  "secondary_color": "#13b5ea"
+ },
+ {
+  "name": "Virginia",
+  "slug": "virginia",
+  "conference": "acc",
+  "team_logo": "/team-logos/acc/VirginiaLogo.png",
+  "mascot": "Cavaliers",
+  "primary_color": "#232d4b",
+  "secondary_color": "#f84c1e"
+ },
+ {
+  "name": "Virginia Tech",
+  "slug": "virginia-tech",
+  "conference": "acc",
+  "team_logo": "/team-logos/acc/VirginiaTechLogo.png",
+  "mascot": "Hokies",
+  "primary_color": "#630031",
+  "secondary_color": "#cf4420"
+ },
+ {
+  "name": "VMI",
+  "slug": "vmi",
+  "conference": "southern",
+  "team_logo": "/team-logos/southern/VMILogo.png",
+  "mascot": "Keydets",
+  "primary_color": "#a71f23",
+  "secondary_color": "#ffd520"
+ },
+ {
+  "name": "Wagner",
+  "slug": "wagner",
+  "conference": "nec",
+  "team_logo": "/team-logos/nec/WagnerLogo.png",
+  "mascot": "Seahawks",
+  "primary_color": "#00483a",
+  "secondary_color": "#b9bbbd"
+ },
+ {
+  "name": "Wake Forest",
+  "slug": "wake-forest",
+  "conference": "acc",
+  "team_logo": "/team-logos/acc/WakeForestLogo.png",
+  "mascot": "Demon Deacons",
+  "primary_color": "#9e7e38",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Washington",
+  "slug": "washington",
+  "conference": "bigTen",
+  "team_logo": "/team-logos/pac12/WashingtonLogo.png",
+  "mascot": "Huskies",
+  "primary_color": "#4b2e83",
+  "secondary_color": "#b7a57a"
+ },
+ {
+  "name": "Washington State",
+  "slug": "washington-state",
+  "conference": "wcc",
+  "team_logo": "/team-logos/pac12/WashingtonStLogo.png",
+  "mascot": "Cougars",
+  "primary_color": "#981e32",
+  "secondary_color": "#5e6a71"
+ },
+ {
+  "name": "Weber State",
+  "slug": "weber-state",
+  "conference": "bigSky",
+  "team_logo": "/team-logos/bigSky/WeberStLogo.png",
+  "mascot": "Wildcats",
+  "primary_color": "#4b2682",
+  "secondary_color": "#a1a1a4"
+ },
+ {
+  "name": "West Georgia",
+  "slug": "west-georgia",
+  "conference": "asun",
+  "team_logo": "/team-logos/asun/WestGeorgiaLogo.png",
+  "mascot": "Wolves",
+  "primary_color": "#0656A5",
+  "secondary_color": "#DA2128"
+ },
+ {
+  "name": "West Virginia",
+  "slug": "west-virginia",
+  "conference": "big12",
+  "team_logo": "/team-logos/big12/WestVirginiaLogo.png",
+  "mascot": "Mountaineers",
+  "primary_color": "#002855",
+  "secondary_color": "#eaaa00"
+ },
+ {
+  "name": "Western Carolina",
+  "slug": "western-carolina",
+  "conference": "southern",
+  "team_logo": "/team-logos/southern/WesternCarolinaLogo.png",
+  "mascot": "Catamounts",
+  "primary_color": "#592c88",
+  "secondary_color": "#C1A875"
+ },
+ {
+  "name": "Western Illinois",
+  "slug": "western-illinois",
+  "conference": "ohioValley",
+  "team_logo": "/team-logos/ohioValley/WesternIllinoisLogo.png",
+  "mascot": "Leathernecks",
+  "primary_color": "#663399",
+  "secondary_color": "#ffcc00"
+ },
+ {
+  "name": "Western Kentucky",
+  "slug": "western-kentucky",
+  "conference": "cusa",
+  "team_logo": "/team-logos/cusa/WesternKentuckyLogo.png",
+  "mascot": "Hilltoppers",
+  "primary_color": "#c60c30",
+  "secondary_color": "#1e1e1e"
+ },
+ {
+  "name": "Western Michigan",
+  "slug": "western-michigan",
+  "conference": "mac",
+  "team_logo": "/team-logos/mac/WesternMichiganLogo.png",
+  "mascot": "Broncos",
+  "primary_color": "#6C4023",
+  "secondary_color": "#B5A167"
+ },
+ {
+  "name": "Wichita State",
+  "slug": "wichita-state",
+  "conference": "americanAthletic",
+  "team_logo": "/team-logos/americanAthletic/WichitaStLogo.png",
+  "mascot": "Shockers",
+  "primary_color": "#FFCD00",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "William & Mary",
+  "slug": "william-mary",
+  "conference": "caa",
+  "team_logo": "/team-logos/caa/WilliamnMaryLogo.png",
+  "mascot": "Tribe",
+  "primary_color": "#115740",
+  "secondary_color": "#f0b323"
+ },
+ {
+  "name": "Winthrop",
+  "slug": "winthrop",
+  "conference": "bigSouth",
+  "team_logo": "/team-logos/bigSouth/WinthropLogo.png",
+  "mascot": "Eagles",
+  "primary_color": "#660000",
+  "secondary_color": "#f0b323"
+ },
+ {
+  "name": "Wisconsin",
+  "slug": "wisconsin",
+  "conference": "bigTen",
+  "team_logo": "/team-logos/bigTen/WisconsinLogo.png",
+  "mascot": "Badgers",
+  "primary_color": "#c5050c",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Wofford",
+  "slug": "wofford",
+  "conference": "southern",
+  "team_logo": "/team-logos/southern/WoffordLogo.png",
+  "mascot": "Terriers",
+  "primary_color": "#886E4C",
+  "secondary_color": "#000000"
+ },
+ {
+  "name": "Wright State",
+  "slug": "wright-state",
+  "conference": "horizon",
+  "team_logo": "/team-logos/horizon/WrightStLogo.png",
+  "mascot": "Raiders",
+  "primary_color": "#026937",
+  "secondary_color": "#CEA052"
+ },
+ {
+  "name": "Wyoming",
+  "slug": "wyoming",
+  "conference": "mountainWest",
+  "team_logo": "/team-logos/mountainWest/WyomingLogo.png",
+  "mascot": "Cowboys",
+  "primary_color": "#ffc425",
+  "secondary_color": "#492f24"
+ },
+ {
+  "name": "Xavier",
+  "slug": "xavier",
+  "conference": "bigEast",
+  "team_logo": "/team-logos/bigEast/XavierLogo.png",
+  "mascot": "Musketeers",
+  "primary_color": "#0c2340",
+  "secondary_color": "#9ea2a2"
+ },
+ {
+  "name": "Yale",
+  "slug": "yale",
+  "conference": "ivy",
+  "team_logo": "/team-logos/ivy/YaleLogo.png",
+  "mascot": "Bulldogs",
+  "primary_color": "#00356b",
+  "secondary_color": "#FFFFFF"
+ },
+ {
+  "name": "Youngstown State",
+  "slug": "youngstown-state",
+  "conference": "horizon",
+  "team_logo": "/team-logos/horizon/YoungstownStLogo.png",
+  "mascot": "Penguins",
+  "primary_color": "#C8102E",
+  "secondary_color": "#F3D54E"
+ }
+]

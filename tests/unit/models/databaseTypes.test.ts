@@ -1,6 +1,7 @@
 import { describe, it, expectTypeOf } from "vitest";
 import type { Tables, TablesInsert } from "@/types/database";
 import type * as M from "@/models/appStatsData";
+import type { RegistryConference, RegistryProgram, RegistryTeam } from "@/models/teamRegistry";
 import type { QueryData, SupabaseClient } from "@supabase/supabase-js";
 import {
   TEAM_SEASON_STATS_SELECT,
@@ -25,6 +26,11 @@ describe("models match the generated database types", () => {
     expectTypeOf<M.ProgramSupabase>().toEqualTypeOf<Tables<"programs">>();
     expectTypeOf<M.TeamStatSnapshotSupabase>().toEqualTypeOf<Tables<"team_stat_snapshots">>();
     expectTypeOf<M.TeamSeasonStatsSupabase>().toEqualTypeOf<Tables<"team_season_stats">>();
+  });
+  it("team registry rows are picks of the generated Row types", () => {
+    expectTypeOf<Tables<"programs">>().toMatchTypeOf<RegistryProgram>();
+    expectTypeOf<Tables<"conferences">>().toMatchTypeOf<RegistryConference>();
+    expectTypeOf<Tables<"teams">>().toMatchTypeOf<RegistryTeam>();
   });
   it("insert models are the generated Insert types", () => {
     expectTypeOf<M.BracketInsertSupabase>().toEqualTypeOf<TablesInsert<"user_brackets">>();
