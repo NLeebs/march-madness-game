@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   cbbdConferencesSchema,
+  cbbdGameSchema,
   cbbdInfoSchema,
+  cbbdTeamBoxScoreSchema,
   cbbdTeamSchema,
   cbbdTeamsSchema,
 } from "@/pipeline/sources/cbbd";
+import { buildCbbdBoxScore, buildCbbdGame } from "@/tests/factories";
 import conferences from "@/tests/fixtures/cbbd/conferences.json";
 import info from "@/tests/fixtures/cbbd/info.json";
 import teams2026 from "@/tests/fixtures/cbbd/teams-2026.json";
@@ -49,4 +52,34 @@ describe("CBBD schemas", () => {
 
     expect(parsed).toEqual(siena);
   });
+
+  it("keeps only the fields we read of a game", () => {
+    const game = buildCbbdGame();
+
+    expect(cbbdGameSchema.parse({ ...game, venue: "MVP Arena" })).toEqual(game);
+  });
+
+  it("keeps only the fields we read of a box score", () => {
+    const box = buildCbbdBoxScore();
+    const raw = { ...box, pace: 67.3, teamStats: { ...box.teamStats, assists: 14 } };
+
+    expect(cbbdTeamBoxScoreSchema.parse(raw)).toEqual(box);
+  });
+
+  it("accepts a game without points and a box score without counts", () => {
+    const game = buildCbbdGame({ status: "scheduled", homePoints: null, awayPoints: null });
+    const box = buildCbbdBoxScore();
+    box.teamStats.possessions = null;
+    box.teamStats.fieldGoals = { made: null, attempted: null };
+
+    expect(cbbdGameSchema.parse(game)).toEqual(game);
+    expect(cbbdTeamBoxScoreSchema.parse(box)).toEqual(box);
+  });
+
+  it.each([{ status: "finished" }, { seasonType: "playoffs" }, { startDate: "soon" }])(
+    "rejects a game with %j",
+    (change) => {
+      expect(cbbdGameSchema.safeParse({ ...buildCbbdGame(), ...change }).success).toBe(false);
+    },
+  );
 });

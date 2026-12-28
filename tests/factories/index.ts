@@ -37,3 +37,5 @@ export {
   buildRegistryPrograms,
   buildRegistryTeams,
 } from "./teamRegistry.factory";
+
+export { buildCbbdGame, buildCbbdBoxScore, buildCbbdBoxScorePair } from "./cbbd.factory";

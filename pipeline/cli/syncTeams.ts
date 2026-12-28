@@ -16,6 +16,8 @@ import { parseArgs, parseStatusEnv, resolveTarget, type SyncOptions } from "./ta
 
 const CACHE_DIR = ".cache/cbbd";
 
+type SyncClient = Pick<CbbdClient, "info" | "reserve" | "teams" | "conferences" | "billableCalls">;
+
 export interface SyncDeps {
   repository: Pick<
     TeamRegistryRepository,
@@ -27,7 +29,7 @@ export interface SyncDeps {
     | "getPreviousSeason"
     | "syncSeasonTeams"
   >;
-  client: CbbdClient;
+  client: SyncClient;
   linkFile: LinkFile;
   colourOverrides: ColourOverrides;
   print: (text: string) => void;
@@ -95,7 +97,7 @@ function hasChanges({ conference_links, program_links, new_programs, program_nam
 }
 
 /** Null when the lookup fails: by now a write is done and must not look failed. */
-async function callsLeft(client: CbbdClient): Promise<number | null> {
+async function callsLeft(client: SyncClient): Promise<number | null> {
   try {
     return (await client.info()).remainingCalls;
   } catch {
