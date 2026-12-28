@@ -67,12 +67,20 @@ async function sync({ season, write }: SyncOptions, deps: SyncDeps): Promise<0 |
     linkFile,
   });
 
-  const canWrite = write && yearExists;
+  let mode: "dry run" | "written" | "nothing to write" = "dry run";
   let result: SyncSeasonTeamsResult | undefined;
-  if (canWrite && hasChanges(payload)) result = await repository.syncSeasonTeams(payload);
+  if (write && yearExists) {
+    mode = "nothing to write";
+    if (hasChanges(payload)) {
+      result = await repository.syncSeasonTeams(payload);
+      mode = "written";
+      // Before callsLeft: a hung CBBD connection must not hide a finished write.
+      print(`The write to ${season} went through. The report follows.\n`);
+    }
+  }
 
   const calls = { used: client.billableCalls(), remaining: await callsLeft(client) };
-  print(renderSyncReport({ season, frozen, yearExists, mode: canWrite ? "written" : "dry run", changes, result, calls }));
+  print(renderSyncReport({ season, frozen, yearExists, mode, changes, result, calls }));
   if (write && !yearExists) {
     print(`refused: no years row for ${season}`);
     return 1;
@@ -126,7 +134,12 @@ export async function main(argv: string[]): Promise<0 | 1> {
     });
     return await runSync(options, {
       repository: new TeamRegistryRepository(supabase),
-      client: createCbbdClient({ apiKey, cacheDir: CACHE_DIR, refresh: options.refresh }),
+      client: createCbbdClient({
+        apiKey,
+        cacheDir: CACHE_DIR,
+        refresh: options.refresh,
+        warn: (message) => console.warn(message),
+      }),
       linkFile: loadLinkFile(),
       print,
     });

@@ -8,7 +8,7 @@ import { main, runSync, type SyncDeps } from "@/pipeline/cli/syncTeams";
 import type { SyncOptions } from "@/pipeline/cli/target";
 import { loadLinkFile, planSeason } from "@/pipeline/registry";
 import type { RegistryTeam } from "@/pipeline/registry";
-import { CbbdError, type CbbdClient } from "@/pipeline/sources/cbbd";
+import { CbbdError, createCbbdClient, type CbbdClient } from "@/pipeline/sources/cbbd";
 import { buildRegistryConferences, buildRegistryPrograms, buildRegistryTeams } from "@/tests/factories";
 import cbbdConferences from "@/tests/fixtures/cbbd/conferences.json";
 import infoFixture from "@/tests/fixtures/cbbd/info.json";
@@ -18,6 +18,10 @@ import teams2027 from "@/tests/fixtures/cbbd/teams-2027.json";
 vi.mock("node:child_process", () => ({ execSync: vi.fn() }));
 vi.mock("dotenv", () => ({ config: vi.fn() }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: vi.fn() }));
+vi.mock("@/pipeline/sources/cbbd", async (importOriginal) => {
+  const cbbd = await importOriginal<typeof import("@/pipeline/sources/cbbd")>();
+  return { ...cbbd, createCbbdClient: vi.fn(cbbd.createCbbdClient) };
+});
 
 const linkFile = loadLinkFile();
 
@@ -127,6 +131,7 @@ describe("runSync", () => {
     expect(output()).toContain("365 teams added");
     expect(output()).toContain("used this run: 2, left this month: 998");
     expect(output()).not.toContain("## Written");
+    expect(output()).not.toContain("went through");
   });
 
   it("writes the planned payload once", async () => {
@@ -155,14 +160,33 @@ describe("runSync", () => {
   });
 
   it("doesn't call the database when a second write has nothing to change", async () => {
-    const { repository, deps, output } = setup();
+    const { repository, deps } = setup();
     await runSync(options({ write: true }), deps);
     repository.syncSeasonTeams.mockClear();
+    const print = vi.fn<SyncDeps["print"]>();
+
+    expect(await runSync(options({ write: true }), { ...deps, print })).toBe(0);
+
+    expect(repository.syncSeasonTeams).not.toHaveBeenCalled();
+    expect(print).toHaveBeenCalledOnce();
+    const [report] = print.mock.calls[0];
+    expect(report).toContain("# Team sync 2027 (open, nothing to write)");
+    expect(report).toContain("Planned changes: none.");
+    expect(report).not.toContain("written");
+  });
+
+  it("says a write went through before it looks up the calls left", async () => {
+    const { client, deps, output } = setup();
+    let before = "";
+    client.info.mockImplementation(async () => {
+      before = output();
+      return infoFixture;
+    });
 
     expect(await runSync(options({ write: true }), deps)).toBe(0);
 
-    expect(repository.syncSeasonTeams).not.toHaveBeenCalled();
-    expect(output()).toContain("Planned changes: none.");
+    expect(before).toBe("The write to 2027 went through. The report follows.\n");
+    expect(output().startsWith(`${before}\n# Team sync 2027 (open, written)`)).toBe(true);
   });
 
   it("writes only links for a season with a published snapshot", async () => {
@@ -302,10 +326,13 @@ describe("main", () => {
     vi.stubGlobal("fetch", fetchMock);
     for (const [name, value] of Object.entries(HOSTED)) vi.stubEnv(name, value);
     log = vi.spyOn(console, "log").mockImplementation(() => {});
-    // Every database read fails, so a run that gets this far stops before CBBD.
-    vi.mocked(createClient).mockImplementation(() => {
-      throw new Error("no database in tests");
-    });
+    // The first database read fails, so a run that gets this far stops before CBBD.
+    const query: Record<string, unknown> = {
+      maybeSingle: async () => ({ data: null, error: { message: "no database in tests" } }),
+    };
+    query.select = query.eq = () => query;
+    // cast: only the chain of getYear is faked
+    vi.mocked(createClient).mockReturnValue({ from: () => query } as unknown as ReturnType<typeof createClient>);
   });
 
   afterEach(() => {
@@ -360,12 +387,33 @@ describe("main", () => {
   it("uses only the local stack's credentials with --local", async () => {
     vi.mocked(execSync).mockReturnValue('API_URL="http://127.0.0.1:54321"\nSERVICE_ROLE_KEY="local-key"\n');
 
-    await main(["--season", "2027", "--local", "--write"]);
+    expect(await main(["--season", "2027", "--local", "--write"])).toBe(1);
 
+    // Called once: the repository uses this client instead of building its own hosted one.
     expect(createClient).toHaveBeenCalledExactlyOnceWith("http://127.0.0.1:54321", "local-key", expect.anything());
     // No env option: the command inherits SUPABASE_WORKDIR.
     expect(vi.mocked(execSync).mock.calls[0][0]).toBe("npx supabase status -o env");
     expect(vi.mocked(execSync).mock.calls[0][1]).not.toHaveProperty("env");
+    expect(output()).toBe("target: 127.0.0.1:54321 (local)\n\nFailed: Failed to fetch year: no database in tests");
+  });
+
+  it.each([
+    ["the day's cache", [], false],
+    ["fresh responses with --refresh", ["--refresh"], true],
+  ])("asks CBBD for %s", async (_case, flags, refresh) => {
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    await main(["--season", "2027", ...flags]);
+
+    expect(createCbbdClient).toHaveBeenCalledExactlyOnceWith({
+      apiKey: "cbbd-key",
+      cacheDir: ".cache/cbbd",
+      refresh,
+      warn: expect.any(Function),
+    });
+    vi.mocked(createCbbdClient).mock.calls[0][0].warn?.("not saved");
+    expect(warned).toHaveBeenCalledExactlyOnceWith("not saved");
+    warned.mockRestore();
   });
 
   it("never falls back to the hosted project when the local stack is down", async () => {

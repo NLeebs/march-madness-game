@@ -103,8 +103,12 @@ export class TeamRegistryRepository {
 
   /** Applies one season's changes in one transaction; returns how many rows each part changed. */
   async syncSeasonTeams(payload: SyncSeasonTeamsPayload): Promise<SyncSeasonTeamsResult> {
-    const { data, error } = await this.supabase.rpc("sync_season_teams", { payload });
-    if (error) throw new Error("Failed to sync season teams: " + error.message);
+    const { data, error, status } = await this.supabase.rpc("sync_season_teams", { payload });
+    if (error) {
+      // Status 0: no response came back, so the database may have committed.
+      const unsure = status === 0 ? " (the write may have gone through; do a dry run to check)" : "";
+      throw new Error("Failed to sync season teams: " + error.message + unsure);
+    }
     const result = syncSeasonTeamsResultSchema.safeParse(data);
     if (!result.success) {
       const [issue] = result.error.issues;

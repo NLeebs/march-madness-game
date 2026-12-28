@@ -4,7 +4,7 @@ import { TeamRegistryRepository } from "@/infrastructure/db/TeamRegistryReposito
 import type { SyncSeasonTeamsPayload } from "@/models/teamRegistry";
 import type { Database } from "@/types/database";
 
-type Result = { data: unknown; error: { message: string } | null };
+type Result = { data: unknown; error: { message: string } | null; status?: number };
 
 const BOOM: Result = { data: null, error: { message: "boom" } };
 const rows = (data: unknown): Result => ({ data, error: null });
@@ -229,10 +229,23 @@ describe("TeamRegistryRepository.syncSeasonTeams", () => {
   });
 
   it("throws the database's refusal", async () => {
-    const { repository } = withRpc({ data: null, error: { message: "year 2026 has a published snapshot" } });
+    const { repository } = withRpc({
+      data: null,
+      error: { message: "year 2026 has a published snapshot" },
+      status: 400,
+    });
 
     await expect(repository.syncSeasonTeams(payload)).rejects.toThrow(
-      "Failed to sync season teams: year 2026 has a published snapshot",
+      /^Failed to sync season teams: year 2026 has a published snapshot$/,
+    );
+  });
+
+  it("says the write may have gone through when the connection is lost", async () => {
+    // supabase-js answers a failed fetch with status 0.
+    const { repository } = withRpc({ data: null, error: { message: "TypeError: fetch failed" }, status: 0 });
+
+    await expect(repository.syncSeasonTeams(payload)).rejects.toThrow(
+      "Failed to sync season teams: TypeError: fetch failed (the write may have gone through; do a dry run to check)",
     );
   });
 
