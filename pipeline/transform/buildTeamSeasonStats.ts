@@ -2,7 +2,7 @@ import type { TeamSeasonStatsSupabase } from "@/models/appStatsData";
 import type { CbbdGame, CbbdTeam, CbbdTeamBoxScore } from "@/pipeline/sources/cbbd";
 import { boxScoreStats, type BoxScoreStats } from "./boxScoreStats";
 import { computeRatings, rankByValue, type TeamRating } from "./rpi";
-import { selectGames } from "./selectGames";
+import { selectGames, type LeftOutGame } from "./selectGames";
 import { TransformError } from "./TransformError";
 
 /** The stat columns of `team_season_stats`. */
@@ -34,7 +34,10 @@ function roundStats(stats: BoxScoreStats): BoxScoreStats {
  */
 export function buildTeamSeasonStats({ teams, games: allGames, boxScores, until }: TeamSeasonStatsInput): {
   teams: TeamSeasonStatsEntry[];
+  /** The games the stats and the ranks are made of. */
   gamesCounted: number;
+  /** Final games whose score or box score isn't complete yet, by start date. */
+  leftOut: LeftOutGame[];
   /** Games that should have started but CBBD doesn't list as final: missing from the stats. */
   gamesNotFinal: number;
   rowsWithoutPossessions: number;
@@ -42,10 +45,17 @@ export function buildTeamSeasonStats({ teams, games: allGames, boxScores, until 
   if (teams.length === 0) throw new TransformError(["the season has no Division I teams"]);
 
   const divisionOneIds = new Set(teams.map((team) => team.id));
-  const { games, problems: gameProblems, gamesNotFinal } = selectGames(allGames, divisionOneIds, until);
-  const { stats, gamesCounted, rowsWithoutPossessions, problems: boxProblems } = boxScoreStats(games, boxScores);
-  const dataProblems = [...gameProblems, ...boxProblems];
+  const selected = selectGames(allGames, divisionOneIds, until);
+  const { stats, gamesCounted, rowsWithoutPossessions, ...boxes } = boxScoreStats(selected.games, boxScores);
+  const dataProblems = [...selected.problems, ...boxes.problems];
   if (dataProblems.length > 0) throw new TransformError(dataProblems);
+
+  // Before the ranks, so they describe the same games as the stats.
+  const lateIds = new Set(boxes.leftOut.map((game) => game.id));
+  const games = selected.games.filter((game) => !lateIds.has(game.id));
+  const leftOut = [...selected.leftOut, ...boxes.leftOut].sort(
+    (a, b) => Date.parse(a.startDate) - Date.parse(b.startDate) || a.id - b.id,
+  );
 
   const ratings = computeRatings(games);
   const ranksBy = (value: (rating: TeamRating) => number) =>
@@ -81,5 +91,11 @@ export function buildTeamSeasonStats({ teams, games: allGames, boxScores, until 
   }
   if (problems.length > 0) throw new TransformError(problems);
 
-  return { teams: entries, gamesCounted: games.length, gamesNotFinal, rowsWithoutPossessions };
+  return {
+    teams: entries,
+    gamesCounted: games.length,
+    leftOut,
+    gamesNotFinal: selected.gamesNotFinal,
+    rowsWithoutPossessions,
+  };
 }

@@ -11,6 +11,7 @@ function game(home: number, away: number, winner: number, neutralSite = false): 
   const homeWins = winner === home;
   return {
     id: nextId++,
+    startDate: "2025-12-01T00:00:00.000Z",
     neutralSite,
     homeTeamId: home,
     awayTeamId: away,

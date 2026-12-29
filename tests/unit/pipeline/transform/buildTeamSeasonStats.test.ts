@@ -99,9 +99,37 @@ describe("buildTeamSeasonStats", () => {
     expect(build({ games: [...GAMES, late] })).toMatchObject({ gamesCounted: 4, gamesNotFinal: 1 });
   });
 
+  it("leaves a game with a late box score out of the stats and the ranks", () => {
+    const boxScores = boxesOf(GAMES).filter((row) => !(row.gameId === 14 && row.teamId === 2));
+
+    expect(build({ boxScores })).toEqual({
+      ...build({ games: GAMES.filter((game) => game.id !== 14) }),
+      leftOut: [{ id: 14, startDate: day(4), homeTeamId: 1, awayTeamId: 2, reason: "no box score yet" }],
+    });
+  });
+
+  it("lists games without a score and games without a box score by start date", () => {
+    const games = [
+      ...GAMES,
+      buildCbbdGame({ id: 16, startDate: day(6), homeTeamId: 1, awayTeamId: 3 }),
+      buildCbbdGame({ id: 15, startDate: day(5), homePoints: null }),
+    ];
+    const boxScores = boxesOf(games.filter((game) => game.id !== 16 && game.id !== 14));
+
+    const { leftOut, gamesCounted } = build({ games, boxScores });
+
+    expect(leftOut.map(({ id, reason }) => [id, reason])).toEqual([
+      [14, "no box score yet"],
+      [15, "no final score yet"],
+      [16, "no box score yet"],
+    ]);
+    expect(gamesCounted).toBe(3);
+  });
+
   it("lists every problem in one error", () => {
     const games = GAMES.map((game) => (game.id === 11 ? { ...game, awayPoints: 76 } : game));
-    const boxScores = boxesOf(GAMES).filter((row) => !(row.gameId === 13 && row.teamId === 3));
+    const boxes = boxesOf(GAMES);
+    const boxScores = [...boxes, ...boxes.filter((row) => row.gameId === 13 && row.teamId === 3)];
 
     const problems = problemsOf(() => build({ games, boxScores }));
 

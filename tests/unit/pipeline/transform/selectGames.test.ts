@@ -12,7 +12,18 @@ const select = (...games: CbbdGame[]) => selectGames(games, DIVISION_ONE, UNTIL)
 describe("selectGames", () => {
   it("counts a final regular-season game between two Division I teams", () => {
     expect(select(buildCbbdGame({ id: 7, neutralSite: true }))).toEqual({
-      games: [{ id: 7, neutralSite: true, homeTeamId: 1, awayTeamId: 2, homePoints: 76, awayPoints: 66 }],
+      games: [
+        {
+          id: 7,
+          startDate: "2025-12-01T00:00:00.000Z",
+          neutralSite: true,
+          homeTeamId: 1,
+          awayTeamId: 2,
+          homePoints: 76,
+          awayPoints: 66,
+        },
+      ],
+      leftOut: [],
       problems: [],
       gamesNotFinal: 0,
     });
@@ -26,7 +37,7 @@ describe("selectGames", () => {
     ["a non-Division I away team", { awayTeamId: 999 }],
     ["a non-Division I home team", { homeTeamId: 999 }],
   ])("leaves out %s", (_, change) => {
-    expect(select(buildCbbdGame(change))).toEqual({ games: [], problems: [], gamesNotFinal: 0 });
+    expect(select(buildCbbdGame(change))).toEqual({ games: [], leftOut: [], problems: [], gamesNotFinal: 0 });
   });
 
   describe("a game CBBD doesn't list as final yet", () => {
@@ -35,7 +46,7 @@ describe("selectGames", () => {
     it.each(["scheduled", "in_progress"] as const)("is left out and tallied when it should have started (%s)", (status) => {
       const game = buildCbbdGame({ ...unfinished, status, startDate: UNTIL });
 
-      expect(select(game)).toEqual({ games: [], problems: [], gamesNotFinal: 1 });
+      expect(select(game)).toEqual({ games: [], leftOut: [], problems: [], gamesNotFinal: 1 });
     });
 
     it.each<[string, Partial<CbbdGame>]>([
@@ -66,13 +77,39 @@ describe("selectGames", () => {
   });
 
   it.each<[string, Partial<CbbdGame>]>([
-    ["missing home points", { homePoints: null }],
-    ["missing away points", { awayPoints: null }],
-    ["a tie", { homePoints: 66 }],
-  ])("reports %s and leaves the game out", (_, change) => {
-    const { games, problems } = select(buildCbbdGame({ id: 41, ...change }));
+    ["home", { homePoints: null }],
+    ["away", { awayPoints: null }],
+  ])("leaves out a final game without %s points, and says why", (_, change) => {
+    const { games, leftOut, problems } = select(buildCbbdGame({ id: 41, ...change }));
 
     expect(games).toEqual([]);
+    expect(leftOut).toEqual([
+      {
+        id: 41,
+        startDate: "2025-12-01T00:00:00.000Z",
+        homeTeamId: 1,
+        awayTeamId: 2,
+        reason: "no final score yet",
+      },
+    ]);
+    expect(problems).toEqual([]);
+  });
+
+  it("reports a tie and doesn't count it", () => {
+    const { games, leftOut, problems } = select(buildCbbdGame({ id: 41, homePoints: 66 }));
+
+    expect(games).toEqual([]);
+    expect(leftOut).toEqual([]);
+    expect(problems).toEqual([expect.stringContaining("41")]);
+  });
+
+  it("reports a game listed twice when neither has a score", () => {
+    const { leftOut, problems } = select(
+      buildCbbdGame({ id: 41, homePoints: null }),
+      buildCbbdGame({ id: 41, homePoints: null }),
+    );
+
+    expect(leftOut).toHaveLength(1);
     expect(problems).toEqual([expect.stringContaining("41")]);
   });
 

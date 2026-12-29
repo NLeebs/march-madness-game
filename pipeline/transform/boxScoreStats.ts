@@ -1,5 +1,5 @@
 import type { CbbdBoxScoreSide, CbbdTeamBoxScore } from "@/pipeline/sources/cbbd";
-import type { CountedGame } from "./selectGames";
+import type { CountedGame, LeftOutGame } from "./selectGames";
 
 /** The counts the stats are made of. */
 const COUNTS = {
@@ -81,10 +81,52 @@ function add(total: Counts, counts: Counts): void {
   for (const name of COUNT_NAMES) total[name] += counts[name];
 }
 
+/** One team's side of a counted game. */
+interface Side {
+  teamId: number;
+  points: number;
+}
+
+/** Names the contradiction in a team's rows of a game, or null. A missing row isn't one: it is late. */
+function contradictionIn(rows: CbbdTeamBoxScore[], opponent: Side): string | null {
+  if (rows.length > 1) return "more than one box score";
+  if (rows.length === 1 && rows[0].opponentId !== opponent.teamId) {
+    return `box score is against team ${rows[0].opponentId}, not ${opponent.teamId}`;
+  }
+  return null;
+}
+
+interface TeamGame {
+  late?: undefined;
+  teamId: number;
+  team: Counts;
+  opponent: Counts;
+  possessions: number | null;
+}
+
+/** A team's counts in one game, or why its box score can't be used yet. */
+function readRow(row: CbbdTeamBoxScore | undefined, side: Side, other: Side): TeamGame | { late: string } {
+  if (!row) return { late: "no box score yet" };
+  const team = readCounts(row.teamStats);
+  const opponent = readCounts(row.opponentStats);
+  // One team can go without a turnover (it happened in 2026), but not both.
+  if (!team || !opponent || team.turnovers + opponent.turnovers === 0) return { late: "incomplete box score" };
+  const gap = Math.max(Math.abs(points(team) - side.points), Math.abs(points(opponent) - other.points));
+  if (gap > MAX_POINTS_GAP) {
+    return {
+      late:
+        `box score has ${points(team)}-${points(opponent)} points, ` +
+        `the final score is ${side.points}-${other.points}`,
+    };
+  }
+  return { teamId: side.teamId, team, opponent, possessions: row.teamStats.possessions };
+}
+
 /**
  * The 12 box-score stats of every team in `games`, by CBBD team id. Rows of other games are
- * ignored. Rebounds include team rebounds, and possessions are CBBD's own number, averaged over
- * the games that have it (owner, 2026-12-28).
+ * ignored. A game counts for both teams or, while either box score is late, for neither. Rebounds
+ * include team rebounds, and possessions are CBBD's own number, averaged over the games that have
+ * it (owner, 2026-12-28).
  */
 export function boxScoreStats(
   games: CountedGame[],
@@ -93,6 +135,7 @@ export function boxScoreStats(
   stats: Map<number, BoxScoreStats>;
   gamesCounted: Map<number, number>;
   rowsWithoutPossessions: number;
+  leftOut: LeftOutGame[];
   problems: string[];
 } {
   const rowsByGame = new Map<number, CbbdTeamBoxScore[]>();
@@ -103,41 +146,11 @@ export function boxScoreStats(
   }
 
   const totals = new Map<number, TeamTotals>();
+  const leftOut: LeftOutGame[] = [];
   const problems: string[] = [];
   let rowsWithoutPossessions = 0;
 
-  function addTeamGame(
-    gameId: number,
-    [teamId, teamPoints]: [id: number, points: number],
-    [opponentId, opponentPoints]: [id: number, points: number],
-  ): void {
-    const where = `game ${gameId}, team ${teamId}`;
-    const rows = (rowsByGame.get(gameId) ?? []).filter((row) => row.teamId === teamId);
-    if (rows.length !== 1) {
-      problems.push(`${where}: ${rows.length === 0 ? "no box score" : "more than one box score"}`);
-      return;
-    }
-    const [row] = rows;
-    if (row.opponentId !== opponentId) {
-      problems.push(`${where}: box score is against team ${row.opponentId}, not ${opponentId}`);
-      return;
-    }
-    const team = readCounts(row.teamStats);
-    const opponent = readCounts(row.opponentStats);
-    // One team can go without a turnover (it happened in 2026), but not both.
-    if (!team || !opponent || team.turnovers + opponent.turnovers === 0) {
-      problems.push(`${where}: incomplete box score`);
-      return;
-    }
-    const gap = Math.max(Math.abs(points(team) - teamPoints), Math.abs(points(opponent) - opponentPoints));
-    if (gap > MAX_POINTS_GAP) {
-      problems.push(
-        `${where}: box score has ${points(team)}-${points(opponent)} points, ` +
-          `the final score is ${teamPoints}-${opponentPoints}`,
-      );
-      return;
-    }
-
+  function addTeamGame({ teamId, team, opponent, possessions }: TeamGame): void {
     let total = totals.get(teamId);
     if (!total) {
       total = { games: 0, possessions: 0, gamesWithPossessions: 0, team: noCounts(), opponent: noCounts() };
@@ -147,23 +160,51 @@ export function boxScoreStats(
     add(total.team, team);
     add(total.opponent, opponent);
     // No game has 0 possessions, so 0 means missing too.
-    if (row.teamStats.possessions) {
-      total.possessions += row.teamStats.possessions;
+    if (possessions) {
+      total.possessions += possessions;
       total.gamesWithPossessions++;
     } else {
       rowsWithoutPossessions++;
     }
   }
 
-  for (const { id, homeTeamId, awayTeamId, homePoints, awayPoints } of games) {
-    addTeamGame(id, [homeTeamId, homePoints], [awayTeamId, awayPoints]);
-    addTeamGame(id, [awayTeamId, awayPoints], [homeTeamId, homePoints]);
+  for (const { id, startDate, homeTeamId, awayTeamId, homePoints, awayPoints } of games) {
+    const home = { teamId: homeTeamId, points: homePoints };
+    const away = { teamId: awayTeamId, points: awayPoints };
+    const sides = [
+      { side: home, other: away },
+      { side: away, other: home },
+    ].map(({ side, other }) => ({
+      side,
+      other,
+      rows: (rowsByGame.get(id) ?? []).filter((row) => row.teamId === side.teamId),
+    }));
+
+    const contradictions = sides.flatMap(({ side, other, rows }) => {
+      const contradiction = contradictionIn(rows, other);
+      return contradiction ? [`game ${id}, team ${side.teamId}: ${contradiction}`] : [];
+    });
+    if (contradictions.length > 0) {
+      problems.push(...contradictions);
+      continue;
+    }
+
+    // Both rows are read before either is added.
+    const [homeRow, awayRow] = sides.map(({ side, other, rows }) => readRow(rows[0], side, other));
+    if (homeRow.late !== undefined || awayRow.late !== undefined) {
+      const reason = homeRow.late ?? awayRow.late ?? "";
+      leftOut.push({ id, startDate, homeTeamId, awayTeamId, reason });
+      continue;
+    }
+    addTeamGame(homeRow);
+    addTeamGame(awayRow);
   }
 
   return {
     stats: new Map([...totals].map(([teamId, total]) => [teamId, statsOf(total)])),
     gamesCounted: new Map([...totals].map(([teamId, total]) => [teamId, total.games])),
     rowsWithoutPossessions,
+    leftOut,
     problems,
   };
 }
