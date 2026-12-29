@@ -1,11 +1,6 @@
 // Keeps a season's teams and conferences in step with CBBD. Dry run unless --write.
 // Spec: docs/superpowers/specs/2026-12-22-team-stats-step2-design.md
 // Run: npm run stats:sync-teams -- --season <year> [--local] [--write] [--refresh] [--confirm-project <ref>]
-import { execSync } from "node:child_process";
-import { relative } from "node:path";
-import { fileURLToPath } from "node:url";
-import { createClient } from "@supabase/supabase-js";
-import { config } from "dotenv";
 import { TeamRegistryRepository } from "@/infrastructure/db/TeamRegistryRepository";
 import type { SyncSeasonTeamsPayload, SyncSeasonTeamsResult } from "@/models/teamRegistry";
 import {
@@ -19,11 +14,9 @@ import {
   type LogoFile,
 } from "@/pipeline/registry";
 import { renderSyncReport } from "@/pipeline/report";
-import { createCbbdClient, type CbbdClient } from "@/pipeline/sources/cbbd";
-import type { Database } from "@/types/database";
-import { parseArgs, parseStatusEnv, resolveTarget, type SyncOptions } from "./target";
-
-const CACHE_DIR = ".cache/cbbd";
+import type { CbbdClient } from "@/pipeline/sources/cbbd";
+import { cbbdClient, connect, failureText, loadEnv, runAsScript } from "./runtime";
+import { parseArgs, type SyncOptions } from "./target";
 
 type SyncClient = Pick<CbbdClient, "info" | "reserve" | "teams" | "conferences" | "billableCalls">;
 
@@ -118,46 +111,18 @@ async function callsLeft(client: SyncClient): Promise<number | null> {
   }
 }
 
-function failureText(error: unknown): string {
-  return `Failed: ${error instanceof Error ? error.message : String(error)}`;
-}
-
-/** The local stack's credentials. The command inherits the env, so SUPABASE_WORKDIR picks the stack. */
-function localStatus(): Record<string, string> {
-  try {
-    return parseStatusEnv(
-      execSync("npx supabase status -o env", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }),
-    );
-  } catch {
-    // resolveTarget then says how to start the stack.
-    return {};
-  }
-}
-
 export async function main(argv: string[]): Promise<0 | 1> {
   const print = (text: string) => console.log(text);
   try {
-    config({ path: ".env", quiet: true });
-    config({ path: ".env.local", override: true, quiet: true });
-
+    loadEnv();
     const options = parseArgs(argv);
-    const apiKey = process.env.CBBD_API_KEY;
-    if (!apiKey) throw new Error("CBBD_API_KEY is not set (add it to .env.local)");
-    const target = resolveTarget(options, process.env, localStatus);
-    print(`target: ${new URL(target.url).host} (${target.mode})\n`);
-
-    const supabase = createClient<Database>(target.url, target.serviceKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
+    // Before the target: without a key there is nothing to run.
+    const client = cbbdClient(options.refresh);
+    const { supabase } = connect(options, print);
     const logoFile = loadLogoFile();
     return await runSync(options, {
       repository: new TeamRegistryRepository(supabase),
-      client: createCbbdClient({
-        apiKey,
-        cacheDir: CACHE_DIR,
-        refresh: options.refresh,
-        warn: (message) => console.warn(message),
-      }),
+      client,
       linkFile: loadLinkFile(),
       colourOverrides: loadColourOverrides(),
       logoFile,
@@ -170,9 +135,4 @@ export async function main(argv: string[]): Promise<0 | 1> {
   }
 }
 
-// Only when run as a script, not when a test imports it. relative() ignores case on Windows.
-if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url)) === "") {
-  void main(process.argv.slice(2)).then((code) => {
-    process.exitCode = code;
-  });
-}
+runAsScript(import.meta.url, main);

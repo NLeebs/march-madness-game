@@ -1,10 +1,39 @@
-export interface SyncOptions {
-  season: number;
+import { endOfDay } from "./seasonDay";
+
+/** Where a command runs, and whether it may write there. */
+export interface TargetOptions {
   local: boolean;
   write: boolean;
+  confirmProject: string | null;
+}
+
+export interface SyncOptions extends TargetOptions {
+  season: number;
   /** Fetch again instead of using the day's cached responses. */
   refresh: boolean;
-  confirmProject: string | null;
+}
+
+export interface RefreshOptions extends TargetOptions {
+  season: number;
+  /** The last US day that counts; null for the last one that is over. */
+  day: string | null;
+  /** Publish the season's last snapshot. */
+  final: boolean;
+  /** Save the draft and never publish it. */
+  draftOnly: boolean;
+  refresh: boolean;
+}
+
+/** One of the two is set. */
+export interface ReportOptions {
+  local: boolean;
+  season: number | null;
+  snapshot: string | null;
+}
+
+export interface PublishOptions extends TargetOptions {
+  snapshot: string;
+  final: boolean;
 }
 
 export interface Target {
@@ -15,30 +44,121 @@ export interface Target {
   projectRef: string | null;
 }
 
-const USAGE =
-  "usage: npm run stats:sync-teams -- --season <year> [--local] [--write] [--refresh] [--confirm-project <ref>]";
+const TARGET_USAGE = "[--local] [--write] [--confirm-project <ref>]";
+const USAGE = {
+  sync: "usage: npm run stats:sync-teams -- --season <year> [--local] [--write] [--refresh] [--confirm-project <ref>]",
+  refresh:
+    "usage: npm run stats:refresh -- --season <year> [--day <YYYY-MM-DD>] [--final | --draft-only] [--refresh] " +
+    TARGET_USAGE,
+  report: "usage: npm run stats:report -- (--season <year> | --snapshot <id>) [--local]",
+  publish: `usage: npm run stats:publish -- --snapshot <id> [--final] ${TARGET_USAGE}`,
+};
 
-export function parseArgs(argv: string[]): SyncOptions {
-  const flags = { local: false, write: false, refresh: false };
-  let season: number | null = null;
-  let confirmProject: string | null = null;
+function isDay(value: string): boolean {
+  try {
+    endOfDay(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Flags that take a value: what the value must be. */
+const VALUE_FLAGS = {
+  "--season": { needs: "a 4-digit year", accepts: (value: string) => /^\d{4}$/.test(value) },
+  "--confirm-project": { needs: "a project ref", accepts: (value: string) => value !== "" && !value.startsWith("--") },
+  "--day": { needs: "a day like 2027-01-03", accepts: isDay },
+  "--snapshot": {
+    needs: "a snapshot id (a uuid)",
+    accepts: (value: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value),
+  },
+};
+
+type ValueFlag = keyof typeof VALUE_FLAGS;
+type Switch = "--local" | "--write" | "--refresh" | "--final" | "--draft-only";
+
+/** Reads a command's flags; anything else is refused with that command's usage line. */
+function readFlags(argv: string[], usage: string, switches: Switch[], valueFlags: ValueFlag[]) {
+  const on = new Set<Switch>();
+  const values = new Map<ValueFlag, string>();
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === "--local") flags.local = true;
-    else if (arg === "--write") flags.write = true;
-    else if (arg === "--refresh") flags.refresh = true;
-    else if (arg === "--season") {
+    const flag = switches.find((name) => name === arg);
+    const valueFlag = valueFlags.find((name) => name === arg);
+    if (flag) {
+      on.add(flag);
+    } else if (valueFlag) {
       const value = argv[++i];
-      if (!value || !/^\d{4}$/.test(value)) throw new Error(`--season needs a 4-digit year\n${USAGE}`);
-      season = Number(value);
-    } else if (arg === "--confirm-project") {
-      const value = argv[++i];
-      if (!value || value.startsWith("--")) throw new Error(`--confirm-project needs a project ref\n${USAGE}`);
-      confirmProject = value;
-    } else throw new Error(`unknown argument ${arg}\n${USAGE}`);
+      const { needs, accepts } = VALUE_FLAGS[valueFlag];
+      if (value === undefined || !accepts(value)) throw new Error(`${valueFlag} needs ${needs}\n${usage}`);
+      values.set(valueFlag, value);
+    } else {
+      throw new Error(`unknown argument ${arg}\n${usage}`);
+    }
   }
-  if (season === null) throw new Error(`--season is required\n${USAGE}`);
-  return { season, ...flags, confirmProject };
+  return {
+    has: (name: Switch) => on.has(name),
+    value: (name: ValueFlag) => values.get(name) ?? null,
+    required(name: ValueFlag): string {
+      const value = values.get(name);
+      if (value === undefined) throw new Error(`${name} is required\n${usage}`);
+      return value;
+    },
+  };
+}
+
+function targetOptions({ has, value }: ReturnType<typeof readFlags>): TargetOptions {
+  return { local: has("--local"), write: has("--write"), confirmProject: value("--confirm-project") };
+}
+
+/** `stats:sync-teams` */
+export function parseArgs(argv: string[]): SyncOptions {
+  const flags = readFlags(argv, USAGE.sync, ["--local", "--write", "--refresh"], ["--season", "--confirm-project"]);
+  return { season: Number(flags.required("--season")), ...targetOptions(flags), refresh: flags.has("--refresh") };
+}
+
+/** `stats:refresh` */
+export function parseRefreshArgs(argv: string[]): RefreshOptions {
+  const flags = readFlags(
+    argv,
+    USAGE.refresh,
+    ["--local", "--write", "--refresh", "--final", "--draft-only"],
+    ["--season", "--day", "--confirm-project"],
+  );
+  const options = {
+    season: Number(flags.required("--season")),
+    day: flags.value("--day"),
+    final: flags.has("--final"),
+    draftOnly: flags.has("--draft-only"),
+    refresh: flags.has("--refresh"),
+    ...targetOptions(flags),
+  };
+  if (options.final && options.draftOnly) {
+    throw new Error(`--final and --draft-only exclude each other: --final publishes\n${USAGE.refresh}`);
+  }
+  return options;
+}
+
+/** `stats:report` */
+export function parseReportArgs(argv: string[]): ReportOptions {
+  const flags = readFlags(argv, USAGE.report, ["--local"], ["--season", "--snapshot"]);
+  const season = flags.value("--season");
+  const snapshot = flags.value("--snapshot");
+  if ((season === null) === (snapshot === null)) {
+    throw new Error(`give either --season or --snapshot\n${USAGE.report}`);
+  }
+  return { local: flags.has("--local"), season: season === null ? null : Number(season), snapshot };
+}
+
+/** `stats:publish` */
+export function parsePublishArgs(argv: string[]): PublishOptions {
+  const flags = readFlags(
+    argv,
+    USAGE.publish,
+    ["--local", "--write", "--final"],
+    ["--snapshot", "--confirm-project"],
+  );
+  return { snapshot: flags.required("--snapshot"), final: flags.has("--final"), ...targetOptions(flags) };
 }
 
 /** Lines of `npx supabase status -o env` (KEY="value" or KEY=value) as a record. */
@@ -62,7 +182,7 @@ function isLocalHost(url: string): boolean {
  * `--write` needs `--confirm-project` equal to the project ref in the URL.
  */
 export function resolveTarget(
-  options: SyncOptions,
+  options: TargetOptions,
   env: Record<string, string | undefined>,
   localStatus: () => Record<string, string>,
 ): Target {
