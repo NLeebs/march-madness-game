@@ -36,6 +36,11 @@ export interface PublishOptions extends TargetOptions {
   final: boolean;
 }
 
+export interface ScheduledOptions extends TargetOptions {
+  /** The held draft to publish; null to do what is due. */
+  release: string | null;
+}
+
 export interface Target {
   mode: "local" | "hosted";
   url: string;
@@ -51,6 +56,8 @@ const USAGE = {
     "usage: npm run stats:refresh -- --season <year> [--day <YYYY-MM-DD>] [--final | --draft-only] [--refresh] " +
     TARGET_USAGE,
   report: "usage: npm run stats:report -- (--season <year> | --snapshot <id>) [--local]",
+  scheduled:
+    "usage: npm run stats:scheduled -- [--release <snapshot id>] [--write] [--confirm-project <ref>]",
   publish: `usage: npm run stats:publish -- --snapshot <id> [--final] ${TARGET_USAGE}`,
 };
 
@@ -63,15 +70,18 @@ function isDay(value: string): boolean {
   }
 }
 
+const SNAPSHOT_ID = {
+  needs: "a snapshot id (a uuid)",
+  accepts: (value: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value),
+};
+
 /** Flags that take a value: what the value must be. */
 const VALUE_FLAGS = {
   "--season": { needs: "a 4-digit year", accepts: (value: string) => /^\d{4}$/.test(value) },
   "--confirm-project": { needs: "a project ref", accepts: (value: string) => value !== "" && !value.startsWith("--") },
   "--day": { needs: "a day like 2027-01-03", accepts: isDay },
-  "--snapshot": {
-    needs: "a snapshot id (a uuid)",
-    accepts: (value: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value),
-  },
+  "--snapshot": SNAPSHOT_ID,
+  "--release": SNAPSHOT_ID,
 };
 
 type ValueFlag = keyof typeof VALUE_FLAGS;
@@ -159,6 +169,12 @@ export function parsePublishArgs(argv: string[]): PublishOptions {
     ["--snapshot", "--confirm-project"],
   );
   return { snapshot: flags.required("--snapshot"), final: flags.has("--final"), ...targetOptions(flags) };
+}
+
+/** `stats:scheduled`: hosted only, so without `--local`. */
+export function parseScheduledArgs(argv: string[]): ScheduledOptions {
+  const flags = readFlags(argv, USAGE.scheduled, ["--write"], ["--release", "--confirm-project"]);
+  return { release: flags.value("--release"), ...targetOptions(flags) };
 }
 
 /** Lines of `npx supabase status -o env` (KEY="value" or KEY=value) as a record. */

@@ -20,7 +20,8 @@
     "stats:sync-teams": "tsx pipeline/cli/syncTeams.ts",
     "stats:refresh": "tsx pipeline/cli/refresh.ts",
     "stats:report": "tsx pipeline/cli/report.ts",
-    "stats:publish": "tsx pipeline/cli/publish.ts"
+    "stats:publish": "tsx pipeline/cli/publish.ts",
+    "stats:scheduled": "tsx pipeline/cli/scheduled.ts"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",

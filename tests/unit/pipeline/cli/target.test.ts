@@ -4,6 +4,7 @@ import {
   parsePublishArgs,
   parseRefreshArgs,
   parseReportArgs,
+  parseScheduledArgs,
   parseStatusEnv,
   resolveTarget,
   type SyncOptions,
@@ -138,11 +139,31 @@ describe("parsePublishArgs", () => {
   });
 });
 
+describe("parseScheduledArgs", () => {
+  it("defaults to a hosted run that writes nothing", () => {
+    expect(parseScheduledArgs([])).toEqual({ release: null, local: false, write: false, confirmProject: null });
+  });
+
+  it("reads every flag", () => {
+    expect(parseScheduledArgs(["--release", SNAPSHOT, "--write", "--confirm-project", "abc"])).toEqual({
+      release: SNAPSHOT,
+      local: false,
+      write: true,
+      confirmProject: "abc",
+    });
+  });
+
+  it.each([[["--release"]], [["--release", ""]], [["--release", "latest"]]])("needs a uuid to release: %j", (argv) => {
+    expect(() => parseScheduledArgs(argv)).toThrow(/--release needs a snapshot id.*\nusage: npm run stats:scheduled/);
+  });
+});
+
 it.each([
   ["stats:sync-teams", parseArgs, "--day"],
   ["stats:refresh", parseRefreshArgs, "--snapshot"],
   ["stats:report", parseReportArgs, "--write"],
   ["stats:publish", parsePublishArgs, "--season"],
+  ["stats:scheduled", parseScheduledArgs, "--local"],
 ])("%s shows its own usage for a flag it doesn't have", (command, parse, flag) => {
   expect(() => parse([flag])).toThrow(new RegExp(`unknown argument ${flag}\nusage: npm run ${command} `));
 });
