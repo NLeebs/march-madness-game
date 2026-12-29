@@ -12,9 +12,10 @@ import {
   type ColourOverrides,
   type LinkFile,
   type LogoFile,
+  type SeasonPlan,
 } from "@/pipeline/registry";
 import { renderSyncReport } from "@/pipeline/report";
-import type { CbbdClient } from "@/pipeline/sources/cbbd";
+import type { CbbdClient, CbbdTeam } from "@/pipeline/sources/cbbd";
 import { cbbdClient, connect, failureText, loadEnv, runAsScript } from "./runtime";
 import { parseArgs, type SyncOptions } from "./target";
 
@@ -49,8 +50,18 @@ export async function runSync(options: SyncOptions, deps: SyncDeps): Promise<0 |
   }
 }
 
-async function sync({ season, write }: SyncOptions, deps: SyncDeps): Promise<0 | 1> {
-  const { repository, client, linkFile, colourOverrides, logoFile, placeholderLogos, print } = deps;
+/** Everything `stats:sync-teams` and `stats:refresh` need to know about a season's teams. */
+export interface PlannedSeason {
+  yearExists: boolean;
+  /** The season has a published snapshot, so only links may be written. */
+  frozen: boolean;
+  plan: SeasonPlan;
+  cbbdTeams: CbbdTeam[];
+}
+
+/** Reads our side, fetches CBBD's teams and conferences, and plans the sync. Writes nothing. */
+export async function readAndPlan(season: number, deps: Omit<SyncDeps, "print">): Promise<PlannedSeason> {
+  const { repository, client, linkFile, colourOverrides, logoFile, placeholderLogos } = deps;
   const year = await repository.getYear(season);
   const yearExists = year !== null;
   const frozen = year !== null && (await repository.hasPublishedSnapshot(year.id));
@@ -60,7 +71,8 @@ async function sync({ season, write }: SyncOptions, deps: SyncDeps): Promise<0 |
   const previous = await repository.getPreviousSeason(season);
 
   await client.reserve([{ endpoint: "teams", season }, { endpoint: "conferences" }]);
-  const { payload, changes } = planSeason({
+  const cbbdTeams = await client.teams(season);
+  const plan = planSeason({
     season,
     yearExists,
     frozen,
@@ -69,13 +81,20 @@ async function sync({ season, write }: SyncOptions, deps: SyncDeps): Promise<0 |
     teams,
     latestLogos: previous.logos,
     previousConferences: previous.conferences,
-    cbbdTeams: await client.teams(season),
+    cbbdTeams,
     cbbdConferences: await client.conferences(),
     linkFile,
     colourOverrides,
     logoFile,
     placeholderLogos,
   });
+  return { yearExists, frozen, plan, cbbdTeams };
+}
+
+async function sync({ season, write }: SyncOptions, deps: SyncDeps): Promise<0 | 1> {
+  const { repository, client, print } = deps;
+  const { yearExists, frozen, plan } = await readAndPlan(season, deps);
+  const { payload, changes } = plan;
 
   let mode: "dry run" | "written" | "nothing to write" = "dry run";
   let result: SyncSeasonTeamsResult | undefined;
@@ -98,12 +117,12 @@ async function sync({ season, write }: SyncOptions, deps: SyncDeps): Promise<0 |
   return 0;
 }
 
-function hasChanges({ conference_links, program_links, new_programs, program_names, teams }: SyncSeasonTeamsPayload) {
+export function hasChanges({ conference_links, program_links, new_programs, program_names, teams }: SyncSeasonTeamsPayload) {
   return [conference_links, program_links, new_programs, program_names, teams].some((list) => list.length > 0);
 }
 
 /** Null when the lookup fails: by now a write is done and must not look failed. */
-async function callsLeft(client: SyncClient): Promise<number | null> {
+export async function callsLeft(client: Pick<CbbdClient, "info">): Promise<number | null> {
   try {
     return (await client.info()).remainingCalls;
   } catch {

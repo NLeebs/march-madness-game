@@ -27,7 +27,8 @@ interface RefreshReport {
   checks: StoredChecks | null;
   /** Null when the run ended before the plan. */
   sync: SyncReport | null;
-  calls: { used: number; remaining: number | null };
+  /** Null when CBBD was never asked. */
+  calls: { used: number; remaining: number | null } | null;
 }
 
 /** The Markdown report of `stats:refresh`: the outcome first, what to do about it last. */
@@ -48,7 +49,7 @@ export function renderRefreshReport(report: RefreshReport): string {
     ].join("\n\n"),
     ...(checks ? checkSections(checks) : []),
     ...(sync ? [`## Team sync (${seasonState(sync)}, ${sync.mode})`, ...syncSections(sync)] : []),
-    callsSection(calls),
+    calls && callsSection(calls),
     nextStep(outcome, target, final),
   ]
     .filter(Boolean)

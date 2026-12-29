@@ -5,8 +5,11 @@ export interface SyncReport {
   season: number;
   frozen: boolean;
   yearExists: boolean;
-  /** "nothing to write": run with `--write`, but the season already matched. */
-  mode: "dry run" | "written" | "nothing to write";
+  /**
+   * "nothing to write": run with `--write`, but the season already matched. "not written": a
+   * refresh with `--write` that ended before the sync, or in it.
+   */
+  mode: "dry run" | "written" | "nothing to write" | "not written";
   changes: SeasonChanges;
   /** What the write returned. */
   result?: SyncSeasonTeamsResult;
