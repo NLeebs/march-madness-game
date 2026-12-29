@@ -108,17 +108,33 @@ describe("TeamStatsRepository snapshots", () => {
     });
   });
 
-  describe("getYearIdsWithPublishedSnapshot", () => {
-    it("dedupes year ids", async () => {
-      const q = query({ data: [{ year_id: "a" }, { year_id: "a" }, { year_id: "b" }], error: null });
-      const { client: c } = client(q);
-      expect(await new TeamStatsRepository(c).getYearIdsWithPublishedSnapshot()).toEqual(["a", "b"]);
-      expect(q.select).toHaveBeenCalledWith("year_id");
+  describe("getPublishedYears", () => {
+    const row = (year_id: string, as_of: string, is_final = false) => ({ year_id, as_of, is_final });
+
+    it("gives each year once, with its last published snapshot", async () => {
+      const q = query({
+        data: [row("y27", "2027-01-10"), row("y27", "2027-01-03"), row("y26", "2026-03-15", true)],
+        error: null,
+      });
+      const { client: c, from } = client(q);
+      expect(await new TeamStatsRepository(c).getPublishedYears()).toEqual([
+        { yearId: "y27", statsAsOf: "2027-01-10", isComplete: false },
+        { yearId: "y26", statsAsOf: "2026-03-15", isComplete: true },
+      ]);
+      expect(from).toHaveBeenCalledWith("team_stat_snapshots");
+      expect(q.select).toHaveBeenCalledWith("year_id, as_of, is_final");
       expect(q.eq).toHaveBeenCalledWith("status", "published");
+      expect(q.order).toHaveBeenCalledWith("published_at", { ascending: false });
+    });
+    it("goes by what was published last, not by the latest day, as the game does", async () => {
+      const { client: c } = client(query({ data: [row("y27", "2027-01-03"), row("y27", "2027-01-10")], error: null }));
+      expect(await new TeamStatsRepository(c).getPublishedYears()).toEqual([
+        { yearId: "y27", statsAsOf: "2027-01-03", isComplete: false },
+      ]);
     });
     it("throws on error", async () => {
       const { client: c } = client(query({ data: null, error: { message: "boom" } }));
-      await expect(new TeamStatsRepository(c).getYearIdsWithPublishedSnapshot()).rejects.toThrow(
+      await expect(new TeamStatsRepository(c).getPublishedYears()).rejects.toThrow(
         "Failed to fetch years with published stats: boom",
       );
     });

@@ -47,12 +47,18 @@ export class TeamStatsRepository {
     return rows;
   }
 
-  async getYearIdsWithPublishedSnapshot(): Promise<string[]> {
+  /** Each year with published stats, once, described by the snapshot the game uses (see getLatestPublishedSnapshotId). */
+  async getPublishedYears(): Promise<{ yearId: string; statsAsOf: string; isComplete: boolean }[]> {
     const { data, error } = await this.supabase
       .from("team_stat_snapshots")
-      .select("year_id")
-      .eq("status", "published");
+      .select("year_id, as_of, is_final")
+      .eq("status", "published")
+      .order("published_at", { ascending: false });
     if (error) throw new Error("Failed to fetch years with published stats: " + error.message);
-    return [...new Set((data ?? []).map((row) => row.year_id))];
+    const years = new Map<string, { yearId: string; statsAsOf: string; isComplete: boolean }>();
+    for (const { year_id, as_of, is_final } of data ?? []) {
+      if (!years.has(year_id)) years.set(year_id, { yearId: year_id, statsAsOf: as_of, isComplete: is_final });
+    }
+    return [...years.values()];
   }
 }

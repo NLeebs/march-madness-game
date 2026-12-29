@@ -4,8 +4,8 @@ import { POWER_CONFERENCE_LIST } from "@/src/constants";
 import { buildLeague } from "@/tests/factories/league.factory";
 
 export const E2E_YEARS: Awaited<ReturnType<typeof getYears>> = [
-  { id: "e2e00000-0000-4000-8000-000000002024", year: 2024 },
-  { id: "e2e00000-0000-4000-8000-000000002025", year: 2025 },
+  { id: "e2e00000-0000-4000-8000-000000002024", year: 2024, statsAsOf: "2024-03-17", isComplete: true },
+  { id: "e2e00000-0000-4000-8000-000000002025", year: 2025, statsAsOf: "2025-03-16", isComplete: true },
 ];
 
 const LOGO = "/team-logos/acc/DukeLogo.png";

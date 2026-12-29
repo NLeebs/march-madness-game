@@ -35,7 +35,7 @@ describe("GET /api/years", () => {
   });
 
   it("caches the years server-side for an hour", () => {
-    expect(cacheCalls).toEqual([{ keyParts: ["years"], options: { revalidate: 3600 } }]);
+    expect(cacheCalls).toEqual([{ keyParts: ["years", "v2"], options: { revalidate: 3600 } }]);
   });
 
   it("lets the CDN cache a successful answer", async () => {
@@ -44,7 +44,7 @@ describe("GET /api/years", () => {
     const response = await GET(createRequest());
 
     expect(response.headers.get("cache-control")).toBe(
-      "public, s-maxage=3600, stale-while-revalidate=86400"
+      "public, s-maxage=3600, stale-while-revalidate=3600"
     );
   });
 
