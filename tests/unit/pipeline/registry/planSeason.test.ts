@@ -444,6 +444,15 @@ describe("planSeason, open season without rows", () => {
       expect(planSeason(frozen2026({ colourOverrides: forNew })).payload.teams).toEqual([]);
     });
 
+    it("skips a school we know by its logo in a season from before it joined", () => {
+      const colourOverrides = { "le-moyne": { primary: "#046a38", secondary: "#85714d" } };
+      const cbbdTeams = teams2026.filter((team) => team.school !== "Le Moyne");
+      const input = { cbbdTeams, colourOverrides, logoFile: loadLogoFile() };
+
+      expect(planSeason(open2027(input)).changes.colourOverrides).toEqual([]);
+      expect(planSeason(frozen2026(input)).payload.teams).toEqual([]);
+    });
+
     it("rejects CBBD's name for a program that has another slug, which would never apply", () => {
       const colours = { primary: "#00853e", secondary: "#ffffff" };
 

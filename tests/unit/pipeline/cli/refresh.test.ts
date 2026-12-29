@@ -408,12 +408,48 @@ describe("a dry run", () => {
     expect(world.output()).toContain("save a draft and hold it");
   });
 
-  it("works for a year without a row, and for one with a final snapshot", async () => {
-    world.registry.getYear.mockResolvedValue(null);
-    expect(await run({ write: false })).toBe(0);
-    expect(world.output()).toContain("## Team sync (no years row yet, dry run)");
+  it.each<[string, Partial<RefreshOptions>, () => void, string]>([
+    [
+      "a year without a row",
+      {},
+      () => world.registry.getYear.mockResolvedValue(null),
+      "no years row for 2027",
+    ],
+    [
+      "a season with a final snapshot, even when its stats are the same",
+      {},
+      () => void Object.assign(world.snapshots[0], { isFinal: true }),
+      "2027 has a final snapshot",
+    ],
+    [
+      "a day before the live snapshot's",
+      { day: "2027-01-02" },
+      () => {},
+      "the live snapshot is of 2027-01-03, later than 2027-01-02",
+    ],
+  ])("still checks everything, but says --write would refuse %s", async (_case, overrides, change, reason) => {
+    await run();
+    world.clear();
+    change();
 
-    world = setup();
+    expect(await run({ ...overrides, write: false })).toBe(1);
+
+    expect(world.writes()).toEqual([]);
+    expect(world.output()).toContain(`With \`--write\` this run would be refused: ${reason}`);
+    expect(world.output()).not.toContain("would publish");
+    expect(world.output()).toContain("- passed: Missing games");
+  });
+
+  it("doesn't call a missing year a refusal on a local database, where --write adds it", async () => {
+    world.deps.target = { mode: "local", url: "http://127.0.0.1:54321", serviceKey: "k", projectRef: null };
+    world.registry.getYear.mockResolvedValue(null);
+
+    expect(await run({ local: true, write: false })).toBe(0);
+
+    expect(world.output()).toContain("this run would publish");
+  });
+
+  it("reaches the checks for a season with a final snapshot", async () => {
     world.snapshots.push(snapshot({ isFinal: true }));
     // Its rows are missing, so this season stops, but only after the checks.
     expect(await run({ write: false })).toBe(1);
@@ -490,7 +526,7 @@ describe("refusals before any CBBD call", () => {
   it("but an older day may be saved as a draft", async () => {
     world.snapshots.push(snapshot({ asOf: "2027-01-03" }));
 
-    await run({ day: "2027-01-02", write: false });
+    await run({ day: "2027-01-02", draftOnly: true, write: false });
     await run({ day: "2027-01-02", draftOnly: true });
 
     expect(world.output()).not.toContain("live snapshot is of");

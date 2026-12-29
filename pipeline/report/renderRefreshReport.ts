@@ -9,6 +9,7 @@ export type Outcome =
   | { kind: "nothing to do" }
   | { kind: "stopped"; problems: string[] }
   | { kind: "dry run"; would: "publish" | "save a draft" | "hold" | "do nothing" }
+  | { kind: "dry run"; would: "be refused"; reason: string }
   | {
       kind: "failed";
       message: string;
@@ -77,7 +78,9 @@ function outcomeText(outcome: Outcome, holds: string[]): string {
           ? "save a draft and hold it"
           : would === "do nothing"
             ? "do nothing: the live snapshot already has this day and these stats"
-            : would;
+            : would === "be refused"
+              ? `be refused: ${outcome.reason}`
+              : would;
       return withHolds(`**Dry run.** Nothing was written. With \`--write\` this run would ${text}.`, "Failed checks:");
     }
     case "failed": {

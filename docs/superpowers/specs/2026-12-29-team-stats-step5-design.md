@@ -56,12 +56,12 @@ npm run stats:publish -- --snapshot <id> [--final] <target>
 - `--final` publishes the season's final snapshot and applies the stricter rule for missing games.
 - `--draft-only` saves the draft and never publishes, for a first look at a new season.
 - `--refresh` fetches again instead of using the day's cache.
-- **Exit codes:** 0 published, nothing to do, a draft saved as asked, or a dry run that would publish; 2 the draft is held (or would be, in a dry run); 1 the run stopped.
+- **Exit codes:** 0 published, nothing to do, a draft saved as asked, or a dry run that would publish; 2 the draft is held (or would be, in a dry run); 1 the run stopped, or a dry run that `--write` would refuse.
 
 ## The run
 
 1. Read our side: year, frozen or not, programs, conferences, teams, the season's snapshots.
-2. **Refuse** `--write` when the season has no `years` row or already has a final snapshot. A dry run still works for both.
+2. **Refuse** `--write` when the season has no `years` row or already has a final snapshot. Also when the live snapshot is of a later day, unless `--draft-only`. A dry run still runs every check, then says that `--write` would be refused and why. On a local database a missing `years` row is no refusal: `--write` adds it.
 3. Fetch from CBBD: teams, conferences, games, box scores (about 12 calls for a full season; the 200-call guard is unchanged).
 4. Plan the team sync (`planSeason`, unchanged behaviour) and build the stats (`buildTeamSeasonStats`).
 5. Run the checks. Any **stop** ends the run here, before any write, with every problem listed.
@@ -104,7 +104,7 @@ Markdown, printed locally and later used as step 6's job summary. In order: the 
 
 The check results and counts (including `gamesCounted`) are saved in the snapshot's `checks` column, so `stats:report --snapshot` can print them later from the database. `stats:report --season` lists the season's snapshots: day, status, final or not, games counted, held for what. Snapshots without these details (2023-2026) are listed without them.
 
-`stats:publish` prints the snapshot's report first. It refuses an unknown or already published snapshot, a draft older than the season's live snapshot (`as_of`), and a season that has a final one. Publishing by hand is the override for holds, and only for holds.
+`stats:publish` prints the snapshot's report first. It refuses an unknown or already published snapshot, a draft older than the season's live snapshot (`as_of`), and a season that has a final one. With `--final` it also refuses a draft with missing games that was not held for them (it was checked against the 1% limit only), or whose stored checks can't be read: make a new draft with `stats:refresh --final`. Publishing by hand is the override for holds, and only for holds.
 
 ## Logos and colours for new teams (brought forward from step 7)
 
@@ -112,11 +112,11 @@ The 2027 dry run showed Le Moyne, New Haven and West Florida without a logo and 
 
 - **`pipeline/config/logos.json`:** program slug -> logo path, for every program, seeded from the hosted 2026 rows. The planner uses it when a program has no stored logo from this or an earlier season. A test checks every path has its file under `public/`.
 - **The three new programs** get `/team-logos/<slug>.png` (step 7's naming), all starting as copies of one neutral basketball image, 250 x 250 like the others. Adding a real logo later means replacing that file: no database change, even once the season is frozen. The report lists teams still on the placeholder image.
-- **Le Moyne's colours** go in `colour-overrides.json`: its official colours are PMS 349 green and 872 gold, for which it publishes no hex, so the usual conversions are used: `#046a38`, `#85714d`. Overrides must also apply to a program that the same run creates. Today they only apply to existing ones, and an override for a slug that isn't ours stops the sync (`planSeason`); it must stop only when the slug is neither one of our programs nor a team in CBBD's season.
+- **Le Moyne's colours** go in `colour-overrides.json`: its official colours are PMS 349 green and 872 gold, for which it publishes no hex, so the usual conversions are used: `#046a38`, `#85714d`. Overrides must also apply to a program that the same run creates. Today they only apply to existing ones, and an override for a slug that isn't ours stops the sync (`planSeason`); it must stop only when the slug is neither one of our programs, nor a team in CBBD's season, nor in `logos.json` (a season from before the school joined).
 
 ## Local database
 
-`stats:refresh --local --write` first adds the reference rows a fresh local stack lacks, each only when absent: conferences (key, name), programs (slug, name, CBBD id), rounds and their points, the season's `years` row and its `tournament_scoring_rules` row. They come from `pipeline/config/local-reference.json`, exported once from the hosted project (public data only). These rows go in before the checks, because planning needs them: a stated exception to "no write before the checks", for a local database only. This code path takes the resolved target and refuses anything but a local one. A local dry run on an empty database stops and says to run it with `--write` first.
+`stats:refresh --local --write` first adds the reference rows a fresh local stack lacks, each only when absent: conferences (key, name, power conference or not, logo), programs (slug, name, CBBD id), rounds and their points, the season's `years` row and its `tournament_scoring_rules` row. They come from `pipeline/config/local-reference.json`, exported once from the hosted project (public data only). These rows go in before the checks, because planning needs them: a stated exception to "no write before the checks", for a local database only. This code path takes the resolved target and refuses anything but a local one. A local dry run on an empty database stops and says to run it with `--write` first.
 
 It isn't a `supabase/seed.sql`, because the database tests rely on empty tables after `supabase db start`.
 

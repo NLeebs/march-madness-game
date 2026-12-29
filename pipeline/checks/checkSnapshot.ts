@@ -43,6 +43,9 @@ export interface CheckResult {
   missingGames: number;
 }
 
+/** The name of that check's line. Stored with a snapshot, and read again by `stats:publish --final`. */
+export const MISSING_GAMES = "Missing games";
+
 /** How many changes the report lists per kind of stat. */
 const CHANGES_LISTED = 10;
 /** So that a move of exactly 0.01 isn't held for the 17th decimal. */
@@ -136,7 +139,7 @@ function missingGamesCheck({ built, final }: CheckInput, missing: number): Check
   const limit = final ? 0 : LIMITS.missingGames;
   const allowed = final ? "none in the final run" : `${LIMITS.missingGames * 100}%`;
   const detail = `${missing} of ${total} (${(share * 100).toFixed(1)}%), allowed: ${allowed}`;
-  return ["Missing games", detail, within(share, limit) ? [] : [`games are missing: ${detail}`]];
+  return [MISSING_GAMES, detail, within(share, limit) ? [] : [`games are missing: ${detail}`]];
 }
 
 function gamesCountedCheck(counted: number, previous: SnapshotSummary | null): Check {

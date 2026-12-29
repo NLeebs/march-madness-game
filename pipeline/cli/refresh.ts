@@ -72,7 +72,7 @@ class Stop extends Error {
 /**
  * Refreshes a season's stats and prints the report, whatever happens. Returns 0 when published,
  * nothing to do, saved as asked, or a dry run that would do one of these; 2 when the draft is (or
- * would be) held; 1 when the run stopped or failed.
+ * would be) held; 1 when the run stopped or failed, or a dry run that `--write` would refuse.
  */
 export async function runRefresh(options: RefreshOptions, deps: RefreshDeps): Promise<0 | 1 | 2> {
   const { target, client, print } = deps;
@@ -104,6 +104,7 @@ function outcomeOf(error: unknown, { writing, done, snapshotId }: Progress): Out
 
 function exitCode(outcome: Outcome): 0 | 1 | 2 {
   if (outcome.kind === "stopped" || outcome.kind === "failed") return 1;
+  if (outcome.kind === "dry run" && outcome.would === "be refused") return 1;
   return outcome.kind === "held" || (outcome.kind === "dry run" && outcome.would === "hold") ? 2 : 0;
 }
 
@@ -120,7 +121,10 @@ async function refresh(
 
   const year = await registry.getYear(season);
   const snapshots = year === null ? [] : await repository.listSnapshots(year.id);
-  if (write) refuseWrite(season, day, draftOnly, year !== null, snapshots);
+  // On a local database `--write` adds the year itself.
+  const willHaveYear = year !== null || target.mode === "local";
+  const refusal = writeRefusal(season, day, draftOnly, willHaveYear, snapshots);
+  if (write && refusal) throw new Stop([refusal]);
 
   progress.asked = true;
   const planned = await readAndPlan(season, { ...deps, repository: registry });
@@ -139,6 +143,8 @@ async function refresh(
   const checks = storedChecks(built, result, schools);
   progress.checks = checks;
   if (result.stops.length > 0) throw new Stop(result.stops);
+  // Only a dry run gets here with one: it shows the checks all the same.
+  if (refusal) return { kind: "dry run", would: "be refused", reason: refusal };
 
   const live = liveSnapshot(snapshots);
   const unchanged = !final && last !== null && last.id === live?.id && last.asOf === day;
@@ -179,25 +185,24 @@ async function prepareLocal(write: boolean, deps: RefreshDeps, progress: Progres
   }
 }
 
-/** What `--write` can't do for this season, found before any CBBD call. */
-function refuseWrite(
+/** Why `--write` can't be done for this season, known before any CBBD call; null when it can. */
+function writeRefusal(
   season: number,
   day: string,
   draftOnly: boolean,
   yearExists: boolean,
   snapshots: SnapshotInfo[],
-): void {
-  if (!yearExists) {
-    throw new Stop([`no years row for ${season} (created January 1 by stats.add_current_year())`]);
-  }
+): string | null {
+  if (!yearExists) return `no years row for ${season} (created January 1 by stats.add_current_year())`;
   if (snapshots.some(({ isFinal }) => isFinal)) {
-    throw new Stop([`${season} has a final snapshot: its stats don't change any more`]);
+    return `${season} has a final snapshot: its stats don't change any more`;
   }
   const live = liveSnapshot(snapshots);
   // The game uses the last one published, so publishing an older day would bring old stats back.
   if (live && day < live.asOf && !draftOnly) {
-    throw new Stop([`the live snapshot is of ${live.asOf}, later than ${day} (--draft-only can still save a draft)`]);
+    return `the live snapshot is of ${live.asOf}, later than ${day} (--draft-only can still save a draft)`;
   }
+  return null;
 }
 
 async function writeSync(

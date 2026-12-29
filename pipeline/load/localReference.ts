@@ -9,7 +9,14 @@ import type { Database } from "@/types/database";
 const LOCAL_REFERENCE_PATH = "pipeline/config/local-reference.json";
 
 const localReferenceSchema = z.strictObject({
-  conferences: z.array(z.strictObject({ key: z.string(), conference: z.string() })),
+  conferences: z.array(
+    z.strictObject({
+      key: z.string(),
+      conference: z.string(),
+      is_power_conference: z.boolean(),
+      conference_logo: z.string(),
+    }),
+  ),
   /** `points` is null for the round nobody scores in, the champion. */
   rounds: z.array(z.strictObject({ name: z.string(), points: z.number().int().positive().nullable() })),
   scoringRules: z.strictObject({ description: z.string(), version: z.string() }),

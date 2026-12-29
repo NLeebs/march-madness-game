@@ -166,9 +166,12 @@ function checkSeasonData({ teams, cbbdTeams }: SeasonInput): void {
   }
 }
 
-/** An override must be able to apply: to a program of ours, or to one this season's sync creates. */
-function checkOverrideSlugs({ programs, colourOverrides }: SeasonInput, entries: SeasonEntry[]): void {
-  const slugs = new Set([...programs, ...entries].map(({ slug }) => slug));
+/**
+ * An override must be able to apply: to a program of ours, to one this season's sync creates, or
+ * in another season to a school in the logo file (Le Moyne joined Division I in 2023-24).
+ */
+function checkOverrideSlugs({ programs, colourOverrides, logoFile }: SeasonInput, entries: SeasonEntry[]): void {
+  const slugs = new Set([...[...programs, ...entries].map(({ slug }) => slug), ...Object.keys(logoFile)]);
   for (const slug of Object.keys(colourOverrides)) {
     if (!slugs.has(slug)) throw new RegistryError(`colour overrides: "${slug}" is not one of our program slugs`);
   }

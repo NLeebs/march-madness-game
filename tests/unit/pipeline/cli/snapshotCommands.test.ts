@@ -152,6 +152,43 @@ describe("runPublish", () => {
     expect(output()).toMatch(message);
   });
 
+  describe("with --final and missing games", () => {
+    const LEFT_OUT = [{ game: 7, teams: "Birch at Alder", date: "2027-01-09", reason: "no box score" }];
+    const missingGames = (passed: boolean) => [{ name: "Missing games", passed, detail: "1 of 2208 (0.0%)" }];
+    const draftWith = (checks: SnapshotInfo["checks"]) => [{ ...DRAFT, checks }];
+
+    it.each<[string, SnapshotInfo["checks"], RegExp]>([
+      ["a box score", buildStoredChecks({ leftOut: LEFT_OUT, lines: missingGames(true) }), /1 game is missing/],
+      ["a final result", buildStoredChecks({ gamesNotFinal: 2, lines: missingGames(true) }), /2 games are missing/],
+      ["readable checks", { note: "other JSON" }, /doesn't say whether games are missing/],
+    ])("refuses a draft that lacks %s and wasn't held for it", async (_case, checks, message) => {
+      snapshots = draftWith(checks);
+
+      expect(await run({ final: true })).toBe(1);
+      expect(await run({ final: true, write: false })).toBe(1);
+
+      expect(publish).not.toHaveBeenCalled();
+      expect(output()).toMatch(message);
+      expect(output()).toContain("stats:refresh -- --season 2027 --day 2027-01-10 --final");
+    });
+
+    it("still lets the owner release a draft that was held for them", async () => {
+      snapshots = draftWith(
+        buildStoredChecks({ leftOut: LEFT_OUT, lines: missingGames(false), holds: ["games are missing: 1 of 2208"] }),
+      );
+
+      expect(await run({ final: true })).toBe(0);
+
+      expect(publish).toHaveBeenCalledExactlyOnceWith("draft", true);
+    });
+
+    it("doesn't matter without --final", async () => {
+      snapshots = draftWith(buildStoredChecks({ leftOut: LEFT_OUT, lines: missingGames(true) }));
+
+      expect(await run()).toBe(0);
+    });
+  });
+
   it("fails with the database's own refusal", async () => {
     publish.mockRejectedValue(new Error("Failed to publish the snapshot: 3 teams have no stats"));
 

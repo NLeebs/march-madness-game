@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { existsSync } from "node:fs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 import { ROUND_BY_NAME } from "@/infrastructure/db/roundNames";
@@ -53,6 +54,14 @@ describe("ensureLocalReference", () => {
     await ensureLocalReference(LOCAL, supabase, 2026);
 
     expect(tables.conferences).toHaveLength(32);
+    // The conference dashboards filter on is_power_conference = false, which null never matches.
+    expect(tables.conferences).toContainEqual(
+      expect.objectContaining({
+        key: "wcc",
+        is_power_conference: false,
+        conference_logo: "/conference-logos/WCCLogo.png",
+      }),
+    );
     expect(tables.programs).toHaveLength(363);
     expect(tables.programs).toContainEqual(expect.objectContaining({ slug: "duke", name: "Duke", cbbd_team_id: 72 }));
     expect(tables.years).toEqual([{ id: "years-0", year: 2026 }]);
@@ -135,9 +144,17 @@ describe("the checked-in reference file", () => {
     const ours = buildRegistryConferences().map(({ key, conference }) => ({ key, conference }));
 
     expect(conferences).toHaveLength(32);
-    expect([...conferences].sort((a, b) => a.key.localeCompare(b.key))).toEqual(
+    const names = conferences.map(({ key, conference }) => ({ key, conference }));
+    expect(names.sort((a, b) => a.key.localeCompare(b.key))).toEqual(
       ours.sort((a, b) => (a.key ?? "").localeCompare(b.key ?? "")),
     );
+  });
+
+  it("marks the power conferences, and gives each conference a logo we have", () => {
+    const power = conferences.filter((conference) => conference.is_power_conference).map(({ key }) => key);
+
+    expect(power.sort()).toEqual(["acc", "big12", "bigEast", "bigTen", "pac12", "sec"]);
+    expect(conferences.filter(({ conference_logo }) => !existsSync(`public${conference_logo}`))).toEqual([]);
   });
 
   it("has our 363 programs, each with its own slug and CBBD id", () => {
