@@ -118,91 +118,121 @@ describe("boxScoreStats", () => {
     );
   });
 
-  describe("reports", () => {
-    function problemsWith(change: (rows: CbbdTeamBoxScore[]) => CbbdTeamBoxScore[]) {
-      return boxScoreStats(counted(GAME), change(buildCbbdBoxScorePair(GAME))).problems;
+  describe("stops on a contradiction", () => {
+    function resultWith(change: (rows: CbbdTeamBoxScore[]) => CbbdTeamBoxScore[]) {
+      return boxScoreStats(counted(GAME), change(buildCbbdBoxScorePair(GAME)));
     }
 
-    it.each([
-      ["home", 0, 1],
-      ["away", 1, 2],
-    ])("a missing %s row", (_, index, teamId) => {
-      const problems = problemsWith((rows) => rows.filter((_row, i) => i !== index));
-
-      expect(problems).toEqual([expect.stringMatching(new RegExp(`game 41.*team ${teamId}`))]);
-    });
-
     it("two rows for one team", () => {
-      const problems = problemsWith((rows) => [...rows, rows[0]]);
+      const { problems, leftOut } = resultWith((rows) => [...rows, rows[0]]);
 
       expect(problems).toEqual([expect.stringMatching(/game 41.*team 1/)]);
+      expect(leftOut).toEqual([]);
     });
 
     it("a row that names another opponent", () => {
-      const problems = problemsWith(([home, away]) => [{ ...home, opponentId: 9 }, away]);
+      const { problems, leftOut } = resultWith(([home, away]) => [{ ...home, opponentId: 9 }, away]);
 
       expect(problems).toEqual([expect.stringMatching(/game 41.*team 1/)]);
+      expect(leftOut).toEqual([]);
     });
 
-    it.each<["teamStats" | "opponentStats", (side: CbbdBoxScoreSide) => void]>([
-      ["teamStats", (side) => (side.fieldGoals.attempted = null)],
-      ["teamStats", (side) => (side.twoPointFieldGoals.made = null)],
-      ["teamStats", (side) => (side.threePointFieldGoals.attempted = null)],
-      ["teamStats", (side) => (side.freeThrows.made = null)],
-      ["teamStats", (side) => (side.rebounds.offensive = null)],
-      ["opponentStats", (side) => (side.rebounds.defensive = null)],
-      ["opponentStats", (side) => (side.turnovers.total = null)],
-      ["opponentStats", (side) => (side.fouls.total = null)],
-    ])("a missing count in %s (case %#)", (who, erase) => {
-      const problems = problemsWith(([home, away]) => {
-        erase(home[who]);
-        return [home, away];
-      });
+    it("also when the other team's row is late", () => {
+      const { problems, leftOut } = resultWith(([home]) => [home, home]);
 
       expect(problems).toEqual([expect.stringMatching(/game 41.*team 1/)]);
+      expect(leftOut).toEqual([]);
+    });
+  });
+
+  describe("leaves out, for both teams, a game with", () => {
+    /** Two games; `change` edits the second one's rows, and that game must be left out. */
+    function expectLeftOut(change: (rows: CbbdTeamBoxScore[]) => CbbdTeamBoxScore[], reason: RegExp) {
+      const result = boxScoreStats(counted(GAME, SECOND), [
+        ...buildCbbdBoxScorePair(GAME),
+        ...change(buildCbbdBoxScorePair(SECOND)),
+      ]);
+
+      expect(result.leftOut).toEqual([
+        {
+          id: 42,
+          startDate: SECOND.startDate,
+          homeTeamId: 1,
+          awayTeamId: 2,
+          reason: expect.stringMatching(reason),
+        },
+      ]);
+      expect({ ...result, leftOut: [] }).toEqual(boxScoreStats(counted(GAME), buildCbbdBoxScorePair(GAME)));
+      expect(result.gamesCounted).toEqual(new Map([[1, 1], [2, 1]]));
+      expect(result.problems).toEqual([]);
+    }
+
+    it.each([
+      ["home", 0],
+      ["away", 1],
+    ])("no %s row", (_, index) => {
+      expectLeftOut((rows) => rows.filter((_row, i) => i !== index), /^no box score yet$/);
+    });
+
+    it("no rows", () => {
+      expectLeftOut(() => [], /^no box score yet$/);
+    });
+
+    it("a late row and another without possessions, which isn't tallied", () => {
+      expectLeftOut(([home]) => {
+        home.teamStats.possessions = null;
+        return [home];
+      }, /^no box score yet$/);
     });
 
     it.each<["teamStats" | "opponentStats", string, (side: CbbdBoxScoreSide) => void]>([
-      ["teamStats", "defensive rebounds", (side) => (side.rebounds.defensive = 0)],
-      ["opponentStats", "defensive rebounds", (side) => (side.rebounds.defensive = 0)],
-      ["teamStats", "fouls", (side) => (side.fouls.total = 0)],
-      ["opponentStats", "fouls", (side) => (side.fouls.total = 0)],
-    ])("%s with shots but no %s", (who, _, erase) => {
-      const problems = problemsWith(([home, away]) => {
+      ["teamStats", "field goals", (side) => (side.fieldGoals.attempted = null)],
+      ["teamStats", "twos", (side) => (side.twoPointFieldGoals.made = null)],
+      ["teamStats", "threes", (side) => (side.threePointFieldGoals.attempted = null)],
+      ["teamStats", "free throws", (side) => (side.freeThrows.made = null)],
+      ["teamStats", "offensive rebounds", (side) => (side.rebounds.offensive = null)],
+      ["opponentStats", "defensive rebounds", (side) => (side.rebounds.defensive = null)],
+      ["opponentStats", "turnovers", (side) => (side.turnovers.total = null)],
+      ["opponentStats", "fouls", (side) => (side.fouls.total = null)],
+      ["teamStats", "defensive rebounds (0)", (side) => (side.rebounds.defensive = 0)],
+      ["opponentStats", "defensive rebounds (0)", (side) => (side.rebounds.defensive = 0)],
+      ["teamStats", "fouls (0)", (side) => (side.fouls.total = 0)],
+      ["opponentStats", "fouls (0)", (side) => (side.fouls.total = 0)],
+    ])("%s without %s", (who, _, erase) => {
+      expectLeftOut(([home, away]) => {
         erase(home[who]);
         return [home, away];
-      });
-
-      expect(problems).toEqual([expect.stringMatching(/game 41, team 1.*incomplete/)]);
+      }, /^incomplete box score$/);
     });
 
-    it("a box score without turnovers on either side", () => {
-      const problems = problemsWith(([home, away]) => {
+    it("only the away row incomplete", () => {
+      expectLeftOut(([home, away]) => {
+        away.teamStats.fouls.total = null;
+        return [home, away];
+      }, /^incomplete box score$/);
+    });
+
+    it("no turnovers on either side", () => {
+      expectLeftOut(([home, away]) => {
         home.teamStats.turnovers.total = 0;
         home.opponentStats.turnovers.total = 0;
         return [home, away];
-      });
-
-      expect(problems).toEqual([expect.stringMatching(/game 41, team 1.*incomplete/)]);
+      }, /^incomplete box score$/);
     });
 
     it("a box score that is still all zeros", () => {
       const zeros = { made: 0, attempted: 0 };
-      const problems = problemsWith(([home, away]) => {
-        const empty: CbbdBoxScoreSide = {
-          fieldGoals: zeros,
-          twoPointFieldGoals: zeros,
-          threePointFieldGoals: zeros,
-          freeThrows: zeros,
-          rebounds: { offensive: 0, defensive: 0 },
-          turnovers: { total: 0 },
-          fouls: { total: 0 },
-          possessions: 0,
-        };
-        return [{ ...home, teamStats: empty }, away];
-      });
-
-      expect(problems).toEqual([expect.stringMatching(/game 41.*team 1/)]);
+      const empty: CbbdBoxScoreSide = {
+        fieldGoals: zeros,
+        twoPointFieldGoals: zeros,
+        threePointFieldGoals: zeros,
+        freeThrows: zeros,
+        rebounds: { offensive: 0, defensive: 0 },
+        turnovers: { total: 0 },
+        fouls: { total: 0 },
+        possessions: 0,
+      };
+      expectLeftOut(([home, away]) => [{ ...home, teamStats: empty }, away], /^incomplete box score$/);
     });
   });
 
@@ -214,25 +244,31 @@ describe("boxScoreStats", () => {
   });
 
   describe("compares the box score's points with the final score", () => {
-    /** The home row's points are `gap` away from the game's 76. */
-    function problemsWithGap(side: "teamStats" | "opponentStats", gap: number) {
+    /** The home row's points are `gap` away from the final score. */
+    function resultWithGap(side: "teamStats" | "opponentStats", gap: number) {
       const [home, away] = buildCbbdBoxScorePair(GAME);
       const { made, attempted } = home[side].freeThrows;
       home[side].freeThrows = { made: (made ?? 0) + gap, attempted };
-      return boxScoreStats(counted(GAME), [home, away]).problems;
+      return boxScoreStats(counted(GAME), [home, away]);
     }
 
     // CBBD's own data is 2 points off in 9 of 2026's 11,294 rows.
     it.each([-5, -2, 2, 5])("accepts a gap of %i", (gap) => {
-      expect(problemsWithGap("teamStats", gap)).toEqual([]);
+      expect(resultWithGap("teamStats", gap)).toMatchObject({ problems: [], leftOut: [] });
     });
 
     it.each<["teamStats" | "opponentStats", number]>([
       ["teamStats", -6],
       ["teamStats", 6],
       ["opponentStats", -6],
-    ])("reports a half-filled box score (%s, %i)", (side, gap) => {
-      expect(problemsWithGap(side, gap)).toEqual([expect.stringMatching(/game 41, team 1.*points/)]);
+    ])("leaves out a half-filled box score (%s, %i)", (side, gap) => {
+      const { problems, leftOut, gamesCounted } = resultWithGap(side, gap);
+
+      expect(problems).toEqual([]);
+      expect(leftOut).toEqual([
+        expect.objectContaining({ id: 41, reason: expect.stringMatching(/box score has \d+-\d+ points/) }),
+      ]);
+      expect(gamesCounted).toEqual(new Map());
     });
   });
 
@@ -258,13 +294,17 @@ describe("boxScoreStats", () => {
 
       for (const teamId of FIXTURE_TEAM_IDS) {
         const { games, teamStats, opponentStats } = expected2026.seasonTotals[teamId];
-        const total = { ...buildCbbdBoxScorePair(GAME)[0], teamStats, opponentStats };
+        const [home, away] = buildCbbdBoxScorePair(GAME);
+        const totals = [
+          { ...home, teamStats, opponentStats },
+          { ...away, teamStats: opponentStats, opponentStats: teamStats },
+        ];
         const season = {
           ...counted(GAME)[0],
           homePoints: pointsOf(teamStats),
           awayPoints: pointsOf(opponentStats),
         };
-        const { stats: fromTotals } = boxScoreStats([season], [total, buildCbbdBoxScorePair(GAME)[1]]);
+        const { stats: fromTotals } = boxScoreStats([season], totals);
         const { possessions: _actual, ...actual } = statsOf(stats, teamId);
         const { possessions: _expected, ...expected } = statsOf(fromTotals, 1);
 

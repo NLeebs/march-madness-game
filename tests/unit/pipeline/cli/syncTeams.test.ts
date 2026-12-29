@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SyncSeasonTeamsPayload, SyncSeasonTeamsResult } from "@/models/teamRegistry";
 import { main, runSync, type SyncDeps } from "@/pipeline/cli/syncTeams";
 import type { SyncOptions } from "@/pipeline/cli/target";
-import { loadColourOverrides, loadLinkFile, planSeason } from "@/pipeline/registry";
+import { loadColourOverrides, loadLinkFile, loadLogoFile, placeholderLogos, planSeason } from "@/pipeline/registry";
 import type { RegistryTeam } from "@/pipeline/registry";
 import { CbbdError, createCbbdClient, type CbbdClient } from "@/pipeline/sources/cbbd";
 import { buildRegistryConferences, buildRegistryPrograms, buildRegistryTeams } from "@/tests/factories";
@@ -25,6 +25,8 @@ vi.mock("@/pipeline/sources/cbbd", async (importOriginal) => {
 
 const linkFile = loadLinkFile();
 const colourOverrides = loadColourOverrides();
+const logoFile = loadLogoFile();
+const logos = { logoFile, placeholderLogos: placeholderLogos(logoFile) };
 
 function options(overrides: Partial<SyncOptions> = {}): SyncOptions {
   return { season: 2027, local: false, write: false, refresh: false, confirmProject: null, ...overrides };
@@ -113,7 +115,7 @@ function setup() {
   const repository = fakeRepository();
   const client = fakeClient();
   const printed: string[] = [];
-  const deps: SyncDeps = { repository, client, linkFile, colourOverrides, print: (text) => void printed.push(text) };
+  const deps: SyncDeps = { repository, client, linkFile, colourOverrides, ...logos, print: (text) => void printed.push(text) };
   return { repository, client, deps, output: () => printed.join("\n") };
 }
 
@@ -139,7 +141,7 @@ describe("runSync", () => {
 
   it("writes the planned payload once", async () => {
     const { repository, deps, output } = setup();
-    const { logos, conferences } = await repository.getPreviousSeason();
+    const { logos: latestLogos, conferences } = await repository.getPreviousSeason();
     const { payload } = planSeason({
       season: 2027,
       yearExists: true,
@@ -147,12 +149,13 @@ describe("runSync", () => {
       programs: buildRegistryPrograms(),
       conferences: buildRegistryConferences(),
       teams: [],
-      latestLogos: logos,
+      latestLogos,
       previousConferences: conferences,
       cbbdTeams: teams2027,
       cbbdConferences,
       linkFile,
       colourOverrides,
+      ...logos,
     });
 
     expect(await runSync(options({ write: true }), deps)).toBe(0);

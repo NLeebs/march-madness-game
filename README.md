@@ -39,16 +39,55 @@ Put these in `.env.local` (it is gitignored):
 
 | Variable | Notes |
 |---|---|
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Your Supabase project. A local database (`npx supabase start`) has no team stats until the stats pipeline lands, so no year is playable there: develop against the hosted project |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Your Supabase project: the hosted one, or a local stack (see [Local database](#local-database)) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server only. Used to save brackets and count rate limits |
 | `GAME_SIGNING_SECRET` | Server only, at least 32 characters, a different value per environment. Signs the tournament field; without it every new game fails |
 | `NEXT_PUBLIC_APP_URL` | The site's origin, used for the API origin check. Optional `NEXT_PUBLIC_STAGING_URL` |
 | `NEXT_PUBLIC_BROWSER_ANON_KEY` | localStorage key for the anonymous player id |
 | `NEXT_PUBLIC_SENTRY_DSN` | Optional. Leave unset to keep crash reporting off (dev, CI and tests run this way) |
+| `CBBD_API_KEY` | Only for loading team stats: a free key from [CollegeBasketballData.com](https://collegebasketballdata.com). Never read by the app |
 
 `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` are only needed in the deploy build, to upload source maps.
 
-Team statistics for 2023-2026 are in the hosted database. There is no way to load a new season yet: that arrives with the stats pipeline ([`docs/TEAM-STATS-PIPELINE.md`](docs/TEAM-STATS-PIPELINE.md)).
+### Local database
+
+A fresh local stack has no teams or stats. Load a season to play it, without the hosted project:
+
+```bash
+npx supabase start
+npm run stats:refresh -- --local --season 2026 --day 2026-03-15 --write
+```
+
+The first run also adds the conferences, programs, rounds and scoring rules the game needs. Then point the two `NEXT_PUBLIC_SUPABASE_*` variables and `SUPABASE_SERVICE_ROLE_KEY` at the local stack (`npx supabase status -o env`).
+
+## Loading a season
+
+Team stats come from CollegeBasketballData.com. One command syncs the season's teams, computes the stats, checks them and publishes them:
+
+```bash
+npm run stats:refresh -- --season 2027                                    # dry run: checks everything, writes nothing
+npm run stats:refresh -- --season 2027 --write --confirm-project <ref>    # hosted project
+npm run stats:refresh -- --season 2027 --write --local                    # local stack
+```
+
+- **Days:** the stats cover games up to the end of a day, 10:00 UTC the next morning. The default is the last finished day; `--day YYYY-MM-DD` picks another. Re-running a day with the same stats does nothing.
+- **Exit codes:** 0 = published, or nothing to do; 2 = held; 1 = stopped or failed, or a dry run that `--write` would refuse. The report says why.
+- **Held** means a check failed (too many games missing, league averages moved too far, a team with fewer than 5 games). The stats are saved as a draft and players keep the last good ones. Read the draft, then publish it if it is right:
+
+  ```bash
+  npm run stats:report -- --season 2027          # list the season's snapshots
+  npm run stats:report -- --snapshot <id>        # one snapshot, with its checks
+  npm run stats:publish -- --snapshot <id> --write --confirm-project <ref>
+  ```
+
+- **Stopped** means the data can't be used (for example a team without a logo or colour). No stats are saved, so there is nothing to publish: fix what the report names and run it again.
+- **`--draft-only`** saves a draft without publishing. **`--final`** marks the season's last snapshot, which can't be changed later: any missing game holds it, and `stats:publish --final` refuses a draft with missing games that wasn't held for them.
+- **A season's teams freeze** at its first published snapshot: names, logos and colours no longer change after that.
+- **Hosted writes for a new season** need its `years` row, which a database job creates on January 1.
+- **A new Division I school** gets a placeholder logo, `public/team-logos/<slug>.png`. Replace that file with the real logo.
+- **API calls:** a run uses about 12 of the free key's 1,000 a month. Responses are kept for the day in `.cache/cbbd/`; `--refresh` fetches them again.
+
+Design and roadmap: [`docs/TEAM-STATS-PIPELINE.md`](docs/TEAM-STATS-PIPELINE.md).
 
 ## Scripts
 
@@ -63,6 +102,9 @@ Team statistics for 2023-2026 are in the hosted database. There is no way to loa
 | `npm run e2e` | Playwright end-to-end suite (builds the app on first run) |
 | `npm run e2e:ui` | Playwright in UI mode |
 | `npm run db:types` | Regenerate `types/database.ts` from the local database |
+| `npm run stats:refresh` | Load a season's team stats ([Loading a season](#loading-a-season)) |
+| `npm run stats:report` / `stats:publish` | Read a stats snapshot / publish a held one |
+| `npm run stats:sync-teams` | Compare or sync only a season's teams |
 
 ## Testing
 
@@ -86,6 +128,7 @@ infrastructure/   Repositories that wrap Supabase queries
 store/            Redux slices for the game state machine
 src/components/   React UI, grouped by game phase
 src/functions/    Game logic: the game simulation, seeding, schedules
+pipeline/         Team stats pipeline (command line only, never imported by the app)
 supabase/         Migrations, pgTAP tests and local config
 e2e/              Playwright suite
 docs/             Health assessment (DIAGNOSIS.md), design specs and plans

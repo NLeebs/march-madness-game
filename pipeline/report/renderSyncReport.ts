@@ -1,12 +1,15 @@
 import type { SyncSeasonTeamsResult } from "@/models/teamRegistry";
 import type { SeasonChanges } from "@/pipeline/registry";
 
-interface SyncReport {
+export interface SyncReport {
   season: number;
   frozen: boolean;
   yearExists: boolean;
-  /** "nothing to write": run with `--write`, but the season already matched. */
-  mode: "dry run" | "written" | "nothing to write";
+  /**
+   * "nothing to write": run with `--write`, but the season already matched. "not written": a
+   * refresh with `--write` that ended before the sync, or in it.
+   */
+  mode: "dry run" | "written" | "nothing to write" | "not written";
   changes: SeasonChanges;
   /** What the write returned. */
   result?: SyncSeasonTeamsResult;
@@ -15,13 +18,25 @@ interface SyncReport {
 
 /** The Markdown report of a team sync, read before deciding to run it with `--write`. */
 export function renderSyncReport(report: SyncReport): string {
-  const { season, frozen, yearExists, mode, changes, result, calls } = report;
-  const state = !yearExists ? "no years row yet" : frozen ? "frozen" : "open";
+  const { season, mode, calls } = report;
+  return [`# Team sync ${season} (${seasonState(report)}, ${mode})`, ...syncSections(report), calls && callsSection(calls)]
+    .filter(Boolean)
+    .join("\n\n");
+}
 
+export function seasonState({ yearExists, frozen }: SyncReport): string {
+  return !yearExists ? "no years row yet" : frozen ? "frozen" : "open";
+}
+
+export function callsSection({ used, remaining }: { used: number; remaining: number | null }): string {
+  return `## API calls\n\nused this run: ${used}, left this month: ${remaining ?? "unknown"}`;
+}
+
+/** The sync report without its title and API calls, also a part of the refresh report. */
+export function syncSections({ season, frozen, yearExists, changes, result }: SyncReport): string[] {
   return [
-    `# Team sync ${season} (${state}, ${mode})`,
     summary(changes),
-    !yearExists && `\`--write\` needs the ${season} years row (created January 1 by stats.add_current_year()).`,
+    yearExists ? "" : `\`--write\` needs the ${season} years row (created January 1 by stats.add_current_year()).`,
     section("Links", linkCounts(changes)),
     section("New programs", changes.newPrograms.map(schoolInConference)),
     section("Teams added", changes.added.map(schoolInConference)),
@@ -63,19 +78,16 @@ export function renderSyncReport(report: SyncReport): string {
       "Conference names (ours kept)",
       changes.conferenceNames.map(({ key, ours, cbbd }) => `${key}: ours ${ours}, CBBD ${cbbd}`),
     ),
-    result && section("Written", writtenCounts(result)),
-    calls &&
-      `## API calls\n\nused this run: ${calls.used}, left this month: ${calls.remaining ?? "unknown"}`,
-  ]
-    .filter(Boolean)
-    .join("\n\n");
+    result ? section("Written", writtenCounts(result)) : "",
+  ].filter(Boolean);
 }
 
+export const bullets = (items: string[]) => items.map((item) => `- ${item}`).join("\n");
+
 /** A header and a list, or nothing when the list is empty. */
-function section(header: string, items: string[], note?: string): string {
+export function section(header: string, items: string[], note?: string): string {
   if (items.length === 0) return "";
-  const list = items.map((item) => `- ${item}`).join("\n");
-  return [`## ${header}`, note, list].filter(Boolean).join("\n\n");
+  return [`## ${header}`, note, bullets(items)].filter(Boolean).join("\n\n");
 }
 
 /** Counts what a write would change. `moved` and `notInCbbd` are left out: they aren't lists of writes. */

@@ -1,20 +1,23 @@
 // Keeps a season's teams and conferences in step with CBBD. Dry run unless --write.
 // Spec: docs/superpowers/specs/2026-12-22-team-stats-step2-design.md
 // Run: npm run stats:sync-teams -- --season <year> [--local] [--write] [--refresh] [--confirm-project <ref>]
-import { execSync } from "node:child_process";
-import { relative } from "node:path";
-import { fileURLToPath } from "node:url";
-import { createClient } from "@supabase/supabase-js";
-import { config } from "dotenv";
 import { TeamRegistryRepository } from "@/infrastructure/db/TeamRegistryRepository";
 import type { SyncSeasonTeamsPayload, SyncSeasonTeamsResult } from "@/models/teamRegistry";
-import { loadColourOverrides, loadLinkFile, planSeason, type ColourOverrides, type LinkFile } from "@/pipeline/registry";
+import {
+  loadColourOverrides,
+  loadLinkFile,
+  loadLogoFile,
+  placeholderLogos,
+  planSeason,
+  type ColourOverrides,
+  type LinkFile,
+  type LogoFile,
+  type SeasonPlan,
+} from "@/pipeline/registry";
 import { renderSyncReport } from "@/pipeline/report";
-import { createCbbdClient, type CbbdClient } from "@/pipeline/sources/cbbd";
-import type { Database } from "@/types/database";
-import { parseArgs, parseStatusEnv, resolveTarget, type SyncOptions } from "./target";
-
-const CACHE_DIR = ".cache/cbbd";
+import type { CbbdClient, CbbdTeam } from "@/pipeline/sources/cbbd";
+import { cbbdClient, connect, failureText, loadEnv, runAsScript } from "./runtime";
+import { parseArgs, type SyncOptions } from "./target";
 
 type SyncClient = Pick<CbbdClient, "info" | "reserve" | "teams" | "conferences" | "billableCalls">;
 
@@ -32,6 +35,8 @@ export interface SyncDeps {
   client: SyncClient;
   linkFile: LinkFile;
   colourOverrides: ColourOverrides;
+  logoFile: LogoFile;
+  placeholderLogos: ReadonlySet<string>;
   print: (text: string) => void;
 }
 
@@ -45,8 +50,18 @@ export async function runSync(options: SyncOptions, deps: SyncDeps): Promise<0 |
   }
 }
 
-async function sync({ season, write }: SyncOptions, deps: SyncDeps): Promise<0 | 1> {
-  const { repository, client, linkFile, colourOverrides, print } = deps;
+/** Everything `stats:sync-teams` and `stats:refresh` need to know about a season's teams. */
+export interface PlannedSeason {
+  yearExists: boolean;
+  /** The season has a published snapshot, so only links may be written. */
+  frozen: boolean;
+  plan: SeasonPlan;
+  cbbdTeams: CbbdTeam[];
+}
+
+/** Reads our side, fetches CBBD's teams and conferences, and plans the sync. Writes nothing. */
+export async function readAndPlan(season: number, deps: Omit<SyncDeps, "print">): Promise<PlannedSeason> {
+  const { repository, client, linkFile, colourOverrides, logoFile, placeholderLogos } = deps;
   const year = await repository.getYear(season);
   const yearExists = year !== null;
   const frozen = year !== null && (await repository.hasPublishedSnapshot(year.id));
@@ -56,7 +71,8 @@ async function sync({ season, write }: SyncOptions, deps: SyncDeps): Promise<0 |
   const previous = await repository.getPreviousSeason(season);
 
   await client.reserve([{ endpoint: "teams", season }, { endpoint: "conferences" }]);
-  const { payload, changes } = planSeason({
+  const cbbdTeams = await client.teams(season);
+  const plan = planSeason({
     season,
     yearExists,
     frozen,
@@ -65,11 +81,20 @@ async function sync({ season, write }: SyncOptions, deps: SyncDeps): Promise<0 |
     teams,
     latestLogos: previous.logos,
     previousConferences: previous.conferences,
-    cbbdTeams: await client.teams(season),
+    cbbdTeams,
     cbbdConferences: await client.conferences(),
     linkFile,
     colourOverrides,
+    logoFile,
+    placeholderLogos,
   });
+  return { yearExists, frozen, plan, cbbdTeams };
+}
+
+async function sync({ season, write }: SyncOptions, deps: SyncDeps): Promise<0 | 1> {
+  const { repository, client, print } = deps;
+  const { yearExists, frozen, plan } = await readAndPlan(season, deps);
+  const { payload, changes } = plan;
 
   let mode: "dry run" | "written" | "nothing to write" = "dry run";
   let result: SyncSeasonTeamsResult | undefined;
@@ -92,12 +117,12 @@ async function sync({ season, write }: SyncOptions, deps: SyncDeps): Promise<0 |
   return 0;
 }
 
-function hasChanges({ conference_links, program_links, new_programs, program_names, teams }: SyncSeasonTeamsPayload) {
+export function hasChanges({ conference_links, program_links, new_programs, program_names, teams }: SyncSeasonTeamsPayload) {
   return [conference_links, program_links, new_programs, program_names, teams].some((list) => list.length > 0);
 }
 
 /** Null when the lookup fails: by now a write is done and must not look failed. */
-async function callsLeft(client: SyncClient): Promise<number | null> {
+export async function callsLeft(client: Pick<CbbdClient, "info">): Promise<number | null> {
   try {
     return (await client.info()).remainingCalls;
   } catch {
@@ -105,47 +130,22 @@ async function callsLeft(client: SyncClient): Promise<number | null> {
   }
 }
 
-function failureText(error: unknown): string {
-  return `Failed: ${error instanceof Error ? error.message : String(error)}`;
-}
-
-/** The local stack's credentials. The command inherits the env, so SUPABASE_WORKDIR picks the stack. */
-function localStatus(): Record<string, string> {
-  try {
-    return parseStatusEnv(
-      execSync("npx supabase status -o env", { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }),
-    );
-  } catch {
-    // resolveTarget then says how to start the stack.
-    return {};
-  }
-}
-
 export async function main(argv: string[]): Promise<0 | 1> {
   const print = (text: string) => console.log(text);
   try {
-    config({ path: ".env", quiet: true });
-    config({ path: ".env.local", override: true, quiet: true });
-
+    loadEnv();
     const options = parseArgs(argv);
-    const apiKey = process.env.CBBD_API_KEY;
-    if (!apiKey) throw new Error("CBBD_API_KEY is not set (add it to .env.local)");
-    const target = resolveTarget(options, process.env, localStatus);
-    print(`target: ${new URL(target.url).host} (${target.mode})\n`);
-
-    const supabase = createClient<Database>(target.url, target.serviceKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
+    // Before the target: without a key there is nothing to run.
+    const client = cbbdClient(options.refresh);
+    const { supabase } = connect(options, print);
+    const logoFile = loadLogoFile();
     return await runSync(options, {
       repository: new TeamRegistryRepository(supabase),
-      client: createCbbdClient({
-        apiKey,
-        cacheDir: CACHE_DIR,
-        refresh: options.refresh,
-        warn: (message) => console.warn(message),
-      }),
+      client,
       linkFile: loadLinkFile(),
       colourOverrides: loadColourOverrides(),
+      logoFile,
+      placeholderLogos: placeholderLogos(logoFile),
       print,
     });
   } catch (error) {
@@ -154,9 +154,4 @@ export async function main(argv: string[]): Promise<0 | 1> {
   }
 }
 
-// Only when run as a script, not when a test imports it. relative() ignores case on Windows.
-if (process.argv[1] && relative(process.argv[1], fileURLToPath(import.meta.url)) === "") {
-  void main(process.argv.slice(2)).then((code) => {
-    process.exitCode = code;
-  });
-}
+runAsScript(import.meta.url, main);

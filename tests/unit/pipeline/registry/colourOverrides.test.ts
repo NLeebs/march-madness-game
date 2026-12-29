@@ -10,15 +10,17 @@ vi.mock("node:fs", async (importOriginal) => {
 });
 
 describe("loadColourOverrides", () => {
-  it("keeps North Texas and Charlotte green", () => {
+  it("keeps North Texas and Charlotte green, and gives Le Moyne its colours", () => {
     const overrides = loadColourOverrides();
     const slugs = buildRegistryPrograms().map((program) => program.slug);
 
     expect(overrides).toEqual({
       charlotte: { primary: "#005035", secondary: "#a49665" },
+      // PMS 349 and 872: CBBD has no colours for it.
+      "le-moyne": { primary: "#046a38", secondary: "#85714d" },
       "north-texas": { primary: "#00853e", secondary: "#ffffff" },
     });
-    expect(Object.keys(overrides).filter((slug) => !slugs.includes(slug))).toEqual([]);
+    expect(Object.keys(overrides).filter((slug) => !slugs.includes(slug))).toEqual(["le-moyne"]);
   });
 
   it.each([

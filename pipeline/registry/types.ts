@@ -13,3 +13,6 @@ export interface LinkFile {
  * where CBBD's lose the colour the school is known for. They replace CBBD's in an open season.
  */
 export type ColourOverrides = Record<string, { primary: string; secondary: string }>;
+
+/** `pipeline/config/logos.json`: program slug -> logo path, for a program with no stored logo. */
+export type LogoFile = Record<string, string>;

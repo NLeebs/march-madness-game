@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { SyncSeasonTeamsPayload } from "@/models";
-import { linkConferences, linkPrograms, loadLinkFile, planSeason, RegistryError } from "@/pipeline/registry";
+import {
+  linkConferences,
+  linkPrograms,
+  loadColourOverrides,
+  loadLinkFile,
+  loadLogoFile,
+  placeholderLogos,
+  planSeason,
+  RegistryError,
+} from "@/pipeline/registry";
 import type { RegistryConference, RegistryProgram, RegistryTeam, SeasonInput } from "@/pipeline/registry";
 import { renderSyncReport } from "@/pipeline/report";
 import type { CbbdTeam } from "@/pipeline/sources/cbbd";
@@ -39,6 +48,8 @@ function frozen2026(overrides: Partial<SeasonInput> = {}): SeasonInput {
     cbbdConferences,
     linkFile,
     colourOverrides: {},
+    logoFile: {},
+    placeholderLogos: new Set(),
     ...overrides,
   };
 }
@@ -58,6 +69,8 @@ function open2027(overrides: Partial<SeasonInput> = {}): SeasonInput {
     cbbdConferences,
     linkFile,
     colourOverrides: {},
+    logoFile: {},
+    placeholderLogos: new Set(),
     ...overrides,
   };
 }
@@ -233,6 +246,19 @@ describe("planSeason, frozen season", () => {
     });
   });
 
+  it("reports what its rows lack or still have the placeholder for, and nothing about their colours", () => {
+    const rows = changeRow(
+      changeRow(changeRow(frozen2026(), "Iowa", { team_logo: null }), "Duke", { team_logo: "/team-logos/new.png" }),
+      "Yale",
+      { primary_color: "#ffffff" },
+    );
+
+    expect(planSeason({ ...rows, placeholderLogos: new Set(["/team-logos/new.png"]) }).changes.needsAttention).toEqual([
+      { school: "Duke", issue: "placeholder logo" },
+      { school: "Iowa", issue: "no logo" },
+    ]);
+  });
+
   it("rejects a team whose program has no match", () => {
     const programs = buildRegistryPrograms().map((program) =>
       program.slug === "iowa" ? { ...program, name: "Iowa Hawks" } : program,
@@ -394,7 +420,92 @@ describe("planSeason, open season without rows", () => {
     it("rejects a slug that isn't ours", () => {
       const colours = { primary: "#00853e", secondary: "#ffffff" };
 
-      expect(registryErrorOf(open2027({ colourOverrides: { "north-texs": colours } }))).toContain("north-texs");
+      expect(registryErrorOf(open2027({ colourOverrides: { "north-texs": colours } }))).toMatch(
+        /"north-texs" is not one of our program slugs/,
+      );
+    });
+
+    it("applies to a program the same run creates, once", () => {
+      const forNew = { "le-moyne": { primary: "#046a38", secondary: "#85714d" } };
+      const { payload, changes } = planSeason(open2027({ colourOverrides: forNew }));
+
+      expect(payload.teams.find((team) => team.name === "Le Moyne")).toMatchObject({
+        cbbd_team_id: 140,
+        primary_color: "#046a38",
+        secondary_color: "#85714d",
+      });
+      expect(changes.colourOverrides).toEqual([{ school: "Le Moyne", ...forNew["le-moyne"] }]);
+      expect(planSeason({ ...afterWriting(payload), colourOverrides: forNew }).payload.teams).toEqual([]);
+    });
+
+    it("doesn't stop a frozen season that lists a school we have no program for", () => {
+      const forNew = { "le-moyne": { primary: "#046a38", secondary: "#85714d" } };
+
+      expect(planSeason(frozen2026({ colourOverrides: forNew })).payload.teams).toEqual([]);
+    });
+
+    it("skips a school we know by its logo in a season from before it joined", () => {
+      const colourOverrides = { "le-moyne": { primary: "#046a38", secondary: "#85714d" } };
+      const cbbdTeams = teams2026.filter((team) => team.school !== "Le Moyne");
+      const input = { cbbdTeams, colourOverrides, logoFile: loadLogoFile() };
+
+      expect(planSeason(open2027(input)).changes.colourOverrides).toEqual([]);
+      expect(planSeason(frozen2026(input)).payload.teams).toEqual([]);
+    });
+
+    it("rejects CBBD's name for a program that has another slug, which would never apply", () => {
+      const colours = { primary: "#00853e", secondary: "#ffffff" };
+
+      expect(registryErrorOf(open2027({ colourOverrides: { ualbany: colours } }))).toContain("ualbany");
+    });
+  });
+
+  describe("with a logo file", () => {
+    const logoOf = (input: SeasonInput, name: string) =>
+      planSeason(input).payload.teams.find((team) => team.name === name)?.team_logo;
+
+    it("leaves no team of 2027 without a logo or main colour, with the checked-in files", () => {
+      const logoFile = loadLogoFile();
+      const input = open2027({
+        logoFile,
+        placeholderLogos: placeholderLogos(logoFile),
+        colourOverrides: loadColourOverrides(),
+        latestLogos: new Map(),
+      });
+      const { payload, changes } = planSeason(input);
+
+      const issues = changes.needsAttention.map((entry) => entry.issue);
+      expect(issues).not.toContain("no logo");
+      expect(issues).not.toContain("no primary colour");
+      expect(payload.teams.find((team) => team.name === "Le Moyne")).toMatchObject({
+        team_logo: "/team-logos/le-moyne.png",
+        primary_color: "#046a38",
+        secondary_color: "#85714d",
+      });
+      expect(logoOf(input, "New Haven")).toBe("/team-logos/new-haven.png");
+      expect(logoOf(input, "West Florida")).toBe("/team-logos/west-florida.png");
+      expect(logoOf(input, "Iowa")).toBe("/team-logos/bigTen/IowaLogo.png");
+    });
+
+    it("reports the teams on the placeholder image, also once it is stored", () => {
+      const logoFile = { "le-moyne": "/team-logos/le-moyne.png" };
+      const placeholders = { logoFile, placeholderLogos: new Set(["/team-logos/le-moyne.png"]) };
+
+      expect(issuesOf(open2027(placeholders), "Le Moyne")).toEqual(["placeholder logo", "no primary colour"]);
+      const stored = { ...afterWriting(planSeason(open2027(placeholders)).payload), ...placeholders };
+      expect(planSeason(stored).payload.teams).toEqual([]);
+      expect(issuesOf(stored, "Le Moyne")).toEqual(["placeholder logo", "no primary colour"]);
+    });
+
+    it("prefers the row's logo, then an earlier season's, then the file's", () => {
+      const logoFile = { iowa: "/team-logos/file.png" };
+      const latestLogos = new Map([["program-iowa", "/team-logos/earlier.png"]]);
+      const missing = changeRow(synced2027(), "Iowa", { team_logo: null });
+      const own = changeRow(synced2027(), "Iowa", { team_logo: "/team-logos/own.png", mascot: "Old" });
+
+      expect(logoOf({ ...own, logoFile, latestLogos }, "Iowa")).toBe("/team-logos/own.png");
+      expect(logoOf({ ...missing, logoFile, latestLogos }, "Iowa")).toBe("/team-logos/earlier.png");
+      expect(logoOf({ ...missing, logoFile, latestLogos: new Map() }, "Iowa")).toBe("/team-logos/file.png");
     });
   });
 
