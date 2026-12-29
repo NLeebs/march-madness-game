@@ -246,6 +246,19 @@ describe("planSeason, frozen season", () => {
     });
   });
 
+  it("reports what its rows lack or still have the placeholder for, and nothing about their colours", () => {
+    const rows = changeRow(
+      changeRow(changeRow(frozen2026(), "Iowa", { team_logo: null }), "Duke", { team_logo: "/team-logos/new.png" }),
+      "Yale",
+      { primary_color: "#ffffff" },
+    );
+
+    expect(planSeason({ ...rows, placeholderLogos: new Set(["/team-logos/new.png"]) }).changes.needsAttention).toEqual([
+      { school: "Duke", issue: "placeholder logo" },
+      { school: "Iowa", issue: "no logo" },
+    ]);
+  });
+
   it("rejects a team whose program has no match", () => {
     const programs = buildRegistryPrograms().map((program) =>
       program.slug === "iowa" ? { ...program, name: "Iowa Hawks" } : program,

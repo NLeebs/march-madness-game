@@ -68,7 +68,10 @@ export interface SeasonChanges {
   }[];
   /** Frozen season only: CBBD teams with no row this season. */
   cbbdOnly: string[];
-  /** Open season only: what a snapshot will need, judged on the values after the write. */
+  /**
+   * What a snapshot will need, judged on the values after the write. In a frozen season only what
+   * its rows lack, or have the placeholder logo for.
+   */
   needsAttention: { school: string; issue: AttentionIssue }[];
   /** Open season only: teams that keep our colours instead of CBBD's, whether or not this run writes them. */
   colourOverrides: { school: string; primary: string; secondary: string }[];
@@ -260,6 +263,13 @@ function compareFrozenSeason(input: SeasonInput, entries: SeasonEntry[], changes
     }
   }
 
+  for (const { row } of entries) {
+    if (!row) continue;
+    for (const issue of missingDetails(row, input.placeholderLogos)) {
+      changes.needsAttention.push({ school: row.name, issue });
+    }
+  }
+
   for (const { name } of rowsNotInCbbd(input.teams, entries)) {
     changes.differsFromCbbd.push({ name, field: "name", ours: name, cbbd: null });
   }
@@ -382,14 +392,23 @@ function issuesOf(
   coloursSwapped: boolean,
   placeholderLogos: ReadonlySet<string>,
 ): AttentionIssue[] {
-  const issues: AttentionIssue[] = [];
+  const issues = missingDetails(values, placeholderLogos);
   const primary = expandHexColour(values.primary_color);
-  if (values.team_logo === null) issues.push("no logo");
-  else if (placeholderLogos.has(values.team_logo)) issues.push("placeholder logo");
-  if (primary === null) issues.push("no primary colour");
-  if (values.mascot === null) issues.push("no mascot");
   if (coloursSwapped) issues.push("colours swapped for readability");
   if (primary !== null && isNearWhite(primary)) issues.push("near-white primary colour");
+  return issues;
+}
+
+/** What the game can't show a team without, and a logo that is still the placeholder. */
+function missingDetails(
+  { team_logo, primary_color, mascot }: Pick<TeamValues, "team_logo" | "primary_color" | "mascot">,
+  placeholderLogos: ReadonlySet<string>,
+): AttentionIssue[] {
+  const issues: AttentionIssue[] = [];
+  if (team_logo === null) issues.push("no logo");
+  else if (placeholderLogos.has(team_logo)) issues.push("placeholder logo");
+  if (expandHexColour(primary_color) === null) issues.push("no primary colour");
+  if (mascot === null) issues.push("no mascot");
   return issues;
 }
 
