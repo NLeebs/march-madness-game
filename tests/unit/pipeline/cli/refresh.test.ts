@@ -8,7 +8,7 @@ import type {
   SyncSeasonTeamsPayload,
   TeamStatColumns,
 } from "@/models/teamRegistry";
-import { runRefresh, type RefreshDeps } from "@/pipeline/cli/refresh";
+import { refreshWithResult, runRefresh, type RefreshDeps } from "@/pipeline/cli/refresh";
 import type { RefreshOptions, Target } from "@/pipeline/cli/target";
 import { readStoredChecks } from "@/pipeline/checks";
 import { CbbdError, type CbbdBoxScoreSide, type CbbdGame, type CbbdTeam, type CbbdTeamBoxScore } from "@/pipeline/sources/cbbd";
@@ -319,6 +319,39 @@ describe("a run that writes", () => {
     expect(await run({ final: true })).toBe(0);
 
     expect(world.writes()).toEqual(["syncSeasonTeams", "ingest", "publish s1 true"]);
+  });
+});
+
+describe("refreshWithResult", () => {
+  const refresh = () => {
+    const printed: string[] = [];
+    world.deps.print = (text) => void printed.push(text);
+    return refreshWithResult(options(), world.deps).then((result) => ({ ...result, lastPrinted: printed.at(-1) }));
+  };
+
+  it("returns a published run's snapshot and its report", async () => {
+    const { lastPrinted, ...result } = await refresh();
+
+    expect(result).toEqual({ code: 0, outcome: { kind: "published", snapshotId: "s1" }, report: lastPrinted });
+    expect(result.report).toContain("**Published.**");
+  });
+
+  it("returns a held run's draft", async () => {
+    loseABoxScore(world);
+
+    expect(await refresh()).toMatchObject({ code: 2, outcome: { kind: "held", snapshotId: "s1" } });
+  });
+
+  it("returns why a run stopped", async () => {
+    world.client.games.mockRejectedValue(new CbbdError("CBBD is down", 503));
+
+    const { lastPrinted, ...result } = await refresh();
+
+    expect(result).toEqual({
+      code: 1,
+      outcome: { kind: "stopped", problems: ["CBBD is down"] },
+      report: lastPrinted,
+    });
   });
 });
 
