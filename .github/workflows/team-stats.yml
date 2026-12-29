@@ -1,0 +1,62 @@
+name: Team stats
+
+on:
+  schedule:
+    # Every morning, after a US day of games is over (10:00 UTC). The command decides whether anything is due.
+    - cron: "17 11 * * *"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do
+        type: choice
+        options: [Run what is due, Check only, Release a held draft]
+        default: Run what is due
+      snapshot:
+        description: "Release a held draft: the snapshot id shown in the issue"
+        type: string
+
+permissions:
+  contents: read
+  issues: write
+  actions: write # keeps this schedule switched on
+
+concurrency:
+  group: team-stats
+  cancel-in-progress: false
+
+jobs:
+  stats:
+    name: Team stats
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: team-stats
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          check-latest: true
+          cache: npm
+
+      - run: npm ci
+
+      - name: Run
+        env:
+          ACTION: ${{ inputs.action || 'Run what is due' }}
+          SNAPSHOT: ${{ inputs.snapshot }}
+          PROJECT: mowmxsorkncjycsomqpn
+          NEXT_PUBLIC_SUPABASE_URL: https://mowmxsorkncjycsomqpn.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
+          SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          case "$ACTION" in
+            "Run what is due") set -- --write --confirm-project "$PROJECT" ;;
+            "Check only") set -- ;;
+            "Release a held draft") set -- --release "$SNAPSHOT" --write --confirm-project "$PROJECT" ;;
+            *) echo "unknown action $ACTION"; exit 1 ;;
+          esac
+          npm run stats:scheduled -- "$@"
