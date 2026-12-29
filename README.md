@@ -72,7 +72,7 @@ npm run stats:refresh -- --season 2027 --write --local                    # loca
 
 - **Days:** the stats cover games up to the end of a day, 10:00 UTC the next morning. The default is the last finished day; `--day YYYY-MM-DD` picks another. Re-running a day with the same stats does nothing.
 - **Exit codes:** 0 = published, or nothing to do; 2 = held; 1 = stopped or failed. The report says why.
-- **Held** means a check failed (too many games missing, league averages moved too far, a team without a logo). The stats are saved as a draft and players keep the last good ones. Read the draft, then publish it if it is right:
+- **Held** means a check failed (too many games missing, league averages moved too far, a team with fewer than 5 games). The stats are saved as a draft and players keep the last good ones. Read the draft, then publish it if it is right:
 
   ```bash
   npm run stats:report -- --season 2027          # list the season's snapshots
@@ -80,6 +80,7 @@ npm run stats:refresh -- --season 2027 --write --local                    # loca
   npm run stats:publish -- --snapshot <id> --write --confirm-project <ref>
   ```
 
+- **Stopped** means the data can't be used (for example a team without a logo or colour). No stats are saved, so there is nothing to publish: fix what the report names and run it again.
 - **`--draft-only`** saves a draft without publishing. **`--final`** marks the season's last snapshot.
 - **A season's teams freeze** at its first published snapshot: names, logos and colours no longer change after that.
 - **Hosted writes for a new season** need its `years` row, which a database job creates on January 1.
