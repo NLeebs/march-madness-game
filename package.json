@@ -18,7 +18,9 @@
     "db:types": "node scripts/db/generate-types.mjs",
     "db:types:check": "node scripts/db/generate-types.mjs --check",
     "stats:sync-teams": "tsx pipeline/cli/syncTeams.ts",
-    "stats:refresh": "tsx pipeline/cli/refresh.ts"
+    "stats:refresh": "tsx pipeline/cli/refresh.ts",
+    "stats:report": "tsx pipeline/cli/report.ts",
+    "stats:publish": "tsx pipeline/cli/publish.ts"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
