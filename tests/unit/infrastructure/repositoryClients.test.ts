@@ -10,6 +10,7 @@ import { TeamRepository } from "@/infrastructure/db/TeamRepository";
 import { TournamentRepository } from "@/infrastructure/db/TournamentRepository";
 import { UserRepository } from "@/infrastructure/db/UserRepository";
 import { TeamRegistryRepository } from "@/infrastructure/db/TeamRegistryRepository";
+import { TeamStatSnapshotRepository } from "@/infrastructure/db/TeamStatSnapshotRepository";
 import { TeamStatsRepository } from "@/infrastructure/db/TeamStatsRepository";
 import { createSupabaseAnonClient } from "@/infrastructure/db/supabaseAnon";
 
@@ -121,6 +122,13 @@ describe("repository clients (step 13: reads go through RLS)", () => {
 
   it("TeamRegistryRepository uses service role", () => {
     new TeamRegistryRepository();
+
+    expect(createSupabaseServiceRoleClient).toHaveBeenCalledTimes(1);
+    expect(createSupabaseServerClient).not.toHaveBeenCalled();
+  });
+
+  it("TeamStatSnapshotRepository uses service role", () => {
+    new TeamStatSnapshotRepository();
 
     expect(createSupabaseServiceRoleClient).toHaveBeenCalledTimes(1);
     expect(createSupabaseServerClient).not.toHaveBeenCalled();

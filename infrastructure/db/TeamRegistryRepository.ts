@@ -10,12 +10,7 @@ import {
 } from "@/models/teamRegistry";
 import { createSupabaseServiceRoleClient } from "@/infrastructure/db/supabaseServiceRole";
 import { readAllPages } from "@/infrastructure/db/readAllPages";
-
-/**
- * Statuses that don't say whether the database committed: 0 is no response at all,
- * the others are a gateway answering for it.
- */
-const UNSURE_STATUSES = [0, 502, 503, 504];
+import { unsureNote } from "@/infrastructure/db/unsureWrite";
 
 /**
  * The team registry (programs, conferences and a season's teams) for the stats pipeline.
@@ -111,10 +106,7 @@ export class TeamRegistryRepository {
   async syncSeasonTeams(payload: SyncSeasonTeamsPayload): Promise<SyncSeasonTeamsResult> {
     const { data, error, status } = await this.supabase.rpc("sync_season_teams", { payload });
     if (error) {
-      const unsure = UNSURE_STATUSES.includes(status)
-        ? " (the write may have gone through; do a dry run to check)"
-        : "";
-      throw new Error("Failed to sync season teams: " + error.message + unsure);
+      throw new Error("Failed to sync season teams: " + error.message + unsureNote(status, "do a dry run to check"));
     }
     const result = syncSeasonTeamsResultSchema.safeParse(data);
     if (!result.success) {

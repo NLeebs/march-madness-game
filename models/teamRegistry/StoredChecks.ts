@@ -5,23 +5,23 @@ export type TeamStatColumns = Omit<TeamSeasonStatsSupabase, "snapshot_id" | "tea
 export type StatName = keyof TeamStatColumns;
 
 /** One check of a snapshot, as the report shows it. */
-export interface CheckLine {
+export type CheckLine = {
   name: string;
   passed: boolean;
   detail: string;
-}
+};
 
 /** How one team's stat differs from the last snapshot. */
-export interface StatChange {
+export type StatChange = {
   school: string;
   stat: StatName;
   from: number;
   to: number;
-}
+};
 
 /**
  * The `checks` column of a snapshot made by `stats:refresh`. Snapshots of 2023-2026 hold other
- * JSON there. A type, not an interface, so it fits the generated `Json`.
+ * JSON there. It and its parts are types, not interfaces, so they fit the generated `Json`.
  */
 export type StoredChecks = {
   version: 1;
