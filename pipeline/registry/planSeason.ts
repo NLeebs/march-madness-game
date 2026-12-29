@@ -3,7 +3,7 @@ import type { CbbdConference, CbbdTeam } from "@/pipeline/sources/cbbd";
 import { expandHexColour, isNearWhite, normaliseColour, pickTeamColours, placeCbbdColours } from "./colours";
 import { linkConferences, linkPrograms, RegistryError } from "./link";
 import type { ConferenceLinks, ProgramLinks } from "./link";
-import type { ColourOverrides, LinkFile, RegistryConference, RegistryProgram, RegistryTeam } from "./types";
+import type { ColourOverrides, LinkFile, LogoFile, RegistryConference, RegistryProgram, RegistryTeam } from "./types";
 
 export interface SeasonInput {
   season: number;
@@ -23,12 +23,17 @@ export interface SeasonInput {
   cbbdConferences: CbbdConference[];
   linkFile: LinkFile;
   colourOverrides: ColourOverrides;
+  /** Program slug -> logo, for a program with no logo in this season's row or an earlier one. */
+  logoFile: LogoFile;
+  /** The logo paths that still hold the placeholder image. */
+  placeholderLogos: ReadonlySet<string>;
 }
 
 type DetailField = "mascot" | "primary_color" | "secondary_color";
 
 type AttentionIssue =
   | "no logo"
+  | "placeholder logo"
   | "no primary colour"
   | "no mascot"
   | "colours swapped for readability"
@@ -84,6 +89,8 @@ interface SeasonEntry {
   cbbdConference: string;
   conference: RegistryConference;
   program: RegistryProgram | undefined;
+  /** The program's slug, or the one it will get. */
+  slug: string;
   row: RegistryTeam | undefined;
   /** The details after a write: CBBD's, else the stored ones. Colour overrides are applied later. */
   details: Record<DetailField, string | null>;
@@ -132,6 +139,7 @@ export function planSeason(input: SeasonInput): SeasonPlan {
 
   checkAllLinked(input, programLinks.unlinked);
   const entries = matchSeason(input, conferenceLinks, programLinks);
+  checkOverrideSlugs(input, entries);
   if (input.frozen) {
     compareFrozenSeason(input, entries, plan.changes);
   } else {
@@ -141,11 +149,7 @@ export function planSeason(input: SeasonInput): SeasonPlan {
 }
 
 /** Input the database would reject, or that can't be matched. */
-function checkSeasonData({ teams, cbbdTeams, programs, colourOverrides }: SeasonInput): void {
-  const slugs = new Set(programs.map((program) => program.slug));
-  for (const slug of Object.keys(colourOverrides)) {
-    if (!slugs.has(slug)) throw new RegistryError(`colour overrides: "${slug}" is not one of our program slugs`);
-  }
+function checkSeasonData({ teams, cbbdTeams }: SeasonInput): void {
   const schoolById = new Map<number, string>();
   for (const { id, school } of cbbdTeams) {
     if (school.trim() === "") throw new RegistryError(`CBBD team ${id} has no name`);
@@ -156,6 +160,14 @@ function checkSeasonData({ teams, cbbdTeams, programs, colourOverrides }: Season
   const loose = teams.filter((team) => team.program_id === null);
   if (loose.length > 0) {
     throw new RegistryError(`teams with no program, run link_team_programs() first: ${namesOf(loose)}`);
+  }
+}
+
+/** An override must be able to apply: to a program of ours, or to one this season's sync creates. */
+function checkOverrideSlugs({ programs, colourOverrides }: SeasonInput, entries: SeasonEntry[]): void {
+  const slugs = new Set([...programs, ...entries].map(({ slug }) => slug));
+  for (const slug of Object.keys(colourOverrides)) {
+    if (!slugs.has(slug)) throw new RegistryError(`colour overrides: "${slug}" is not one of our program slugs`);
   }
 }
 
@@ -186,6 +198,7 @@ function matchSeason(
         cbbdConference: abbreviations.get(team.conferenceId) ?? team.conference ?? conference.conference,
         conference,
         program,
+        slug: program?.slug ?? predictSlug(team.school),
         row,
         details: { mascot: knownMascot(team) ?? row?.mascot ?? null, primary_color: primary, secondary_color: secondary },
         coloursSwapped: swapped,
@@ -259,16 +272,16 @@ function planOpenSeason(input: SeasonInput, entries: SeasonEntry[], { payload, c
   const conferenceById = byId(input.conferences);
 
   for (const entry of entries) {
-    const { team, cbbdConference, conference, program, row, details } = entry;
+    const { team, cbbdConference, conference, program, slug, row, details } = entry;
     const { school } = team;
-    const override = program && input.colourOverrides[program.slug];
+    const override = input.colourOverrides[slug];
     if (override) changes.colourOverrides.push({ school, ...override });
     const values = {
       name: school,
       ...details,
       ...(override && { primary_color: override.primary, secondary_color: override.secondary }),
       conference_id: conference.id,
-      team_logo: row?.team_logo ?? (program && input.latestLogos.get(program.id)) ?? null,
+      team_logo: row?.team_logo ?? (program && input.latestLogos.get(program.id)) ?? input.logoFile[slug] ?? null,
     };
 
     if (!program) {
@@ -307,7 +320,8 @@ function planOpenSeason(input: SeasonInput, entries: SeasonEntry[], { payload, c
     if (!row || differs(row, values)) {
       payload.teams.push(program ? { program_id: program.id, ...values } : { cbbd_team_id: team.id, ...values });
     }
-    for (const issue of issuesOf(values, !override && entry.coloursSwapped)) changes.needsAttention.push({ school, issue });
+    const issues = issuesOf(values, !override && entry.coloursSwapped, input.placeholderLogos);
+    for (const issue of issues) changes.needsAttention.push({ school, issue });
   }
 
   changes.dropped = rowsNotInCbbd(input.teams, entries).map(({ name }) => ({ name }));
@@ -317,9 +331,8 @@ function planOpenSeason(input: SeasonInput, entries: SeasonEntry[], { payload, c
 /** The database refuses a new program whose slug is taken; say so before any write. */
 function checkNewSlugs(programs: RegistryProgram[], entries: SeasonEntry[]): void {
   const nameBySlug = new Map(programs.map((program) => [program.slug, program.name]));
-  for (const { team, program } of entries) {
+  for (const { team, program, slug } of entries) {
     if (program) continue;
-    const slug = predictSlug(team.school);
     const other = nameBySlug.get(slug);
     if (other !== undefined) {
       throw new RegistryError(
@@ -364,10 +377,15 @@ function differs(row: RegistryTeam, values: TeamValues): boolean {
   );
 }
 
-function issuesOf(values: TeamValues, coloursSwapped: boolean): AttentionIssue[] {
+function issuesOf(
+  values: TeamValues,
+  coloursSwapped: boolean,
+  placeholderLogos: ReadonlySet<string>,
+): AttentionIssue[] {
   const issues: AttentionIssue[] = [];
   const primary = expandHexColour(values.primary_color);
   if (values.team_logo === null) issues.push("no logo");
+  else if (placeholderLogos.has(values.team_logo)) issues.push("placeholder logo");
   if (primary === null) issues.push("no primary colour");
   if (values.mascot === null) issues.push("no mascot");
   if (coloursSwapped) issues.push("colours swapped for readability");

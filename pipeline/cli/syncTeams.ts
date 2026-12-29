@@ -8,7 +8,16 @@ import { createClient } from "@supabase/supabase-js";
 import { config } from "dotenv";
 import { TeamRegistryRepository } from "@/infrastructure/db/TeamRegistryRepository";
 import type { SyncSeasonTeamsPayload, SyncSeasonTeamsResult } from "@/models/teamRegistry";
-import { loadColourOverrides, loadLinkFile, planSeason, type ColourOverrides, type LinkFile } from "@/pipeline/registry";
+import {
+  loadColourOverrides,
+  loadLinkFile,
+  loadLogoFile,
+  placeholderLogos,
+  planSeason,
+  type ColourOverrides,
+  type LinkFile,
+  type LogoFile,
+} from "@/pipeline/registry";
 import { renderSyncReport } from "@/pipeline/report";
 import { createCbbdClient, type CbbdClient } from "@/pipeline/sources/cbbd";
 import type { Database } from "@/types/database";
@@ -32,6 +41,8 @@ export interface SyncDeps {
   client: SyncClient;
   linkFile: LinkFile;
   colourOverrides: ColourOverrides;
+  logoFile: LogoFile;
+  placeholderLogos: ReadonlySet<string>;
   print: (text: string) => void;
 }
 
@@ -46,7 +57,7 @@ export async function runSync(options: SyncOptions, deps: SyncDeps): Promise<0 |
 }
 
 async function sync({ season, write }: SyncOptions, deps: SyncDeps): Promise<0 | 1> {
-  const { repository, client, linkFile, colourOverrides, print } = deps;
+  const { repository, client, linkFile, colourOverrides, logoFile, placeholderLogos, print } = deps;
   const year = await repository.getYear(season);
   const yearExists = year !== null;
   const frozen = year !== null && (await repository.hasPublishedSnapshot(year.id));
@@ -69,6 +80,8 @@ async function sync({ season, write }: SyncOptions, deps: SyncDeps): Promise<0 |
     cbbdConferences: await client.conferences(),
     linkFile,
     colourOverrides,
+    logoFile,
+    placeholderLogos,
   });
 
   let mode: "dry run" | "written" | "nothing to write" = "dry run";
@@ -136,6 +149,7 @@ export async function main(argv: string[]): Promise<0 | 1> {
     const supabase = createClient<Database>(target.url, target.serviceKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
+    const logoFile = loadLogoFile();
     return await runSync(options, {
       repository: new TeamRegistryRepository(supabase),
       client: createCbbdClient({
@@ -146,6 +160,8 @@ export async function main(argv: string[]): Promise<0 | 1> {
       }),
       linkFile: loadLinkFile(),
       colourOverrides: loadColourOverrides(),
+      logoFile,
+      placeholderLogos: placeholderLogos(logoFile),
       print,
     });
   } catch (error) {
