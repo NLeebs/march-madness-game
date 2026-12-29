@@ -92,7 +92,16 @@ Only one run at a time (a concurrency group without cancelling), which enforces 
 
 - **Monthly check** (the 5th, then daily while it fails), read-only, no database writes: fetch the last complete season's teams, conferences, games and box scores and build its stats, so a changed API shows up months before January.
 - **In December** it dry-runs the coming season instead, to find a new school without a logo or colour before January 1. Only *stops* count as a problem there; holds and the missing `years` row are expected.
-- **Staying switched on:** GitHub disables schedules in a public repository after 60 days without activity, and doesn't say exactly what counts. Every scheduled run therefore re-enables its own workflow through GitHub's API, which community tools use to restart that clock. This can't be proven before a quiet spell of 60 days. If it fails, GitHub shows the workflow as disabled, and re-enabling it is one click; the README says to look at it in December.
+- **Staying switched on:** GitHub disables schedules in a public repository after 60 days without activity, and doesn't say exactly what counts. Every scheduled run therefore re-enables its own workflow through GitHub's API, which community tools use to restart that clock. This can't be proven before a quiet spell of 60 days, so the alarm below watches it.
+
+## The outside alarm (owner, 2026-12-29)
+
+If the job stops running, nothing inside it can say so. Sentry, which already receives the crash reports, watches from outside:
+
+- At the end of every scheduled or *Run what is due* run that could report its result, the job sends one check-in to a Sentry cron monitor, `team-stats-job`. The check-in carries the monitor's settings (daily at 11:17 UTC, 12 hours' grace, alert after 2 misses in a row), so the monitor creates itself.
+- After two missed days Sentry opens an issue and emails the owner. This covers a disabled schedule, dropped runs and a job that breaks before it can report. Sentry's docs say notifications need an alert rule, so the owner sets one up once, and a test alert proves the email arrives before we rely on it.
+- The free plan includes one monitor. The DSN is a plain environment variable, `SENTRY_DSN`, on the GitHub environment (it isn't a secret: the browser has it).
+- A check-in that fails, or a missing DSN, is a line in the report and never fails the run.
 
 ## The app
 
@@ -114,6 +123,7 @@ Only one run at a time (a concurrency group without cancelling), which enforces 
 pipeline/schedule/                 pure: Selection Sunday, what is due, what the issue should become
 pipeline/cli/scheduled.ts          the command; reuses runRefresh and runPublish
 pipeline/sources/github            the few issue and workflow calls
+pipeline/sources/sentry            the check-in
 ```
 
 ## Tests
@@ -122,11 +132,11 @@ pipeline/sources/github            the few issue and workflow calls
 - **The command with fakes:** nothing due makes no CBBD call and no write; a season simulated morning by morning from January 1 to March 31, with a held week, a dropped run and a missing box score on Selection Sunday, ends with the expected snapshots and at most one open issue; check-only writes nothing anywhere.
 - **App:** `getYears`, the default year and the label (several time zones), Start screen and dashboard; one e2e check with an unfinished year in the fake backend, at phone width.
 - **Rehearsal** on a throwaway local stack, through the command's own code with a fixed clock: an empty 2026 season, one weekly run, one that finds nothing due, one held and released.
-- **After the merge** (a workflow can't be started from GitHub before it is on `main`): *Check only* once, then watch the first scheduled run.
+- **After the merge** (a workflow can't be started from GitHub before it is on `main`): *Check only* once, then watch the first scheduled run. Then the Sentry alert rule and a test alert.
 
 ## The owner's part, before the merge
 
-Create the `team-stats` environment with the two secrets, limited to `main`. The PR text gives the exact clicks. If they are missing, the job opens the issue and says so.
+Create the `team-stats` environment with the two secrets and `SENTRY_DSN`, limited to `main`. The PR text gives the exact clicks. If they are missing, the job opens the issue and says so.
 
 ## Docs in this PR
 
