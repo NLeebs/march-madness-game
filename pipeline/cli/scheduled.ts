@@ -245,10 +245,11 @@ async function publishDue(due: Due, season: Season, write: boolean, now: Date): 
 const APRIL = 3;
 const DECEMBER = 11;
 
-/** Monthly outside the season, daily while it fails, and whenever someone only looks. */
+/** Monthly outside the season, daily while it fails, after a setup problem, and whenever someone only looks. */
 function isCheckDay(now: Date, write: boolean, open: OpenIssue | null): boolean {
   if (now.getUTCMonth() < APRIL) return false;
-  return !write || now.getUTCDate() === 5 || open?.key === CBBD_CHECK;
+  // A setup problem may have taken over the issue of a failing check, or hidden the check of the 5th.
+  return !write || now.getUTCDate() === 5 || open?.key === CBBD_CHECK || open?.key === SETUP;
 }
 
 async function offSeasonCheck(now: Date, season: Season): Promise<Run> {
