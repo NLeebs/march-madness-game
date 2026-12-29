@@ -1,12 +1,12 @@
-import type { TeamSeasonStatsSupabase } from "@/models/appStatsData";
+import type { TeamStatColumns } from "@/models/teamRegistry";
 import type { CbbdGame, CbbdTeam, CbbdTeamBoxScore } from "@/pipeline/sources/cbbd";
 import { boxScoreStats, type BoxScoreStats } from "./boxScoreStats";
 import { computeRatings, rankByValue, type TeamRating } from "./rpi";
 import { selectGames, type LeftOutGame } from "./selectGames";
 import { TransformError } from "./TransformError";
 
-/** The stat columns of `team_season_stats`. */
-export type TeamStatColumns = Omit<TeamSeasonStatsSupabase, "snapshot_id" | "team_id">;
+export type { TeamStatColumns };
+
 export type TeamSeasonStatsEntry = TeamStatColumns & { cbbdTeamId: number; gamesCounted: number };
 
 export interface TeamSeasonStatsInput {

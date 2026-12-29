@@ -22,3 +22,8 @@ export function isFinished(day: string, now: Date): boolean {
 export function lastFinishedDay(now: Date): string {
   return dayOf(now.getTime() - DAY_ENDS_MS - DAY_MS);
 }
+
+/** The US day a game belongs to: the day whose `endOfDay` is the first at or after its start. */
+export function usDay(startDate: string): string {
+  return dayOf(Date.parse(startDate) - DAY_ENDS_MS - 1);
+}

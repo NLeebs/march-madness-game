@@ -1,0 +1,254 @@
+[
+  {
+    "day": "2025-12-31",
+    "gamesCounted": 2208,
+    "minGames": 8,
+    "averages": {
+      "possessions": 69.627397,
+      "three_point_pct": 0.334148,
+      "two_point_pct": 0.516745,
+      "free_throw_pct": 0.715203,
+      "two_point_attempt_pct": 0.603022,
+      "offensive_rebound_pct": 0.309192,
+      "draw_foul_pct": 0.222452,
+      "defensive_rebound_pct": 0.688181,
+      "opp_three_point_pct": 0.336159,
+      "opp_two_point_pct": 0.519532,
+      "cause_turnover_pct": 0.151115,
+      "commit_foul_pct": 0.223364,
+      "rpi_rank": 183,
+      "schedule_strength_rank": 183
+    }
+  },
+  {
+    "day": "2026-01-04",
+    "gamesCounted": 2438,
+    "minGames": 10,
+    "averages": {
+      "possessions": 69.479452,
+      "three_point_pct": 0.334512,
+      "two_point_pct": 0.517016,
+      "free_throw_pct": 0.717518,
+      "two_point_attempt_pct": 0.602923,
+      "offensive_rebound_pct": 0.310077,
+      "draw_foul_pct": 0.222575,
+      "defensive_rebound_pct": 0.688126,
+      "opp_three_point_pct": 0.336099,
+      "opp_two_point_pct": 0.51883,
+      "cause_turnover_pct": 0.150567,
+      "commit_foul_pct": 0.223123,
+      "rpi_rank": 183,
+      "schedule_strength_rank": 183
+    }
+  },
+  {
+    "day": "2026-01-11",
+    "gamesCounted": 2780,
+    "minGames": 11,
+    "averages": {
+      "possessions": 69.331781,
+      "three_point_pct": 0.335027,
+      "two_point_pct": 0.516784,
+      "free_throw_pct": 0.718701,
+      "two_point_attempt_pct": 0.603575,
+      "offensive_rebound_pct": 0.309827,
+      "draw_foul_pct": 0.22277,
+      "defensive_rebound_pct": 0.68854,
+      "opp_three_point_pct": 0.336422,
+      "opp_two_point_pct": 0.51834,
+      "cause_turnover_pct": 0.149816,
+      "commit_foul_pct": 0.223214,
+      "rpi_rank": 183,
+      "schedule_strength_rank": 183
+    }
+  },
+  {
+    "day": "2026-01-18",
+    "gamesCounted": 3105,
+    "minGames": 13,
+    "averages": {
+      "possessions": 69.203836,
+      "three_point_pct": 0.336441,
+      "two_point_pct": 0.516973,
+      "free_throw_pct": 0.720156,
+      "two_point_attempt_pct": 0.603542,
+      "offensive_rebound_pct": 0.309362,
+      "draw_foul_pct": 0.223079,
+      "defensive_rebound_pct": 0.689011,
+      "opp_three_point_pct": 0.337756,
+      "opp_two_point_pct": 0.518233,
+      "cause_turnover_pct": 0.148756,
+      "commit_foul_pct": 0.223444,
+      "rpi_rank": 183,
+      "schedule_strength_rank": 183
+    }
+  },
+  {
+    "day": "2026-01-25",
+    "gamesCounted": 3444,
+    "minGames": 15,
+    "averages": {
+      "possessions": 69.021096,
+      "three_point_pct": 0.337003,
+      "two_point_pct": 0.516995,
+      "free_throw_pct": 0.721263,
+      "two_point_attempt_pct": 0.603715,
+      "offensive_rebound_pct": 0.308532,
+      "draw_foul_pct": 0.222693,
+      "defensive_rebound_pct": 0.690011,
+      "opp_three_point_pct": 0.338375,
+      "opp_two_point_pct": 0.517984,
+      "cause_turnover_pct": 0.148249,
+      "commit_foul_pct": 0.223055,
+      "rpi_rank": 183,
+      "schedule_strength_rank": 183
+    }
+  },
+  {
+    "day": "2026-02-01",
+    "gamesCounted": 3782,
+    "minGames": 15,
+    "averages": {
+      "possessions": 68.892329,
+      "three_point_pct": 0.337479,
+      "two_point_pct": 0.516921,
+      "free_throw_pct": 0.72211,
+      "two_point_attempt_pct": 0.60406,
+      "offensive_rebound_pct": 0.307959,
+      "draw_foul_pct": 0.222567,
+      "defensive_rebound_pct": 0.69066,
+      "opp_three_point_pct": 0.338764,
+      "opp_two_point_pct": 0.517723,
+      "cause_turnover_pct": 0.147764,
+      "commit_foul_pct": 0.222877,
+      "rpi_rank": 183,
+      "schedule_strength_rank": 183
+    }
+  },
+  {
+    "day": "2026-02-08",
+    "gamesCounted": 4119,
+    "minGames": 17,
+    "averages": {
+      "possessions": 68.783562,
+      "three_point_pct": 0.337471,
+      "two_point_pct": 0.5172,
+      "free_throw_pct": 0.722159,
+      "two_point_attempt_pct": 0.604192,
+      "offensive_rebound_pct": 0.307156,
+      "draw_foul_pct": 0.222403,
+      "defensive_rebound_pct": 0.691551,
+      "opp_three_point_pct": 0.338707,
+      "opp_two_point_pct": 0.517707,
+      "cause_turnover_pct": 0.147422,
+      "commit_foul_pct": 0.222658,
+      "rpi_rank": 183,
+      "schedule_strength_rank": 183
+    }
+  },
+  {
+    "day": "2026-02-15",
+    "gamesCounted": 4458,
+    "minGames": 19,
+    "averages": {
+      "possessions": 68.685753,
+      "three_point_pct": 0.337833,
+      "two_point_pct": 0.517655,
+      "free_throw_pct": 0.72254,
+      "two_point_attempt_pct": 0.60446,
+      "offensive_rebound_pct": 0.306318,
+      "draw_foul_pct": 0.222145,
+      "defensive_rebound_pct": 0.692455,
+      "opp_three_point_pct": 0.3392,
+      "opp_two_point_pct": 0.518077,
+      "cause_turnover_pct": 0.146932,
+      "commit_foul_pct": 0.222375,
+      "rpi_rank": 183,
+      "schedule_strength_rank": 183
+    }
+  },
+  {
+    "day": "2026-02-22",
+    "gamesCounted": 4806,
+    "minGames": 22,
+    "averages": {
+      "possessions": 68.597534,
+      "three_point_pct": 0.338499,
+      "two_point_pct": 0.51789,
+      "free_throw_pct": 0.722948,
+      "two_point_attempt_pct": 0.604973,
+      "offensive_rebound_pct": 0.305674,
+      "draw_foul_pct": 0.221997,
+      "defensive_rebound_pct": 0.693293,
+      "opp_three_point_pct": 0.339756,
+      "opp_two_point_pct": 0.518052,
+      "cause_turnover_pct": 0.146479,
+      "commit_foul_pct": 0.2222,
+      "rpi_rank": 183,
+      "schedule_strength_rank": 183
+    }
+  },
+  {
+    "day": "2026-03-01",
+    "gamesCounted": 5149,
+    "minGames": 23,
+    "averages": {
+      "possessions": 68.506849,
+      "three_point_pct": 0.338671,
+      "two_point_pct": 0.518227,
+      "free_throw_pct": 0.723781,
+      "two_point_attempt_pct": 0.605027,
+      "offensive_rebound_pct": 0.304784,
+      "draw_foul_pct": 0.22157,
+      "defensive_rebound_pct": 0.694296,
+      "opp_three_point_pct": 0.339863,
+      "opp_two_point_pct": 0.518219,
+      "cause_turnover_pct": 0.145967,
+      "commit_foul_pct": 0.221693,
+      "rpi_rank": 183,
+      "schedule_strength_rank": 183
+    }
+  },
+  {
+    "day": "2026-03-08",
+    "gamesCounted": 5467,
+    "minGames": 25,
+    "averages": {
+      "possessions": 68.461918,
+      "three_point_pct": 0.338438,
+      "two_point_pct": 0.518499,
+      "free_throw_pct": 0.724055,
+      "two_point_attempt_pct": 0.605167,
+      "offensive_rebound_pct": 0.304479,
+      "draw_foul_pct": 0.221271,
+      "defensive_rebound_pct": 0.694523,
+      "opp_three_point_pct": 0.339666,
+      "opp_two_point_pct": 0.518493,
+      "cause_turnover_pct": 0.145441,
+      "commit_foul_pct": 0.221452,
+      "rpi_rank": 183,
+      "schedule_strength_rank": 183
+    }
+  },
+  {
+    "day": "2026-03-15",
+    "gamesCounted": 5647,
+    "minGames": 25,
+    "averages": {
+      "possessions": 68.414521,
+      "three_point_pct": 0.337847,
+      "two_point_pct": 0.517833,
+      "free_throw_pct": 0.723951,
+      "two_point_attempt_pct": 0.60537,
+      "offensive_rebound_pct": 0.304416,
+      "draw_foul_pct": 0.221088,
+      "defensive_rebound_pct": 0.694151,
+      "opp_three_point_pct": 0.339403,
+      "opp_two_point_pct": 0.518389,
+      "cause_turnover_pct": 0.145077,
+      "commit_foul_pct": 0.221345,
+      "rpi_rank": 183,
+      "schedule_strength_rank": 183
+    }
+  }
+]

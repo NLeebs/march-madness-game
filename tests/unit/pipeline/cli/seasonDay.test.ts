@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { endOfDay, isFinished, lastFinishedDay } from "@/pipeline/cli/seasonDay";
+import { endOfDay, isFinished, lastFinishedDay, usDay } from "@/pipeline/cli/seasonDay";
 
 describe("endOfDay", () => {
   it.each([
@@ -30,5 +30,12 @@ describe("isFinished", () => {
   it("turns true at 10:00 UTC the next day", () => {
     expect(isFinished("2027-01-03", new Date("2027-01-04T09:59:59.999Z"))).toBe(false);
     expect(isFinished("2027-01-03", new Date("2027-01-04T10:00:00.000Z"))).toBe(true);
+  });
+});
+
+describe("usDay", () => {
+  it("counts a start up to 10:00 UTC to the day before", () => {
+    expect(usDay("2027-01-03T10:00:00.000Z")).toBe("2027-01-02");
+    expect(usDay("2027-01-03T10:00:00.001Z")).toBe("2027-01-03");
   });
 });

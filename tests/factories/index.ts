@@ -39,3 +39,4 @@ export {
 } from "./teamRegistry.factory";
 
 export { buildCbbdGame, buildCbbdBoxScore, buildCbbdBoxScorePair } from "./cbbd.factory";
+export * from "./snapshot.factory";
