@@ -171,7 +171,7 @@ export function parseStatusEnv(output: string): Record<string, string> {
   return result;
 }
 
-function isLocalHost(url: string): boolean {
+export function isLocalHost(url: string): boolean {
   const host = new URL(url).hostname;
   return host === "127.0.0.1" || host === "localhost";
 }

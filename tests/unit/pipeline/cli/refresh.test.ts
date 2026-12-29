@@ -560,3 +560,49 @@ describe("the quota lookup at the end", () => {
     expect(before).toBe("Snapshot s1 is published. The report follows.\n");
   });
 });
+
+describe("the local reference rows", () => {
+  const LOCAL: Target = { mode: "local", url: "http://127.0.0.1:54321", serviceKey: "k", projectRef: null };
+  let ensure: ReturnType<typeof vi.fn<() => Promise<void>>>;
+
+  beforeEach(() => {
+    ensure = vi.fn(async () => void world.calls.push("ensureLocalReference"));
+    world.deps.ensureLocalReference = ensure;
+    world.deps.target = LOCAL;
+  });
+
+  it("go in before anything is read, so an empty database can be planned", async () => {
+    world.registry.getYear.mockImplementation(async (year) => (ensure.mock.calls.length ? { id: "y2027", year } : null));
+
+    expect(await run({ local: true })).toBe(0);
+
+    expect(world.calls[0]).toBe("ensureLocalReference");
+  });
+
+  it("are never written in a dry run or on the hosted project", async () => {
+    await run({ local: true, write: false });
+    world.deps.target = HOSTED;
+    await run();
+
+    expect(ensure).not.toHaveBeenCalled();
+  });
+
+  it("fail the run without a claim that nothing was written", async () => {
+    ensure.mockRejectedValue(new Error("Failed to add local programs: boom"));
+
+    expect(await run({ local: true })).toBe(1);
+
+    expect(world.calls).toEqual([]);
+    expect(world.output()).toContain("**Failed.** Failed to add local programs: boom");
+    expect(world.output()).not.toContain("Nothing was written");
+  });
+
+  it("are asked for by a dry run on an empty local database", async () => {
+    world.registry.getConferences.mockResolvedValue([]);
+
+    expect(await run({ local: true, write: false })).toBe(1);
+
+    expect(world.output()).toContain("the local database is empty: run this command with --write first");
+    expect(world.calls).toEqual([]);
+  });
+});

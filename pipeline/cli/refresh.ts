@@ -13,7 +13,7 @@ import {
   type CheckResult,
   type SnapshotSummary,
 } from "@/pipeline/checks";
-import { draftPayload, liveSnapshot } from "@/pipeline/load";
+import { draftPayload, ensureLocalReference, liveSnapshot } from "@/pipeline/load";
 import {
   loadColourOverrides,
   loadLinkFile,
@@ -45,6 +45,8 @@ export interface RefreshDeps {
   target: Target;
   now: () => Date;
   print: (text: string) => void;
+  /** Adds the rows a fresh local database lacks. Used only for a local target with `--write`. */
+  ensureLocalReference?: () => Promise<void>;
 }
 
 /** What the report needs, filled in as the run gets there, so that a failure can still tell it. */
@@ -112,8 +114,9 @@ async function refresh(
   progress: Progress,
 ): Promise<Outcome> {
   const { season, write, final, draftOnly } = options;
-  const { registry, snapshots: repository, client } = deps;
+  const { registry, snapshots: repository, client, target } = deps;
   if (!isFinished(day, deps.now())) throw new Stop([`${day} isn't over: it ends at ${endOfDay(day)}`]);
+  if (target.mode === "local") await prepareLocal(write, deps, progress);
 
   const year = await registry.getYear(season);
   const snapshots = year === null ? [] : await repository.listSnapshots(year.id);
@@ -163,6 +166,17 @@ async function refresh(
   if (result.holds.length > 0) return { kind: "held", snapshotId };
   await repository.publish(snapshotId, final);
   return { kind: "published", snapshotId };
+}
+
+/** The one write before the checks: planning needs our conferences and programs. */
+async function prepareLocal(write: boolean, deps: RefreshDeps, progress: Progress): Promise<void> {
+  if (write) {
+    progress.writing = true;
+    await deps.ensureLocalReference?.();
+    progress.writing = false;
+  } else if ((await deps.registry.getConferences()).length === 0) {
+    throw new Stop(["the local database is empty: run this command with --write first"]);
+  }
 }
 
 /** What `--write` can't do for this season, found before any CBBD call. */
@@ -245,6 +259,7 @@ export async function main(argv: string[]): Promise<0 | 1 | 2> {
       target,
       now: () => new Date(),
       print,
+      ensureLocalReference: () => ensureLocalReference(target, supabase, options.season),
     });
   } catch (error) {
     print(failureText(error));
