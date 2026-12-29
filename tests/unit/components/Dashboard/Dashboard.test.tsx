@@ -1,18 +1,28 @@
 import "@testing-library/jest-dom/vitest";
 import React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
+interface FakeSelectProps {
+  value: string;
+  options: { label: string; value: string }[];
+  onValueChange: (value: string) => void;
+}
+
 // Pins which year the dashboard shows: the latest until the player picks one, then the pick.
+
+const YEARS = [
+  { id: "y1", year: 2024, statsAsOf: "2024-03-17", isComplete: true },
+  { id: "y2", year: 2025, statsAsOf: "2025-03-16", isComplete: true },
+];
+const UNFINISHED = { id: "y3", year: 2026, statsAsOf: "2026-01-04", isComplete: false };
+const years = vi.hoisted(() => ({ listed: [] as unknown[] }));
 
 vi.mock("@/src/hooks", () => ({
   useAuth: () => ({ user: { id: "u1" }, loading: false }),
   useProfile: () => ({ data: { username: "p" }, isLoading: false }),
   useYears: () => ({
-    data: [
-      { id: "y1", year: 2024 },
-      { id: "y2", year: 2025 },
-    ],
+    data: years.listed,
     isLoading: false,
   }),
 }));
@@ -26,11 +36,14 @@ vi.mock("@/src/components", () => {
     TabsContent: Pass,
     TabsList: Pass,
     TabsTrigger: Pass,
-    SelectField: ({ value, onValueChange }: { value: string; onValueChange: (v: string) => void }) => (
+    SelectField: ({ value, options, onValueChange }: FakeSelectProps) => (
       <select aria-label="year" value={value} onChange={(e) => onValueChange(e.target.value)}>
         <option value="" />
-        <option value="y1">2024</option>
-        <option value="y2">2025</option>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
       </select>
     ),
     UserStatsDashboard: ({ yearId }: { yearId: string }) => <div data-testid="user-stats">{yearId}</div>,
@@ -40,6 +53,9 @@ vi.mock("@/src/components", () => {
 
 import { Dashboard } from "@/src/components/Dashboard/Dashboard";
 
+beforeEach(() => {
+  years.listed = YEARS;
+});
 afterEach(cleanup);
 
 function shownYears() {
@@ -62,5 +78,14 @@ describe("Dashboard year", () => {
     expect(shownYears()).toEqual(["y1", "y1", "y1"]);
     rerender(<Dashboard />);
     expect(shownYears()).toEqual(["y1", "y1", "y1"]);
+  });
+
+  it("opens on the last complete year, and shows an unfinished one when picked", () => {
+    years.listed = [...YEARS, UNFINISHED];
+    render(<Dashboard />);
+    expect(shownYears()).toEqual(["y2", "y2", "y2"]);
+    expect(screen.getByRole("option", { name: "2026 (stats as of Jan 4)" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("year"), { target: { value: "y3" } });
+    expect(shownYears()).toEqual(["y3", "y3", "y3"]);
   });
 });

@@ -13,6 +13,7 @@ import {
   UserStatsDashboard,
 } from "@/src/components";
 import { SECONDARY_COLOR } from "@/src/constants";
+import { defaultYearId, yearLabel } from "@/src/functions/years";
 
 export const Dashboard = () => {
   // The player's pick; "" until they make one.
@@ -25,8 +26,7 @@ export const Dashboard = () => {
   );
   const { data: years, isLoading: isLoadingYears } = useYears();
 
-  const latestYearId = years?.length ? years[years.length - 1].id : "";
-  const selectedYearId = pickedYearId || latestYearId;
+  const selectedYearId = pickedYearId || defaultYearId(years);
 
   const handleSelectYear = (year: string) => {
     setPickedYearId(year);
@@ -50,13 +50,13 @@ export const Dashboard = () => {
             value={selectedYearId}
             options={
               years?.map((year) => ({
-                label: String(year.year),
+                label: yearLabel(year),
                 value: year.id,
               })) || []
             }
             onValueChange={handleSelectYear}
             containerClassName="mt-4"
-            selectClassName="w-36 bg-white"
+            selectClassName="w-60 bg-white"
           />
           <LineSpacer lineColor={SECONDARY_COLOR} />
           <Tabs

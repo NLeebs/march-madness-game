@@ -14,6 +14,7 @@ import {
   useTeamStatistics,
   useTournamentScoringRules,
 } from "@/src/hooks";
+import { defaultYearId, yearLabel } from "@/src/functions/years";
 
 export const StartScreen = () => {
   const phase = useSelector((state: RootState) => state.appState.phase);
@@ -27,7 +28,7 @@ export const StartScreen = () => {
     (state: RootState) => state.tournament.yearId
   );
   // The player's pick; "" until they make one. A new game (the tournament year clearing or
-  // changing) starts again from the latest year.
+  // changing) starts again from the default year.
   const [pickedYearId, setPickedYearId] = useState<string>("");
   const [pickFor, setPickFor] = useState(tournamentYearId);
   if (pickFor !== tournamentYearId) {
@@ -36,9 +37,8 @@ export const StartScreen = () => {
   }
 
   const { data: years, isLoading: isLoadingYears } = useYears();
-  const latestYearId = years?.length ? years[years.length - 1].id : "";
   // The pick wins over the tournament year, so a year already in the store never locks the select.
-  const selectedYearId = pickedYearId || tournamentYearId || latestYearId;
+  const selectedYearId = pickedYearId || tournamentYearId || defaultYearId(years);
 
   const {
     data: tournamentScoringRuleData,
@@ -86,11 +86,11 @@ export const StartScreen = () => {
           placeholder="Select Year"
           value={selectedYearId}
           options={
-            years?.map((year) => ({ label: String(year.year), value: year.id })) || []
+            years?.map((year) => ({ label: yearLabel(year), value: year.id })) || []
           }
           onValueChange={handleSelectYear}
           containerClassName="pr-4 pl-4 mb-8"
-          selectClassName="w-36 bg-white"
+          selectClassName="w-60 bg-white"
         />
       </div>
       <StartButton
