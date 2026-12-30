@@ -130,15 +130,12 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
 
-      # Cache miss: download Chromium and install its system dependencies.
+      # No --with-deps or install-deps: the runner image already has every library Chromium needs, and
+      # the extra fonts they add come from an Ubuntu mirror that can be slow enough to time the job out.
       - name: Install Playwright browser
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-
-      # Cache hit: the browser is restored, but system packages live outside the cache.
-      - name: Install Playwright system dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
+        timeout-minutes: 5
+        run: npx playwright install chromium
 
       # Next's recommended pattern: reuse the build cache, keyed on dependencies and sources.
       - name: Cache Next.js build
