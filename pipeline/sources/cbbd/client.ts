@@ -16,6 +16,8 @@ import {
 
 const BASE_URL = "https://api.collegebasketballdata.com";
 const RETRY_DELAYS_MS = [1000, 4000];
+/** Per attempt. Three attempts, twice over, must fit in the scheduled job's 20 minutes with room to report. */
+const TIMEOUT_MS = 60_000;
 const DEFAULT_MIN_REMAINING = 200;
 /** A season takes 3 pages of games and 5 of box scores. */
 const MAX_PAGES = 20;
@@ -52,6 +54,8 @@ export interface CbbdClientOptions {
   now?: () => Date;
   sleep?: (ms: number) => Promise<void>;
   minRemaining?: number;
+  /** How long one attempt may take, its body included. */
+  timeoutMs?: number;
   /** Told about a problem that doesn't stop the run. */
   warn?: (message: string) => void;
 }
@@ -114,6 +118,7 @@ export function createCbbdClient(options: CbbdClientOptions): CbbdClient {
     now = () => new Date(),
     sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
     minRemaining = DEFAULT_MIN_REMAINING,
+    timeoutMs = TIMEOUT_MS,
     warn = () => {},
   } = options;
   const apiKey = options.apiKey.trim();
@@ -177,6 +182,7 @@ export function createCbbdClient(options: CbbdClientOptions): CbbdClient {
       try {
         response = await fetchImpl(`${BASE_URL}/${path}`, {
           headers: { Authorization: `Bearer ${apiKey}` },
+          signal: AbortSignal.timeout(timeoutMs),
         });
         body = await response.text();
       } catch (caught) {

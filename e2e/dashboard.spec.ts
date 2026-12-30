@@ -74,7 +74,7 @@ test("signed-in dashboard shows both tabs and follows the year select @mobile-to
   await page.goto("/dashboard");
   await expect(page.getByText(`Welcome ${DASHBOARD_USERNAME}`)).toBeVisible();
 
-  // Latest year (2025) is selected by default.
+  // Latest complete year (2025) is selected by default.
   const yearSelect = page.getByText("Select a year").locator("..").getByRole("combobox");
   await expect(yearSelect).toHaveText("2025");
 

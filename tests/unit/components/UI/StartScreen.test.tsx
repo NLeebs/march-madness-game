@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import React from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import type { Middleware } from "@reduxjs/toolkit";
@@ -16,7 +16,14 @@ import type { ConferenceMap } from "@/models";
 const STATS: Record<string, ConferenceMap> = {
   y1: buildLeague().teamStats,
   y2: buildLeague().teamStats,
+  y3: buildLeague().teamStats,
 };
+
+interface FakeSelectProps {
+  value: string;
+  options: { label: string; value: string }[];
+  onValueChange: (value: string) => void;
+}
 
 // A tiny stand-in for the query cache: a hook returns data only once the test has "loaded" its
 // key, so the screen sees data arrive after it mounts, as with the real queries.
@@ -26,6 +33,8 @@ const cache = vi.hoisted(() => {
   let version = 0;
   return {
     loaded,
+    /** The unfinished season, listed only by the tests that need it. */
+    withUnfinished: false,
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -51,8 +60,11 @@ vi.mock("@/src/hooks", async () => {
       return {
         data: ready
           ? [
-              { id: "y1", year: 2024 },
-              { id: "y2", year: 2025 },
+              { id: "y1", year: 2024, statsAsOf: "2024-03-17", isComplete: true },
+              { id: "y2", year: 2025, statsAsOf: "2025-03-16", isComplete: true },
+              ...(cache.withUnfinished
+                ? [{ id: "y3", year: 2026, statsAsOf: "2026-01-04", isComplete: false }]
+                : []),
             ]
           : undefined,
         isLoading: !ready,
@@ -68,11 +80,14 @@ vi.mock("@/src/hooks", async () => {
 
 vi.mock("@/src/components/UI", () => ({
   StartButton: ({ yearId }: { yearId: string }) => <div data-testid="start-year">{yearId}</div>,
-  SelectField: ({ value, onValueChange }: { value: string; onValueChange: (v: string) => void }) => (
+  SelectField: ({ value, options, onValueChange }: FakeSelectProps) => (
     <select aria-label="year" value={value} onChange={(e) => onValueChange(e.target.value)}>
       <option value="" />
-      <option value="y1">2024</option>
-      <option value="y2">2025</option>
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
     </select>
   ),
 }));
@@ -118,6 +133,7 @@ const CONFIGURE = [
 afterEach(() => {
   cleanup();
   cache.loaded.clear();
+  cache.withUnfinished = false;
 });
 
 describe("StartScreen", () => {
@@ -169,5 +185,35 @@ describe("StartScreen", () => {
     expect(screen.getByTestId("start-year")).toHaveTextContent("y1");
     load("stats:y1");
     expect(actions).toEqual(["appState/loadingStarted", ...CONFIGURE]);
+  });
+
+  describe("with an unfinished season on the list", () => {
+    beforeEach(() => {
+      cache.withUnfinished = true;
+    });
+
+    it("opens on the last complete one and says how current the unfinished one is", () => {
+      setup();
+      load("years");
+      expect(screen.getByTestId("start-year")).toHaveTextContent("y2");
+      expect(screen.getByRole("option", { name: "2025" })).toBeInTheDocument();
+      expect(screen.getByRole("option", { name: "2026 (stats as of Jan 4)" })).toBeInTheDocument();
+    });
+
+    it("lets the player pick the unfinished one", () => {
+      const { actions } = setup();
+      load("years", "stats:y2");
+      actions.length = 0;
+      fireEvent.change(screen.getByLabelText("year"), { target: { value: "y3" } });
+      expect(screen.getByTestId("start-year")).toHaveTextContent("y3");
+      load("stats:y3");
+      expect(actions).toEqual(["appState/loadingStarted", ...CONFIGURE]);
+    });
+
+    it("keeps a tournament year that is already in the store", () => {
+      setup("y3");
+      load("years");
+      expect(screen.getByTestId("start-year")).toHaveTextContent("y3");
+    });
   });
 });

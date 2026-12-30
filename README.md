@@ -62,7 +62,7 @@ The first run also adds the conferences, programs, rounds and scoring rules the 
 
 ## Loading a season
 
-Team stats come from CollegeBasketballData.com. One command syncs the season's teams, computes the stats, checks them and publishes them:
+During the season this happens by itself: see [The weekly job](#the-weekly-job). By hand, team stats come from CollegeBasketballData.com with one command. It syncs the season's teams, computes the stats, checks them and publishes them:
 
 ```bash
 npm run stats:refresh -- --season 2027                                    # dry run: checks everything, writes nothing
@@ -87,6 +87,21 @@ npm run stats:refresh -- --season 2027 --write --local                    # loca
 - **A new Division I school** gets a placeholder logo, `public/team-logos/<slug>.png`. Replace that file with the real logo.
 - **API calls:** a run uses about 12 of the free key's 1,000 a month. Responses are kept for the day in `.cache/cbbd/`; `--refresh` fetches them again.
 
+### The weekly job
+
+The GitHub Actions workflow *Team stats* wakes up every morning at 11:17 UTC and publishes what is due: the stats of December 31, of every Sunday, and of Selection Sunday as the season's final snapshot (or of a later day, if you published one by hand before the final was out). On other mornings it does nothing. Whatever fails or is held is tried again the next morning. From April on it checks once a month that CBBD's data can still be read, and in December that nothing would stop the coming season.
+
+- **The issue "Team stats job needs attention"** opens when a problem lasts until a second morning (at once when the job can't tell what is due, or when the off-season check fails). It says what is wrong and what you can do, always shows the latest report, and closes itself once the problem is over.
+- **By hand:** Actions, *Team stats*, *Run workflow*:
+  - *Run what is due*: the same as every morning.
+  - *Check only*: shows what it would do; writes nothing.
+  - *Release a held draft*: publishes the draft whose snapshot id the issue shows. The id changes every morning, so take it from the issue, not from an email.
+- **A red run** means that the job couldn't report: it didn't start, or the issue couldn't be read or written. A refused release is red too.
+- **If the job stops running**, Sentry's cron monitor `team-stats-job` sends an alert after two missed days. GitHub may have switched the schedule off: Actions, *Team stats*, *Enable workflow*.
+- **Settings:** the GitHub environment `team-stats` (only for `main`) holds the secrets `CBBD_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` and the variable `SENTRY_DSN`.
+
+`npm run stats:scheduled` is the job's command; without `--write` it is *Check only*.
+
 Design and roadmap: [`docs/TEAM-STATS-PIPELINE.md`](docs/TEAM-STATS-PIPELINE.md).
 
 ## Scripts
@@ -104,6 +119,7 @@ Design and roadmap: [`docs/TEAM-STATS-PIPELINE.md`](docs/TEAM-STATS-PIPELINE.md)
 | `npm run db:types` | Regenerate `types/database.ts` from the local database |
 | `npm run stats:refresh` | Load a season's team stats ([Loading a season](#loading-a-season)) |
 | `npm run stats:report` / `stats:publish` | Read a stats snapshot / publish a held one |
+| `npm run stats:scheduled` | What the weekly job runs ([The weekly job](#the-weekly-job)); shows what is due without `--write` |
 | `npm run stats:sync-teams` | Compare or sync only a season's teams |
 
 ## Testing

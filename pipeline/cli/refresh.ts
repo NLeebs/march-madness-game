@@ -61,6 +61,13 @@ interface Progress {
   snapshotId?: string;
 }
 
+export interface RefreshResult {
+  code: 0 | 1 | 2;
+  outcome: Outcome;
+  /** The report, as printed. */
+  report: string;
+}
+
 /** Ends the run before any write. */
 class Stop extends Error {
   constructor(readonly problems: string[]) {
@@ -75,6 +82,11 @@ class Stop extends Error {
  * would be) held; 1 when the run stopped or failed, or a dry run that `--write` would refuse.
  */
 export async function runRefresh(options: RefreshOptions, deps: RefreshDeps): Promise<0 | 1 | 2> {
+  return (await refreshWithResult(options, deps)).code;
+}
+
+/** `runRefresh` for a caller that also needs to know how the run ended. */
+export async function refreshWithResult(options: RefreshOptions, deps: RefreshDeps): Promise<RefreshResult> {
   const { target, client, print } = deps;
   const day = options.day ?? lastFinishedDay(deps.now());
   const progress: Progress = { checks: null, sync: null, asked: false, writing: false, done: [] };
@@ -91,8 +103,18 @@ export async function runRefresh(options: RefreshOptions, deps: RefreshDeps): Pr
   }
   const calls = progress.asked ? { used: client.billableCalls(), remaining: await callsLeft(client) } : null;
   const { season, final } = options;
-  print(renderRefreshReport({ outcome, target, season, day, final, checks: progress.checks, sync: progress.sync, calls }));
-  return exitCode(outcome);
+  const report = renderRefreshReport({
+    outcome,
+    target,
+    season,
+    day,
+    final,
+    checks: progress.checks,
+    sync: progress.sync,
+    calls,
+  });
+  print(report);
+  return { code: exitCode(outcome), outcome, report };
 }
 
 function outcomeOf(error: unknown, { writing, done, snapshotId }: Progress): Outcome {

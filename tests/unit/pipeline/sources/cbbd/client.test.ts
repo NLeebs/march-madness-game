@@ -327,6 +327,31 @@ describe("createCbbdClient", () => {
       expect(sleeps).toEqual([1000, 4000]);
     });
 
+    it("gives up on a server that never answers, with a fresh time limit for each attempt", async () => {
+      const signals: (AbortSignal | null | undefined)[] = [];
+      const hanging = vi.fn(
+        (_input: string | URL | Request, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            const signal = init?.signal;
+            signals.push(signal);
+            signal?.addEventListener("abort", () => reject(signal.reason));
+          }),
+      );
+
+      const error = await rejection(client(hanging, { timeoutMs: 20 }).info());
+
+      expect(error.message).toMatch(/^Failed to fetch CBBD info \(network\): .*timeout/);
+      expect(new Set(signals).size).toBe(3);
+    });
+
+    it("limits every request by default", async () => {
+      const fetch = fakeApi();
+
+      await client(fetch).info();
+
+      expect(fetch.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
+    });
+
     it("does not retry a 429 and says when the limit resets", async () => {
       const fetch = fakeApi({ queue: [() => json({ message: "Monthly limit" }, 429)] });
       const cbbd = await reservedTeams(fetch);
