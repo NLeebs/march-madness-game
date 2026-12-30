@@ -5,6 +5,7 @@ import {
   type RegistryConference,
   type RegistryProgram,
   type RegistryTeam,
+  type School,
   type ScoringRules,
   type SyncSeasonTeamsPayload,
   type SyncSeasonTeamsResult,
@@ -128,6 +129,26 @@ export class TeamRegistryRepository {
         program_id !== null && conference?.key ? [[program_id, conference.key] as const] : [],
       ),
     );
+  }
+
+  /** The schools of the latest season that has teams, by name. */
+  async getLatestSchools(): Promise<School[]> {
+    const failed = (reason: string) => new Error(`Failed to fetch the latest schools: ${reason}`);
+    const { data: years, error } = await this.supabase.from("years").select("id").order("year", { ascending: false });
+    if (error) throw failed(error.message);
+
+    for (const { id } of years) {
+      const teams = await readAllPages((from, to) =>
+        this.supabase.from("teams").select("name, programs(slug)").eq("year_id", id).order("id").range(from, to),
+      ).catch((cause: Error) => {
+        throw failed(cause.message);
+      });
+      if (teams.length === 0) continue;
+      return teams
+        .flatMap(({ name, programs: program }) => (program ? [{ slug: program.slug, name }] : []))
+        .sort((a, b) => a.name.localeCompare(b.name, "en"));
+    }
+    return [];
   }
 
   /** Applies one season's changes in one transaction; returns how many rows each part changed. */

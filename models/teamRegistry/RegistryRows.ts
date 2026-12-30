@@ -5,6 +5,12 @@ type ProgramRow = PublicTables["programs"]["Row"];
 type ConferenceRow = PublicTables["conferences"]["Row"];
 type TeamRow = PublicTables["teams"]["Row"];
 
+/** A school with a team, under the name it plays with. */
+export interface School {
+  slug: string;
+  name: string;
+}
+
 /** What a new season's `tournament_scoring_rules` row says. */
 export interface ScoringRules {
   description: string;

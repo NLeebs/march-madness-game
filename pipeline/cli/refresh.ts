@@ -30,7 +30,7 @@ import { callsLeft, hasChanges, readAndPlan, type PlannedSeason, type SyncDeps }
 import { parseRefreshArgs, type RefreshOptions, type Target } from "./target";
 
 export interface RefreshDeps {
-  registry: SyncDeps["repository"] & Pick<TeamRegistryRepository, "ensureSeason">;
+  registry: SyncDeps["repository"] & Pick<TeamRegistryRepository, "ensureSeason" | "getLatestSchools">;
   snapshots: Pick<TeamStatSnapshotRepository, keyof TeamStatSnapshotRepository>;
   client: Pick<
     CbbdClient,

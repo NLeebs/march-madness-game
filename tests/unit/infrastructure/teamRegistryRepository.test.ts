@@ -220,6 +220,52 @@ describe("TeamRegistryRepository.ensureSeason", () => {
   });
 });
 
+describe("TeamRegistryRepository.getLatestSchools", () => {
+  const YEARS = rows([{ id: "y2027" }, { id: "y2026" }]);
+  const team = (name: string, slug: string | null) => ({ name, programs: slug === null ? null : { slug } });
+
+  it("gives the slug and name of the latest season's teams, by name", async () => {
+    const { repository, queries } = setup({
+      years: [YEARS],
+      teams: [rows([team("Yale", "yale"), team("San José State", "san-jos-state"), team("Loose", null)])],
+    });
+
+    expect(await repository.getLatestSchools()).toEqual([
+      { slug: "san-jos-state", name: "San José State" },
+      { slug: "yale", name: "Yale" },
+    ]);
+    expect(queries.years.order).toHaveBeenCalledWith("year", { ascending: false });
+    expect(queries.teams.eq).toHaveBeenCalledExactlyOnceWith("year_id", "y2027");
+  });
+
+  it("passes over a later season that has no teams yet", async () => {
+    const { repository, queries } = setup({ years: [YEARS], teams: [rows([]), rows([team("Yale", "yale")])] });
+
+    expect(await repository.getLatestSchools()).toEqual([{ slug: "yale", name: "Yale" }]);
+    expect(queries.teams.eq).toHaveBeenLastCalledWith("year_id", "y2026");
+  });
+
+  it("is empty without any teams", async () => {
+    expect(await setup({ years: [YEARS], teams: [rows([]), rows([])] }).repository.getLatestSchools()).toEqual([]);
+  });
+
+  it("reads every page", async () => {
+    const full = Array.from({ length: 1000 }, (_, i) => team(`School ${i}`, `school-${i}`));
+    const { repository } = setup({ years: [YEARS], teams: [rows(full), rows([team("Yale", "yale")])] });
+
+    expect(await repository.getLatestSchools()).toHaveLength(1001);
+  });
+
+  it.each<[string, Record<string, Result[]>]>([
+    ["years", { years: [BOOM] }],
+    ["teams", { years: [YEARS], teams: [BOOM] }],
+  ])("throws when the %s can't be read", async (_table, tables) => {
+    await expect(setup(tables).repository.getLatestSchools()).rejects.toThrow(
+      /^Failed to fetch the latest schools: .*boom$/,
+    );
+  });
+});
+
 describe("TeamRegistryRepository.syncSeasonTeams", () => {
   const payload: SyncSeasonTeamsPayload = {
     year: 2027,

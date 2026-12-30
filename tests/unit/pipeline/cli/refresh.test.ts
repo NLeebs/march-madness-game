@@ -139,6 +139,7 @@ function setup() {
       calls.push("ensureSeason");
       return { id: `y${year}`, created: false };
     }),
+    getLatestSchools: vi.fn(async () => []),
     getPreviousConferences: vi.fn(async () => new Map<string, string>()),
     syncSeasonTeams: vi.fn(async (payload: SyncSeasonTeamsPayload) => {
       calls.push("syncSeasonTeams");

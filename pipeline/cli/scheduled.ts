@@ -5,7 +5,7 @@
 import { appendFileSync } from "node:fs";
 import { TeamRegistryRepository } from "@/infrastructure/db/TeamRegistryRepository";
 import { TeamStatSnapshotRepository } from "@/infrastructure/db/TeamStatSnapshotRepository";
-import type { SnapshotInfo } from "@/models/teamRegistry";
+import type { School, SnapshotInfo } from "@/models/teamRegistry";
 import { loadColourOverrides, loadLinkFile, loadLogoSlugs } from "@/pipeline/registry";
 import { loadScoringRules } from "@/pipeline/load";
 import {
@@ -39,6 +39,8 @@ export interface Season {
   release(run: { snapshot: string; final: boolean; write: boolean }): Promise<{ code: 0 | 1; report: string }>;
   /** Returns the report; throws on a problem. */
   checkCbbd(season: number, day: string): Promise<string>;
+  /** Those of the latest season that has teams. */
+  schools(): Promise<School[]>;
 }
 
 export interface ScheduledDeps {
@@ -336,6 +338,7 @@ export function createSeason(deps: Omit<RefreshDeps, "print">): Season {
       return { code, report: printed.join("\n") };
     },
     checkCbbd: (season, day) => checkCbbd(client, season, day),
+    schools: () => registry.getLatestSchools(),
   };
 }
 

@@ -62,6 +62,7 @@ function setup() {
     now: "2027-01-05T11:17:00.000Z",
     snapshots: [snapshot()],
     issue: null as { number: number; body: string } | null,
+    schools: [{ slug: "duke", name: "Duke" }],
   };
   const comments: string[] = [];
   const log = <Args extends unknown[], T>(name: string, value: (...args: Args) => T) =>
@@ -79,6 +80,7 @@ function setup() {
       report: "REPORT released",
     })),
     checkCbbd: log("checkCbbd", (_season: number, _day: string) => "REPORT check"),
+    schools: vi.fn<Season["schools"]>(async () => state.schools),
   };
   const github = {
     findOpenIssue: log("findOpenIssue", () => state.issue),
@@ -576,10 +578,14 @@ describe("a season, morning by morning", () => {
 
 describe("createSeason", () => {
   type SeasonDeps = Parameters<typeof createSeason>[0];
+  const SCHOOLS = [{ slug: "yale", name: "Yale" }];
   const open = (snapshots: SnapshotInfo[], yearExists = true) => {
     const publish = vi.fn(async () => {});
     const season = createSeason({
-      registry: { getYear: async (year: number) => (yearExists ? { id: `y${year}`, year } : null) },
+      registry: {
+        getYear: async (year: number) => (yearExists ? { id: `y${year}`, year } : null),
+        getLatestSchools: async () => SCHOOLS,
+      },
       snapshots: {
         listSnapshots: async () => snapshots,
         getSnapshot: async (id: string) => snapshots.find((entry) => entry.id === id) ?? null,
@@ -594,6 +600,10 @@ describe("createSeason", () => {
   it("has no snapshots without a years row", async () => {
     expect(await open([snapshot()], false).season.snapshotsOf(2027)).toEqual([]);
     expect(await open([snapshot()]).season.snapshotsOf(2027)).toHaveLength(1);
+  });
+
+  it("reads the latest season's schools", async () => {
+    expect(await open([]).season.schools()).toEqual(SCHOOLS);
   });
 
   it("releases through stats:publish and returns its report", async () => {
