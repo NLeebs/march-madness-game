@@ -58,7 +58,7 @@ npx supabase start
 npm run stats:refresh -- --local --season 2026 --day 2026-03-15 --write
 ```
 
-The first run also adds the conferences, programs, rounds and scoring rules the game needs. Then point the two `NEXT_PUBLIC_SUPABASE_*` variables and `SUPABASE_SERVICE_ROLE_KEY` at the local stack (`npx supabase status -o env`).
+The first run also adds the conferences, programs and rounds the game needs. Then point the two `NEXT_PUBLIC_SUPABASE_*` variables and `SUPABASE_SERVICE_ROLE_KEY` at the local stack (`npx supabase status -o env`).
 
 ## Loading a season
 
@@ -80,11 +80,11 @@ npm run stats:refresh -- --season 2027 --write --local                    # loca
   npm run stats:publish -- --snapshot <id> --write --confirm-project <ref>
   ```
 
-- **Stopped** means the data can't be used (for example a team without a logo or colour). No stats are saved, so there is nothing to publish: fix what the report names and run it again.
+- **Stopped** means the data can't be used (for example a team without a mascot or main colour). No stats are saved, so there is nothing to publish: fix what the report names and run it again.
 - **`--draft-only`** saves a draft without publishing. **`--final`** marks the season's last snapshot, which can't be changed later: any missing game holds it, and `stats:publish --final` refuses a draft with missing games that wasn't held for them.
-- **A season's teams freeze** at its first published snapshot: names, logos and colours no longer change after that.
-- **Hosted writes for a new season** need its `years` row, which a database job creates on January 1.
-- **A new Division I school** gets a placeholder logo, `public/team-logos/<slug>.png`. Replace that file with the real logo.
+- **A season's teams freeze** at its first published snapshot: names, colours and conferences no longer change after that.
+- **A new season creates itself:** the first `--write` run from January 1, 10:00 UTC, adds the season and its scoring rules. On the hosted project any other season that isn't there yet is refused, so a typo can't create one. A local database takes any season.
+- **A new Division I school** is playable at once and shows a basketball until it has a logo. Add the logo as `public/team-logos/<school>.png`, with the exact file name the report or the "Admin to-do" issue shows: a PNG of 250x250 with a transparent background, under 20 KB. No code changes; a cached basketball can take a few hours to go away.
 - **API calls:** a run uses about 12 of the free key's 1,000 a month. Responses are kept for the day in `.cache/cbbd/`; `--refresh` fetches them again.
 
 ### The weekly job
@@ -92,11 +92,12 @@ npm run stats:refresh -- --season 2027 --write --local                    # loca
 The GitHub Actions workflow *Team stats* wakes up every morning at 11:17 UTC and publishes what is due: the stats of December 31, of every Sunday, and of Selection Sunday as the season's final snapshot (or of a later day, if you published one by hand before the final was out). On other mornings it does nothing. Whatever fails or is held is tried again the next morning. From April on it checks once a month that CBBD's data can still be read, and in December that nothing would stop the coming season.
 
 - **The issue "Team stats job needs attention"** opens when a problem lasts until a second morning (at once when the job can't tell what is due, or when the off-season check fails). It says what is wrong and what you can do, always shows the latest report, and closes itself once the problem is over.
+- **The issue "Admin to-do"** is your to-do list. The part between the two hidden markers is the job's: it adds a school without a logo (with one comment, so you get one email) and ticks it once its file is on `main`. Everything else in the issue is yours to edit; the job never changes it. If you close the issue, it comes back only for a school that wasn't listed before.
 - **By hand:** Actions, *Team stats*, *Run workflow*:
   - *Run what is due*: the same as every morning.
   - *Check only*: shows what it would do; writes nothing.
   - *Release a held draft*: publishes the draft whose snapshot id the issue shows. The id changes every morning, so take it from the issue, not from an email.
-- **A red run** means that the job couldn't report: it didn't start, or the issue couldn't be read or written. A refused release is red too.
+- **A red run** means that the job couldn't report: it didn't start, or an issue couldn't be read or written. A refused release is red too.
 - **If the job stops running**, Sentry's cron monitor `team-stats-job` sends an alert after two missed days. GitHub may have switched the schedule off: Actions, *Team stats*, *Enable workflow*.
 - **Settings:** the GitHub environment `team-stats` (only for `main`) holds the secrets `CBBD_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` and the variable `SENTRY_DSN`.
 
