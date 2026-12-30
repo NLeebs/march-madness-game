@@ -89,7 +89,7 @@ npm run stats:refresh -- --season 2027 --write --local                    # loca
 
 ### The weekly job
 
-The GitHub Actions workflow *Team stats* wakes up every morning at 11:17 UTC and publishes what is due: the stats of December 31, of every Sunday, and of Selection Sunday as the season's final snapshot. On other mornings it does nothing. Whatever fails or is held is tried again the next morning. From April on it checks once a month that CBBD's data can still be read, and in December that nothing would stop the coming season.
+The GitHub Actions workflow *Team stats* wakes up every morning at 11:17 UTC and publishes what is due: the stats of December 31, of every Sunday, and of Selection Sunday as the season's final snapshot (or of a later day, if you published one by hand before the final was out). On other mornings it does nothing. Whatever fails or is held is tried again the next morning. From April on it checks once a month that CBBD's data can still be read, and in December that nothing would stop the coming season.
 
 - **The issue "Team stats job needs attention"** opens when a problem lasts until a second morning (at once when the job can't tell what is due, or when the off-season check fails). It says what is wrong and what you can do, always shows the latest report, and closes itself once the problem is over.
 - **By hand:** Actions, *Team stats*, *Run workflow*:

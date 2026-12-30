@@ -52,7 +52,7 @@ A pure function of the time and the season's snapshots. Days are US days as in `
 - **Selection Sunday** = the Sunday before the third Thursday of March. Checked against 2022-2026 (Mar 13, 12, 17, 16, 15); 2027 gives March 14.
 - **The due day** is Selection Sunday once `D` has reached it, and it is due as *final*. Before that it is the latest of December 31 and the Sundays after it that is not later than `D`.
 - **It is done** when the season has a published CBBD snapshot of that day or later; for the final, when the season has a final snapshot of any source. Drafts don't count.
-- After Selection Sunday the final stays due until it exists, however long that takes.
+- After Selection Sunday the final stays due until it exists, however long that takes. If a manual refresh has published a later day by then, the final is due for that day instead: step 5 refuses stats older than the live ones. It counts the same games, because only regular season games count.
 
 Only the latest due day matters: missed weeks are not made up, because each snapshot covers the whole season so far.
 
@@ -73,7 +73,7 @@ One command, `npm run stats:scheduled` (hosted only, same target rules and `--co
 **By hand:** "Run workflow" on GitHub offers three actions:
 - *Run what is due*: the same as the schedule.
 - *Check only*: the same without writing. It never touches the issue.
-- *Release a held draft*: takes the snapshot id from the issue and runs step 5's `stats:publish` with all its refusals. It passes `--final` when the draft's day is that season's Selection Sunday. Afterwards it works out again what is due, and closes the issue only if nothing is.
+- *Release a held draft*: takes the snapshot id from the issue and runs step 5's `stats:publish` with all its refusals. It passes `--final` when the draft's day is that season's Selection Sunday or later. Afterwards it works out again what is due, and closes the issue only if nothing is.
 
 Only one run at a time (a concurrency group without cancelling), which enforces step 5's rule against overlapping writes.
 

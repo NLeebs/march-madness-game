@@ -397,6 +397,15 @@ describe("--release", () => {
     expect(world.season.release).toHaveBeenCalledWith({ snapshot: HELD_ID, final: true, write: true });
   });
 
+  it("makes a draft of a day after Selection Sunday the final one too", async () => {
+    world.state.now = "2027-03-19T11:17:00.000Z";
+    world.state.snapshots = [draft({ asOf: "2027-03-16" }), snapshot({ asOf: "2027-03-16" })];
+
+    await run({ release: HELD_ID });
+
+    expect(world.season.release).toHaveBeenCalledWith({ snapshot: HELD_ID, final: true, write: true });
+  });
+
   it("leaves the issue open while a later day is due", async () => {
     world.state.now = "2027-01-12T11:17:00.000Z";
     world.state.snapshots = [draft()];

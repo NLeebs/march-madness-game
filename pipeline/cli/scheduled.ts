@@ -294,7 +294,7 @@ async function releaseDraft(id: string, write: boolean, deps: ScheduledDeps): Pr
   }
   const { code, report } = await season.release({
     snapshot: id,
-    final: draft.asOf === selectionSunday(draft.year),
+    final: draft.asOf >= selectionSunday(draft.year),
     write,
   });
   print(report);

@@ -1,5 +1,6 @@
 import type { SnapshotInfo } from "@/models/teamRegistry";
 import { endOfDay, lastFinishedDay } from "@/pipeline/cli/seasonDay";
+import { liveSnapshot } from "@/pipeline/load";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SUNDAY = 0;
@@ -49,7 +50,11 @@ export function whatIsDue(now: Date, snapshots: SnapshotInfo[]): Due | null {
       // A final one is the season's last word, whatever its source or day.
       isFinal || (!due.final && status === "published" && source === "cbbd" && asOf >= due.day),
   );
-  return done ? null : due;
+  if (done) return null;
+  // Stats older than the live ones are refused, so after a manual refresh of a later day the final
+  // is of that day. It counts the same games: none after Selection Sunday is a regular season one.
+  const live = liveSnapshot(snapshots);
+  return due.final && live && live.asOf > due.day ? { ...due, day: live.asOf } : due;
 }
 
 /** The day ended less than 24 hours ago, so this morning's run is its first try. */

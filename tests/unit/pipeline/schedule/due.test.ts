@@ -74,6 +74,26 @@ describe("whatIsDue", () => {
     expect(whatIsDue(now, [snapshot("2027-03-14")])).toEqual({ season: 2027, day: "2027-03-14", final: true });
     expect(whatIsDue(now, [snapshot("2027-03-14", { isFinal: true })])).toBeNull();
   });
+
+  // The refresh refuses a day before the live snapshot's, so Selection Sunday's final can't be made any more.
+  it("is the final of the live snapshot's day when that is after Selection Sunday", () => {
+    const now = at("2027-03-18 11:17");
+    const heldFinal = snapshot("2027-03-14", { status: "draft", publishedAt: null });
+    expect(whatIsDue(now, [heldFinal, snapshot("2027-03-16"), snapshot("2027-03-07")])).toEqual({
+      season: 2027,
+      day: "2027-03-16",
+      final: true,
+    });
+  });
+
+  it("is still Selection Sunday's final with only a draft of a later day", () => {
+    const draft = snapshot("2027-03-16", { status: "draft", publishedAt: null });
+    expect(whatIsDue(at("2027-03-18 11:17"), [draft, snapshot("2027-03-07")])).toEqual({
+      season: 2027,
+      day: "2027-03-14",
+      final: true,
+    });
+  });
 });
 
 describe("isFirstMorning", () => {
