@@ -1,5 +1,5 @@
-// What the team stats job runs every morning: publishes what is due and reports lasting problems
-// in one GitHub issue. Without --write it only shows what it would do.
+// What the team stats job runs every morning: publishes what is due, reports lasting problems in one
+// GitHub issue, and keeps the owner's to-do list in another. Without --write it only shows what it would do.
 // Spec: docs/superpowers/specs/2026-12-29-team-stats-step6-design.md
 // Run: npm run stats:scheduled -- [--release <snapshot id>] [--write] [--confirm-project <ref>]
 import { appendFileSync } from "node:fs";
@@ -11,8 +11,10 @@ import { loadScoringRules } from "@/pipeline/load";
 import {
   CBBD_CHECK,
   decideIssue,
+  decideTodo,
   isFirstMorning,
   latestDueDay,
+  missingLogos,
   readIssueKey,
   redact,
   selectionSunday,
@@ -51,6 +53,8 @@ export interface ScheduledDeps {
   github: GithubClient | null;
   /** Null when Sentry took it, otherwise what went wrong. */
   checkIn: () => Promise<string | null>;
+  /** The program slugs that have a logo file. */
+  logoSlugs: () => ReadonlySet<string>;
   secrets: string[];
   runUrl: string | null;
   /** Writes to the log and the job summary. */
@@ -59,7 +63,7 @@ export interface ScheduledDeps {
 
 /**
  * Returns 0 when the job did its work or could report why not, so that GitHub's own failure email
- * comes only when nothing else tells the owner: the issue couldn't be read or written, or the
+ * comes only when nothing else tells the owner: an issue couldn't be read or written, or the
  * draft they asked for wasn't released.
  */
 export async function runScheduled(options: ScheduledOptions, deps: ScheduledDeps): Promise<0 | 1> {
@@ -75,7 +79,16 @@ export async function runScheduled(options: ScheduledOptions, deps: ScheduledDep
 }
 
 async function showWhatIsDue(deps: ScheduledDeps): Promise<0> {
-  printResult(await work(false, null, deps), deps.print);
+  const run = await work(false, null, deps);
+  printResult(run, deps.print);
+  if (run.season) {
+    const missing = missingLogos(await run.season.schools(), deps.logoSlugs());
+    deps.print(
+      missing.length > 0
+        ? `Schools without a logo: ${missing.map(({ name }) => name).join(", ")}`
+        : "Every school has its logo.",
+    );
+  }
   return 0;
 }
 
@@ -109,10 +122,39 @@ async function doWhatIsDue(deps: ScheduledDeps): Promise<0 | 1> {
   } catch (error) {
     print(failureText(error));
   }
+  let todoFailed = false;
+  // Without the database the problem issue tells the owner already.
+  if (run.season) {
+    try {
+      await keepTodo(github, run.season, deps);
+    } catch (error) {
+      print(failureText(error));
+      todoFailed = true;
+    }
+  }
   if (issueFailed) return 1;
   const notSent = await deps.checkIn();
   if (notSent) print(`No check-in sent to Sentry: ${notSent}`);
-  return 0;
+  return todoFailed ? 1 : 0;
+}
+
+/** Keeps the job's part of the "Admin to-do" issue: which schools still need a logo. */
+async function keepTodo(github: GithubClient, season: Season, { logoSlugs, secrets, print }: ScheduledDeps): Promise<void> {
+  // Cleaned before the comparison, or a cleaned name would look like a change every morning.
+  const schools = (await season.schools()).map((school) => ({ ...school, name: redact(school.name, secrets) }));
+  const issue = await github.findTodo();
+  const action = decideTodo(issue, schools, logoSlugs());
+  if (action.kind === "create") {
+    await github.createTodo(redact(action.body, secrets));
+    print("Created the to-do issue.");
+  } else if (issue && action.kind === "update") {
+    if (action.reopen) await github.reopenIssue(issue.number);
+    await github.updateIssue(issue.number, redact(action.body, secrets));
+    if (action.comment) await github.comment(issue.number, redact(action.comment, secrets));
+    print(`Updated the to-do issue ${issue.number}.`);
+  } else if (issue && action.kind === "broken") {
+    print(`Left the to-do issue ${issue.number} alone: ${action.reason}.`);
+  }
 }
 
 async function readOpenIssue(github: GithubClient): Promise<OpenIssue | null> {
@@ -160,6 +202,8 @@ interface Run {
   result: RunResult;
   /** What to show below a fine result; a problem has its own. */
   report?: string;
+  /** The opened season; missing when the database can't be read. */
+  season?: Season;
 }
 
 function printResult({ result, report }: Run, print: (text: string) => void): void {
@@ -194,9 +238,9 @@ async function work(write: boolean, open: OpenIssue | null, deps: ScheduledDeps)
       },
     };
   }
-  if (due) return publishDue(due, season, write, now);
-  if (isCheckDay(now, write, open)) return offSeasonCheck(now, season);
-  return { result: { kind: "fine", message: nothingDue(latestDueDay(now)) } };
+  if (due) return { ...(await publishDue(due, season, write, now)), season };
+  if (isCheckDay(now, write, open)) return { ...(await offSeasonCheck(now, season)), season };
+  return { result: { kind: "fine", message: nothingDue(latestDueDay(now)) }, season };
 }
 
 function nothingDue({ season, day, final }: Due): string {
@@ -373,6 +417,7 @@ export async function main(argv: string[]): Promise<0 | 1> {
       },
       github: options.write ? githubClient(env) : null,
       checkIn: () => sendCheckIn(env.SENTRY_DSN),
+      logoSlugs: () => loadLogoSlugs(),
       secrets,
       runUrl: runUrlOf(env),
       print,
