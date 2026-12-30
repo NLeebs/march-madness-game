@@ -6,6 +6,15 @@ const nextConfig = {
   // Always define the flag so an unset value is inlined as "" and the e2e-only
   // store exposure is compiled out of production builds.
   env: { NEXT_PUBLIC_E2E: process.env.NEXT_PUBLIC_E2E ?? "" },
+  // A school without a logo file shows a basketball. A fallback applies only after the files in
+  // public/ are checked, so it can never hide a real logo.
+  async rewrites() {
+    return {
+      beforeFiles: [],
+      afterFiles: [],
+      fallback: [{ source: "/team-logos/:slug.png", destination: "/placeholder-team-logo.png" }],
+    };
+  },
 };
 
 // Browser reports go to /monitoring (tunnel set in instrumentation-client.ts). In Vercel builds
