@@ -86,7 +86,7 @@ it("passes a complete snapshot, with a line for every check", () => {
   expect({ stops, holds, missingGames }).toEqual({ stops: [], holds: [], missingGames: 0 });
   expect(lines.map((line) => line.name)).toEqual([
     "Values in range",
-    "Logo, mascot and main colour",
+    "Mascot and main colour",
     "Same teams as CBBD",
     "Missing games",
     "Games counted",
@@ -213,15 +213,15 @@ describe("stops", () => {
     expect(stops).toEqual(message ? [expect.stringMatching(message)] : []);
   });
 
-  it.each(["no logo", "no mascot", "no primary colour"] as const)("a team with %s", (issue) => {
+  it.each(["no mascot", "no primary colour"] as const)("a team with %s", (issue) => {
     const { stops, lines } = check({ changes: { needsAttention: [{ school: "Birch", issue }] } });
 
     expect(stops).toEqual([`Birch: ${issue}`]);
-    expect(lines.find((line) => line.name === "Logo, mascot and main colour")?.passed).toBe(false);
+    expect(lines.find((line) => line.name === "Mascot and main colour")?.passed).toBe(false);
   });
 
-  it.each(["near-white primary colour", "colours swapped for readability", "placeholder logo"] as const)(
-    "not for a team with a %s",
+  it.each(["near-white primary colour", "colours swapped for readability", "no logo file"] as const)(
+    "not for a team with this: %s",
     (issue) => {
       expect(check({ changes: { needsAttention: [{ school: "Birch", issue }] } }).stops).toEqual([]);
     },

@@ -6,7 +6,7 @@ import { appendFileSync } from "node:fs";
 import { TeamRegistryRepository } from "@/infrastructure/db/TeamRegistryRepository";
 import { TeamStatSnapshotRepository } from "@/infrastructure/db/TeamStatSnapshotRepository";
 import type { SnapshotInfo } from "@/models/teamRegistry";
-import { loadColourOverrides, loadLinkFile, loadLogoFile, placeholderLogos } from "@/pipeline/registry";
+import { loadColourOverrides, loadLinkFile, loadLogoSlugs } from "@/pipeline/registry";
 import {
   CBBD_CHECK,
   decideIssue,
@@ -232,7 +232,7 @@ async function publishDue(due: Due, season: Season, write: boolean, now: Date): 
     case "stopped":
       return problem(
         `The job can't make ${stats}. Nothing was written, and players keep the last good ones.`,
-        `${retry} If the report names something to fix, such as a missing logo, colour or link, fix that.`,
+        `${retry} If the report names something to fix, such as a missing colour or link, fix that.`,
         report,
       );
     case "failed":
@@ -262,7 +262,7 @@ async function offSeasonCheck(now: Date, season: Season): Promise<Run> {
         summary: "The off-season check of the CBBD data failed. No published stats are affected.",
         advice:
           "The job checks again every morning and closes this issue once it passes. If it lasts, CBBD's API has " +
-          "probably changed, or a new school lacks a logo or colour: fix what the report names before January 1.",
+          "probably changed, or a new school lacks a colour: fix what the report names before January 1.",
         report,
         opensNow: true,
       },
@@ -355,15 +355,13 @@ export async function main(argv: string[]): Promise<0 | 1> {
       openSeason: () => {
         const client = cbbdClient(false);
         const { target, supabase } = connect(options, print);
-        const logoFile = loadLogoFile();
         return createSeason({
           registry: new TeamRegistryRepository(supabase),
           snapshots: new TeamStatSnapshotRepository(supabase),
           client,
           linkFile: loadLinkFile(),
           colourOverrides: loadColourOverrides(),
-          logoFile,
-          placeholderLogos: placeholderLogos(logoFile),
+          logoSlugs: loadLogoSlugs(),
           target,
           now: () => new Date(),
         });

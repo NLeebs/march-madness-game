@@ -113,87 +113,47 @@ describe("TeamRegistryRepository lists", () => {
   });
 });
 
-describe("TeamRegistryRepository.getPreviousSeason", () => {
-  const years = rows([
-    { id: "y2025", year: 2025 },
-    { id: "y2026", year: 2026 },
-  ]);
-  const team = (year: number, program_id: string | null, team_logo: string | null, key: string | null) => ({
-    year_id: `y${year}`,
+describe("TeamRegistryRepository.getPreviousConferences", () => {
+  const team = (program_id: string | null, key: string | null) => ({
     program_id,
-    team_logo,
     conferences: key === null ? null : { key },
   });
 
-  it("takes the latest logo a program has, from any earlier year, whatever order the rows come in", async () => {
+  it("takes each program's conference from the latest earlier year", async () => {
     const { repository, queries } = setup({
-      years: [years],
-      teams: [
-        rows([
-          team(2026, "duke", "/duke-new.png", "acc"),
-          team(2025, "duke", "/duke-old.png", "acc"),
-          team(2026, "iowa", null, "bigTen"),
-          team(2025, "iowa", "/iowa.png", "bigTen"),
-          team(2026, "utah", null, "big12"),
-        ]),
-      ],
+      years: [rows({ id: "y2026" })],
+      teams: [rows([team("ucla", "bigTen"), team("independent", null), team(null, "acc")])],
     });
 
-    const { logos } = await repository.getPreviousSeason(2027);
-
-    expect(logos).toEqual(
-      new Map([
-        ["duke", "/duke-new.png"],
-        ["iowa", "/iowa.png"],
-      ]),
-    );
+    expect(await repository.getPreviousConferences(2027)).toEqual(new Map([["ucla", "bigTen"]]));
     expect(queries.years.lt).toHaveBeenCalledWith("year", 2027);
-    expect(queries.teams.in).toHaveBeenCalledWith("year_id", ["y2025", "y2026"]);
+    expect(queries.years.order).toHaveBeenCalledWith("year", { ascending: false });
+    expect(queries.years.limit).toHaveBeenCalledWith(1);
+    expect(queries.teams.eq).toHaveBeenCalledWith("year_id", "y2026");
     expect(queries.teams.order).toHaveBeenCalledWith("id");
   });
 
-  it("takes conferences from the latest earlier year only", async () => {
-    const { repository } = setup({
-      years: [years],
-      teams: [
-        rows([
-          team(2026, "ucla", null, "bigTen"),
-          team(2025, "ucla", null, "pac12"),
-          team(2025, "hartford", null, "americaEast"),
-          team(2026, "independent", null, null),
-          team(2026, null, "/loose.png", "acc"),
-        ]),
-      ],
-    });
-
-    expect((await repository.getPreviousSeason(2027)).conferences).toEqual(new Map([["ucla", "bigTen"]]));
-  });
-
   it("reads every page of teams", async () => {
-    const full = Array.from({ length: 1000 }, (_, i) => team(2025, `p${i}`, "/x.png", "acc"));
-    const { repository } = setup({
-      years: [years],
-      teams: [rows(full), rows([team(2026, "duke", "/duke.png", "acc")])],
-    });
+    const full = Array.from({ length: 1000 }, (_, i) => team(`p${i}`, "acc"));
+    const { repository } = setup({ years: [rows({ id: "y2026" })], teams: [rows(full), rows([team("duke", "acc")])] });
 
-    const { logos, conferences } = await repository.getPreviousSeason(2027);
-
-    expect(logos.size).toBe(1001);
-    expect(conferences).toEqual(new Map([["duke", "acc"]]));
+    expect((await repository.getPreviousConferences(2027)).size).toBe(1001);
   });
 
   it("is empty with no earlier year, without reading teams", async () => {
-    const { repository, from } = setup({ years: [rows([])] });
+    const { repository, from } = setup({ years: [rows(null)] });
 
-    expect(await repository.getPreviousSeason(2023)).toEqual({ logos: new Map(), conferences: new Map() });
+    expect(await repository.getPreviousConferences(2023)).toEqual(new Map());
     expect(from).not.toHaveBeenCalledWith("teams");
   });
 
   it("throws on error", async () => {
-    await expect(setup({ years: [BOOM] }).repository.getPreviousSeason(2027)).rejects.toThrow("Failed to read rows: boom");
-    await expect(setup({ years: [years], teams: [BOOM] }).repository.getPreviousSeason(2027)).rejects.toThrow(
-      "Failed to read rows: boom",
+    await expect(setup({ years: [BOOM] }).repository.getPreviousConferences(2027)).rejects.toThrow(
+      "Failed to fetch the previous year: boom",
     );
+    await expect(
+      setup({ years: [rows({ id: "y2026" })], teams: [BOOM] }).repository.getPreviousConferences(2027),
+    ).rejects.toThrow("Failed to read rows: boom");
   });
 });
 

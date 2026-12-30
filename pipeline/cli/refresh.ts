@@ -17,11 +17,9 @@ import { draftPayload, ensureLocalReference, liveSnapshot } from "@/pipeline/loa
 import {
   loadColourOverrides,
   loadLinkFile,
-  loadLogoFile,
-  placeholderLogos,
+  loadLogoSlugs,
   type ColourOverrides,
   type LinkFile,
-  type LogoFile,
 } from "@/pipeline/registry";
 import { renderRefreshReport, type Outcome, type SyncReport } from "@/pipeline/report";
 import type { CbbdClient } from "@/pipeline/sources/cbbd";
@@ -40,8 +38,7 @@ export interface RefreshDeps {
   >;
   linkFile: LinkFile;
   colourOverrides: ColourOverrides;
-  logoFile: LogoFile;
-  placeholderLogos: ReadonlySet<string>;
+  logoSlugs: ReadonlySet<string>;
   target: Target;
   now: () => Date;
   print: (text: string) => void;
@@ -274,15 +271,13 @@ export async function main(argv: string[]): Promise<0 | 1 | 2> {
     const options = parseRefreshArgs(argv);
     const client = cbbdClient(options.refresh);
     const { target, supabase } = connect(options, print);
-    const logoFile = loadLogoFile();
     return await runRefresh(options, {
       registry: new TeamRegistryRepository(supabase),
       snapshots: new TeamStatSnapshotRepository(supabase),
       client,
       linkFile: loadLinkFile(),
       colourOverrides: loadColourOverrides(),
-      logoFile,
-      placeholderLogos: placeholderLogos(logoFile),
+      logoSlugs: loadLogoSlugs(),
       target,
       now: () => new Date(),
       print,

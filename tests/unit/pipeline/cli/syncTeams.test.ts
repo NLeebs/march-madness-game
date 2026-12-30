@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SyncSeasonTeamsPayload, SyncSeasonTeamsResult } from "@/models/teamRegistry";
 import { main, runSync, type SyncDeps } from "@/pipeline/cli/syncTeams";
 import type { SyncOptions } from "@/pipeline/cli/target";
-import { loadColourOverrides, loadLinkFile, loadLogoFile, placeholderLogos, planSeason } from "@/pipeline/registry";
+import { loadColourOverrides, loadLinkFile, loadLogoSlugs, planSeason } from "@/pipeline/registry";
 import type { RegistryTeam } from "@/pipeline/registry";
 import { CbbdError, createCbbdClient, type CbbdClient } from "@/pipeline/sources/cbbd";
 import { buildRegistryConferences, buildRegistryPrograms, buildRegistryTeams } from "@/tests/factories";
@@ -25,8 +25,7 @@ vi.mock("@/pipeline/sources/cbbd", async (importOriginal) => {
 
 const linkFile = loadLinkFile();
 const colourOverrides = loadColourOverrides();
-const logoFile = loadLogoFile();
-const logos = { logoFile, placeholderLogos: placeholderLogos(logoFile) };
+const logoSlugs = loadLogoSlugs();
 
 function options(overrides: Partial<SyncOptions> = {}): SyncOptions {
   return { season: 2027, local: false, write: false, refresh: false, confirmProject: null, ...overrides };
@@ -40,10 +39,7 @@ function fakeRepository() {
     ["y2026", buildRegistryTeams()],
     ["y2027", []],
   ]);
-  const previous = {
-    logos: new Map(buildRegistryTeams().map((team) => [team.program_id!, team.team_logo!])),
-    conferences: new Map(buildRegistryTeams().map((team) => [team.program_id!, team.conference_id!.slice(11)])),
-  };
+  const previous = new Map(buildRegistryTeams().map((team) => [team.program_id!, team.conference_id!.slice(11)]));
 
   function apply(payload: SyncSeasonTeamsPayload): SyncSeasonTeamsResult {
     const conferenceIds = new Map(payload.conference_links.map((l) => [l.conference_id, l.cbbd_conference_id]));
@@ -80,7 +76,7 @@ function fakeRepository() {
     getPrograms: vi.fn(async () => programs),
     getConferences: vi.fn(async () => conferences),
     getTeams: vi.fn(async (yearId: string) => teams.get(yearId)!),
-    getPreviousSeason: vi.fn(async () => previous),
+    getPreviousConferences: vi.fn(async () => previous),
     syncSeasonTeams: vi.fn(async (payload: SyncSeasonTeamsPayload) => apply(payload)),
   };
 }
@@ -115,7 +111,7 @@ function setup() {
   const repository = fakeRepository();
   const client = fakeClient();
   const printed: string[] = [];
-  const deps: SyncDeps = { repository, client, linkFile, colourOverrides, ...logos, print: (text) => void printed.push(text) };
+  const deps: SyncDeps = { repository, client, linkFile, colourOverrides, logoSlugs, print: (text) => void printed.push(text) };
   return { repository, client, deps, output: () => printed.join("\n") };
 }
 
@@ -141,7 +137,6 @@ describe("runSync", () => {
 
   it("writes the planned payload once", async () => {
     const { repository, deps, output } = setup();
-    const { logos: latestLogos, conferences } = await repository.getPreviousSeason();
     const { payload } = planSeason({
       season: 2027,
       yearExists: true,
@@ -149,13 +144,12 @@ describe("runSync", () => {
       programs: buildRegistryPrograms(),
       conferences: buildRegistryConferences(),
       teams: [],
-      latestLogos,
-      previousConferences: conferences,
+      previousConferences: await repository.getPreviousConferences(),
       cbbdTeams: teams2027,
       cbbdConferences,
       linkFile,
       colourOverrides,
-      ...logos,
+      logoSlugs,
     });
 
     expect(await runSync(options({ write: true }), deps)).toBe(0);

@@ -62,44 +62,31 @@ export class TeamRegistryRepository {
     );
   }
 
-  /**
-   * What earlier seasons say about each program (by id): its latest logo from any of them,
-   * and its conference key in the latest one.
-   */
-  async getPreviousSeason(
-    year: number,
-  ): Promise<{ logos: Map<string, string>; conferences: Map<string, string> }> {
-    const logos = new Map<string, string>();
-    const conferences = new Map<string, string>();
-    const years = await readAllPages((from, to) =>
-      this.supabase.from("years").select("id, year").lt("year", year).order("year").range(from, to),
-    );
-    if (years.length === 0) return { logos, conferences };
+  /** Program id -> its conference key in the latest season before `year`. */
+  async getPreviousConferences(year: number): Promise<Map<string, string>> {
+    const { data: previous, error } = await this.supabase
+      .from("years")
+      .select("id")
+      .lt("year", year)
+      .order("year", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error("Failed to fetch the previous year: " + error.message);
+    if (!previous) return new Map();
 
     const teams = await readAllPages((from, to) =>
       this.supabase
         .from("teams")
-        .select("year_id, program_id, team_logo, conferences(key)")
-        .in(
-          "year_id",
-          years.map(({ id }) => id),
-        )
+        .select("program_id, conferences(key)")
+        .eq("year_id", previous.id)
         .order("id")
         .range(from, to),
     );
-    const yearOf = new Map(years.map(({ id, year: value }) => [id, value]));
-    const latestYear = Math.max(...yearOf.values());
-    const logoYears = new Map<string, number>();
-    for (const { year_id, program_id, team_logo, conferences: conference } of teams) {
-      const teamYear = yearOf.get(year_id);
-      if (program_id === null || teamYear === undefined) continue;
-      if (team_logo !== null && teamYear > (logoYears.get(program_id) ?? -Infinity)) {
-        logos.set(program_id, team_logo);
-        logoYears.set(program_id, teamYear);
-      }
-      if (teamYear === latestYear && conference?.key) conferences.set(program_id, conference.key);
-    }
-    return { logos, conferences };
+    return new Map(
+      teams.flatMap(({ program_id, conferences: conference }) =>
+        program_id !== null && conference?.key ? [[program_id, conference.key] as const] : [],
+      ),
+    );
   }
 
   /** Applies one season's changes in one transaction; returns how many rows each part changed. */

@@ -3,7 +3,8 @@ import type { CbbdConference, CbbdTeam } from "@/pipeline/sources/cbbd";
 import { expandHexColour, isNearWhite, normaliseColour, pickTeamColours, placeCbbdColours } from "./colours";
 import { linkConferences, linkPrograms, RegistryError } from "./link";
 import type { ConferenceLinks, ProgramLinks } from "./link";
-import type { ColourOverrides, LinkFile, LogoFile, RegistryConference, RegistryProgram, RegistryTeam } from "./types";
+import { logoPath } from "./logos";
+import type { ColourOverrides, LinkFile, RegistryConference, RegistryProgram, RegistryTeam } from "./types";
 
 export interface SeasonInput {
   season: number;
@@ -15,25 +16,20 @@ export interface SeasonInput {
   conferences: RegistryConference[];
   /** This season's rows. */
   teams: RegistryTeam[];
-  /** Program id -> its latest `team_logo` before this season. */
-  latestLogos: Map<string, string>;
   /** Program id -> our conference key in the latest season before this one. */
   previousConferences: Map<string, string>;
   cbbdTeams: CbbdTeam[];
   cbbdConferences: CbbdConference[];
   linkFile: LinkFile;
   colourOverrides: ColourOverrides;
-  /** Program slug -> logo, for a program with no logo in this season's row or an earlier one. */
-  logoFile: LogoFile;
-  /** The logo paths that still hold the placeholder image. */
-  placeholderLogos: ReadonlySet<string>;
+  /** The program slugs that have a logo file. */
+  logoSlugs: ReadonlySet<string>;
 }
 
 type DetailField = "mascot" | "primary_color" | "secondary_color";
 
 type AttentionIssue =
-  | "no logo"
-  | "placeholder logo"
+  | "no logo file"
   | "no primary colour"
   | "no mascot"
   | "colours swapped for readability"
@@ -69,8 +65,9 @@ export interface SeasonChanges {
   /** Frozen season only: CBBD teams with no row this season. */
   cbbdOnly: string[];
   /**
-   * What a snapshot will need, judged on the values after the write. In a frozen season only what
-   * its rows lack, or have the placeholder logo for.
+   * What a snapshot will need, judged on the values after the write, and the schools without a
+   * logo file, which show the basketball. In a frozen season only what
+   * its rows lack and the missing logo files.
    */
   needsAttention: { school: string; issue: AttentionIssue }[];
   /** Open season only: teams that keep our colours instead of CBBD's, whether or not this run writes them. */
@@ -168,10 +165,10 @@ function checkSeasonData({ teams, cbbdTeams }: SeasonInput): void {
 
 /**
  * An override must be able to apply: to a program of ours, to one this season's sync creates, or
- * in another season to a school in the logo file (Le Moyne joined Division I in 2023-24).
+ * in another season to a school with a logo file (Le Moyne joined Division I in 2023-24).
  */
-function checkOverrideSlugs({ programs, colourOverrides, logoFile }: SeasonInput, entries: SeasonEntry[]): void {
-  const slugs = new Set([...[...programs, ...entries].map(({ slug }) => slug), ...Object.keys(logoFile)]);
+function checkOverrideSlugs({ programs, colourOverrides, logoSlugs }: SeasonInput, entries: SeasonEntry[]): void {
+  const slugs = new Set([...[...programs, ...entries].map(({ slug }) => slug), ...logoSlugs]);
   for (const slug of Object.keys(colourOverrides)) {
     if (!slugs.has(slug)) throw new RegistryError(`colour overrides: "${slug}" is not one of our program slugs`);
   }
@@ -266,9 +263,9 @@ function compareFrozenSeason(input: SeasonInput, entries: SeasonEntry[], changes
     }
   }
 
-  for (const { row } of entries) {
+  for (const { row, slug } of entries) {
     if (!row) continue;
-    for (const issue of missingDetails(row, input.placeholderLogos)) {
+    for (const issue of missingDetails(row, input.logoSlugs.has(slug))) {
       changes.needsAttention.push({ school: row.name, issue });
     }
   }
@@ -294,7 +291,7 @@ function planOpenSeason(input: SeasonInput, entries: SeasonEntry[], { payload, c
       ...details,
       ...(override && { primary_color: override.primary, secondary_color: override.secondary }),
       conference_id: conference.id,
-      team_logo: row?.team_logo ?? (program && input.latestLogos.get(program.id)) ?? input.logoFile[slug] ?? null,
+      team_logo: logoPath(slug),
     };
 
     if (!program) {
@@ -333,7 +330,7 @@ function planOpenSeason(input: SeasonInput, entries: SeasonEntry[], { payload, c
     if (!row || differs(row, values)) {
       payload.teams.push(program ? { program_id: program.id, ...values } : { cbbd_team_id: team.id, ...values });
     }
-    const issues = issuesOf(values, !override && entry.coloursSwapped, input.placeholderLogos);
+    const issues = issuesOf(values, !override && entry.coloursSwapped, input.logoSlugs.has(slug));
     for (const issue of issues) changes.needsAttention.push({ school, issue });
   }
 
@@ -393,23 +390,22 @@ function differs(row: RegistryTeam, values: TeamValues): boolean {
 function issuesOf(
   values: TeamValues,
   coloursSwapped: boolean,
-  placeholderLogos: ReadonlySet<string>,
+  hasLogoFile: boolean,
 ): AttentionIssue[] {
-  const issues = missingDetails(values, placeholderLogos);
+  const issues = missingDetails(values, hasLogoFile);
   const primary = expandHexColour(values.primary_color);
   if (coloursSwapped) issues.push("colours swapped for readability");
   if (primary !== null && isNearWhite(primary)) issues.push("near-white primary colour");
   return issues;
 }
 
-/** What the game can't show a team without, and a logo that is still the placeholder. */
+/** What the game can't show a team without, and a missing logo file. */
 function missingDetails(
-  { team_logo, primary_color, mascot }: Pick<TeamValues, "team_logo" | "primary_color" | "mascot">,
-  placeholderLogos: ReadonlySet<string>,
+  { primary_color, mascot }: Pick<TeamValues, "primary_color" | "mascot">,
+  hasLogoFile: boolean,
 ): AttentionIssue[] {
   const issues: AttentionIssue[] = [];
-  if (team_logo === null) issues.push("no logo");
-  else if (placeholderLogos.has(team_logo)) issues.push("placeholder logo");
+  if (!hasLogoFile) issues.push("no logo file");
   if (expandHexColour(primary_color) === null) issues.push("no primary colour");
   if (mascot === null) issues.push("no mascot");
   return issues;

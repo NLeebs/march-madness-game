@@ -190,12 +190,12 @@ describe("a day that is due", () => {
   });
 
   it("is reported even when the refresh itself crashes", async () => {
-    world.season.refresh.mockRejectedValueOnce(new Error("no logo file"));
+    world.season.refresh.mockRejectedValueOnce(new Error("no link file"));
 
     expect(await run()).toBe(0);
 
     expect(readIssueKey(world.state.issue?.body ?? "")).toBe("2027-01-03");
-    expect(world.state.issue?.body).toContain("no logo file");
+    expect(world.state.issue?.body).toContain("no link file");
   });
 });
 
@@ -256,7 +256,7 @@ describe("the off-season check", () => {
 
   it("isn't forgotten when an outage takes its issue over", async () => {
     world.state.now = "2027-12-05T11:17:00.000Z";
-    world.season.refresh.mockResolvedValue(stopped("New School: no logo"));
+    world.season.refresh.mockResolvedValue(stopped("New School: no mascot"));
     await run();
     world.state.now = "2027-12-06T11:17:00.000Z";
     world.season.snapshotsOf.mockRejectedValueOnce(new Error("the database is down"));
@@ -267,7 +267,7 @@ describe("the off-season check", () => {
     await run();
 
     expect(readIssueKey(world.state.issue?.body ?? "")).toBe("cbbd-check");
-    expect(world.state.issue?.body).toContain("New School: no logo");
+    expect(world.state.issue?.body).toContain("New School: no mascot");
   });
 
   it("in December tries the coming season instead, without writing", async () => {
@@ -288,12 +288,12 @@ describe("the off-season check", () => {
 
   it("in December reports only what stops a season", async () => {
     world.state.now = "2027-12-05T11:17:00.000Z";
-    world.season.refresh.mockResolvedValueOnce(stopped("New School: no logo"));
+    world.season.refresh.mockResolvedValueOnce(stopped("New School: no mascot"));
 
     expect(await run()).toBe(0);
 
     expect(readIssueKey(world.state.issue?.body ?? "")).toBe("cbbd-check");
-    expect(world.state.issue?.body).toContain("New School: no logo");
+    expect(world.state.issue?.body).toContain("New School: no mascot");
   });
 });
 

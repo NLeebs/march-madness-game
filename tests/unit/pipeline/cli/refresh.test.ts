@@ -133,7 +133,7 @@ function setup() {
       calls.push("getTeams");
       return teams;
     }),
-    getPreviousSeason: vi.fn(async () => ({ logos: new Map<string, string>(), conferences: new Map<string, string>() })),
+    getPreviousConferences: vi.fn(async () => new Map<string, string>()),
     syncSeasonTeams: vi.fn(async (payload: SyncSeasonTeamsPayload) => {
       calls.push("syncSeasonTeams");
       programs = [
@@ -205,8 +205,7 @@ function setup() {
     client,
     linkFile: { conferences: { acc: 2 }, programs: {} },
     colourOverrides: {},
-    logoFile: { alder: "/team-logos/a.png", birch: "/team-logos/b.png", cedar: "/team-logos/c.png" },
-    placeholderLogos: new Set(["/team-logos/c.png"]),
+    logoSlugs: new Set(["alder", "birch"]),
     target: HOSTED,
     now: () => NOW,
     print: (text) => void printed.push(text),
@@ -235,6 +234,10 @@ type World = ReturnType<typeof setup>;
 /** Alder and Birch's last game loses a box score: 1 of 12 games is more than 1%. */
 function loseABoxScore({ cbbd }: World) {
   cbbd.boxScores = cbbd.boxScores.slice(0, -1);
+}
+
+function withoutMascot({ cbbd }: World) {
+  cbbd.teams = cbbd.teams.map((team) => (team.school === "Alder" ? { ...team, mascot: null } : team));
 }
 
 let world: World;
@@ -266,7 +269,7 @@ describe("a run that writes", () => {
     expect(readStoredChecks(payload.checks)).toMatchObject({ gamesCounted: 12, holds: [] });
     expect(output()).toContain("**Published.**");
     expect(output()).toContain("- Snapshot: s1");
-    expect(output()).toContain("- Cedar: placeholder logo");
+    expect(output()).toContain("- Cedar: no logo file");
     expect(output()).toContain("## Team sync (open, written)");
     expect(output()).toContain("used this run: 4, left this month: 980");
     expect(output()).not.toContain("secret-key");
@@ -492,7 +495,7 @@ describe("a dry run", () => {
 
 describe("a run that stops writes nothing", () => {
   it.each<[string, (world: World) => void, string]>([
-    ["a team without a logo", ({ deps }) => (deps.logoFile = {}), "- Alder: no logo"],
+    ["a team without a mascot", withoutMascot, "- Alder: no mascot"],
     [
       "contradictory games",
       ({ cbbd }) => (cbbd.games = [...GAMES, GAMES[0]]),
@@ -521,7 +524,7 @@ describe("a run that stops writes nothing", () => {
   });
 
   it("with the team sync's report when it was planned", async () => {
-    world.deps.logoFile = {};
+    withoutMascot(world);
 
     await run();
 
