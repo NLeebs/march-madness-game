@@ -19,7 +19,6 @@ const localReferenceSchema = z.strictObject({
   ),
   /** `points` is null for the round nobody scores in, the champion. */
   rounds: z.array(z.strictObject({ name: z.string(), points: z.number().int().positive().nullable() })),
-  scoringRules: z.strictObject({ description: z.string(), version: z.string() }),
   programs: z.array(z.strictObject({ slug: z.string(), name: z.string(), cbbd_team_id: z.number().int() })),
 });
 
@@ -32,14 +31,10 @@ export function loadLocalReference(path: string = LOCAL_REFERENCE_PATH): LocalRe
 
 /**
  * Adds what a fresh local stack needs before a season can be planned and played: conferences,
- * programs, rounds with their points, and the season's year and scoring rules. Only absent rows
- * are added; nothing is changed. Refuses anything but a local database.
+ * programs, and rounds with their points. The season itself is the refresh's to create. Only
+ * absent rows are added; nothing is changed. Refuses anything but a local database.
  */
-export async function ensureLocalReference(
-  target: Target,
-  supabase: SupabaseClient<Database>,
-  season: number,
-): Promise<void> {
+export async function ensureLocalReference(target: Target, supabase: SupabaseClient<Database>): Promise<void> {
   if (target.mode !== "local" || !isLocalHost(target.url)) {
     throw new Error("the reference rows are only for a local database");
   }
@@ -66,7 +61,6 @@ export async function ensureLocalReference(
   if (newPrograms.length > 0) check("programs", await supabase.from("programs").insert(newPrograms));
 
   await ensureRounds(reference, supabase);
-  await ensureYear(reference, supabase, season);
 }
 
 async function ensureRounds({ rounds }: LocalReference, supabase: SupabaseClient<Database>): Promise<void> {
@@ -89,29 +83,6 @@ async function ensureRounds({ rounds }: LocalReference, supabase: SupabaseClient
   });
   if (newScoring.length > 0) {
     check("round points", await supabase.from("tournament_round_scoring").insert(newScoring));
-  }
-}
-
-async function ensureYear(
-  { scoringRules }: LocalReference,
-  supabase: SupabaseClient<Database>,
-  season: number,
-): Promise<void> {
-  const findYear = async () => {
-    const years = await readAllPages((from, to) =>
-      supabase.from("years").select("id, year").order("id").range(from, to),
-    );
-    return years.find((row) => row.year === season);
-  };
-  if (!(await findYear())) check("years", await supabase.from("years").insert([{ year: season }]));
-
-  const year = await findYear();
-  const rules = await readAllPages((from, to) =>
-    supabase.from("tournament_scoring_rules").select("year_id").order("id").range(from, to),
-  );
-  if (year && !rules.some((row) => row.year_id === year.id)) {
-    const row = { year_id: year.id, ...scoringRules };
-    check("scoring rules", await supabase.from("tournament_scoring_rules").insert([row]));
   }
 }
 

@@ -36,7 +36,7 @@ export function callsSection({ used, remaining }: { used: number; remaining: num
 export function syncSections({ season, frozen, yearExists, changes, result }: SyncReport): string[] {
   return [
     summary(changes),
-    yearExists ? "" : `\`--write\` needs the ${season} years row (created January 1 by stats.add_current_year()).`,
+    yearExists ? "" : `There is no ${season} season yet: \`stats:refresh --write\` creates it once it is the current one.`,
     section("Links", linkCounts(changes)),
     section("New programs", changes.newPrograms.map(schoolInConference)),
     section("Teams added", changes.added.map(schoolInConference)),

@@ -19,12 +19,14 @@ import teams2026 from "@/tests/fixtures/cbbd/teams-2026.json";
 const DAY = "2027-01-03";
 /** Monday, once Sunday's games are over. */
 const NOW = new Date("2027-01-04T10:00:00.000Z");
+const RULES = { description: "Points per round", version: "1.0.0" };
 const HOSTED: Target = {
   mode: "hosted",
   url: "https://abcdefghij.supabase.co",
   serviceKey: "secret-key",
   projectRef: "abcdefghij",
 };
+const LOCAL: Target = { mode: "local", url: "http://127.0.0.1:54321", serviceKey: "k", projectRef: null };
 
 const cbbdTeam = (id: number, school: string): CbbdTeam => ({ ...teams2026[0], id, school, conferenceId: 2 });
 const TEAMS = [cbbdTeam(1, "Alder"), cbbdTeam(2, "Birch"), cbbdTeam(3, "Cedar")];
@@ -133,7 +135,12 @@ function setup() {
       calls.push("getTeams");
       return teams;
     }),
-    getPreviousSeason: vi.fn(async () => ({ logos: new Map<string, string>(), conferences: new Map<string, string>() })),
+    ensureSeason: vi.fn<RefreshDeps["registry"]["ensureSeason"]>(async (year) => {
+      calls.push("ensureSeason");
+      return { id: `y${year}`, created: false };
+    }),
+    getLatestSchools: vi.fn(async () => []),
+    getPreviousConferences: vi.fn(async () => new Map<string, string>()),
     syncSeasonTeams: vi.fn(async (payload: SyncSeasonTeamsPayload) => {
       calls.push("syncSeasonTeams");
       programs = [
@@ -205,8 +212,8 @@ function setup() {
     client,
     linkFile: { conferences: { acc: 2 }, programs: {} },
     colourOverrides: {},
-    logoFile: { alder: "/team-logos/a.png", birch: "/team-logos/b.png", cedar: "/team-logos/c.png" },
-    placeholderLogos: new Set(["/team-logos/c.png"]),
+    logoSlugs: new Set(["alder", "birch"]),
+    scoringRules: RULES,
     target: HOSTED,
     now: () => NOW,
     print: (text) => void printed.push(text),
@@ -235,6 +242,10 @@ type World = ReturnType<typeof setup>;
 /** Alder and Birch's last game loses a box score: 1 of 12 games is more than 1%. */
 function loseABoxScore({ cbbd }: World) {
   cbbd.boxScores = cbbd.boxScores.slice(0, -1);
+}
+
+function withoutMascot({ cbbd }: World) {
+  cbbd.teams = cbbd.teams.map((team) => (team.school === "Alder" ? { ...team, mascot: null } : team));
 }
 
 let world: World;
@@ -266,7 +277,7 @@ describe("a run that writes", () => {
     expect(readStoredChecks(payload.checks)).toMatchObject({ gamesCounted: 12, holds: [] });
     expect(output()).toContain("**Published.**");
     expect(output()).toContain("- Snapshot: s1");
-    expect(output()).toContain("- Cedar: placeholder logo");
+    expect(output()).toContain("- Cedar: no logo file");
     expect(output()).toContain("## Team sync (open, written)");
     expect(output()).toContain("used this run: 4, left this month: 980");
     expect(output()).not.toContain("secret-key");
@@ -443,12 +454,6 @@ describe("a dry run", () => {
 
   it.each<[string, Partial<RefreshOptions>, () => void, string]>([
     [
-      "a year without a row",
-      {},
-      () => world.registry.getYear.mockResolvedValue(null),
-      "no years row for 2027",
-    ],
-    [
       "a season with a final snapshot, even when its stats are the same",
       {},
       () => void Object.assign(world.snapshots[0], { isFinal: true }),
@@ -473,13 +478,29 @@ describe("a dry run", () => {
     expect(world.output()).toContain("- passed: Missing games");
   });
 
-  it("doesn't call a missing year a refusal on a local database, where --write adds it", async () => {
-    world.deps.target = { mode: "local", url: "http://127.0.0.1:54321", serviceKey: "k", projectRef: null };
+  it("says who creates the next season, and still checks everything (the December check)", async () => {
     world.registry.getYear.mockResolvedValue(null);
+    world.deps.now = () => new Date("2026-12-31T11:17:00.000Z");
 
-    expect(await run({ local: true, write: false })).toBe(0);
+    expect(await run({ write: false })).toBe(1);
+
+    expect(world.output()).toContain("Season N is created from January 1 of N, 10:00 UTC");
+    expect(world.output()).toContain("- passed: Values in range");
+    expect(world.registry.ensureSeason).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, boolean, number, string]>([
+    ["the current season on the hosted project", false, 2027, "2027-01-04T10:00:00.000Z"],
+    ["any season on a local database", true, 2027, "2028-05-01T10:00:00.000Z"],
+  ])("doesn't call a missing year a refusal for %s, where --write adds it", async (_case, local, season, now) => {
+    if (local) world.deps.target = LOCAL;
+    world.registry.getYear.mockResolvedValue(null);
+    world.deps.now = () => new Date(now);
+
+    expect(await run({ local, season, day: DAY, write: false })).toBe(0);
 
     expect(world.output()).toContain("this run would publish");
+    expect(world.registry.ensureSeason).not.toHaveBeenCalled();
   });
 
   it("reaches the checks for a season with a final snapshot", async () => {
@@ -492,7 +513,7 @@ describe("a dry run", () => {
 
 describe("a run that stops writes nothing", () => {
   it.each<[string, (world: World) => void, string]>([
-    ["a team without a logo", ({ deps }) => (deps.logoFile = {}), "- Alder: no logo"],
+    ["a team without a mascot", withoutMascot, "- Alder: no mascot"],
     [
       "contradictory games",
       ({ cbbd }) => (cbbd.games = [...GAMES, GAMES[0]]),
@@ -521,7 +542,7 @@ describe("a run that stops writes nothing", () => {
   });
 
   it("with the team sync's report when it was planned", async () => {
-    world.deps.logoFile = {};
+    withoutMascot(world);
 
     await run();
 
@@ -531,7 +552,21 @@ describe("a run that stops writes nothing", () => {
 
 describe("refusals before any CBBD call", () => {
   it.each<[string, Partial<RefreshOptions>, (world: World) => void, RegExp]>([
-    ["a year without a row", {}, ({ registry }) => registry.getYear.mockResolvedValue(null), /no years row for 2027/],
+    [
+      "a mistyped season without a row",
+      { season: 2028 },
+      ({ registry }) => registry.getYear.mockResolvedValue(null),
+      /there is no 2028 season: a run creates only the current one, 2027\. Season N is created from January 1 of N, 10:00 UTC/,
+    ],
+    [
+      "next season on December 31",
+      {},
+      ({ registry, deps }) => {
+        registry.getYear.mockResolvedValue(null);
+        deps.now = () => new Date("2026-12-31T11:17:00.000Z");
+      },
+      /there is no 2027 season: a run creates only the current one, 2026\./,
+    ],
     [
       "a season with a final snapshot",
       {},
@@ -564,6 +599,73 @@ describe("refusals before any CBBD call", () => {
 
     expect(world.output()).not.toContain("live snapshot is of");
   });
+});
+
+describe("a season without a row", () => {
+  beforeEach(() => {
+    world.registry.getYear.mockResolvedValue(null);
+    world.registry.ensureSeason.mockImplementation(async (year) => {
+      world.calls.push("ensureSeason");
+      return { id: `y${year}`, created: true };
+    });
+  });
+  const written = () => world.calls.filter((call) => /^(ensureSeason|sync|ingest|publish)/.test(call));
+
+  it("is created after the checks and before the team sync", async () => {
+    expect(await run()).toBe(0);
+
+    expect(written()).toEqual(["ensureSeason", "syncSeasonTeams", "ingest", "publish s1 false"]);
+    expect(world.calls.indexOf("ensureSeason")).toBeGreaterThan(world.calls.indexOf("boxes"));
+    expect(world.registry.ensureSeason).toHaveBeenCalledExactlyOnceWith(2027, RULES);
+    expect(world.registry.getTeams).toHaveBeenLastCalledWith("y2027");
+    expect(world.output()).toContain("## Team sync (open, written)");
+    expect(world.output()).not.toContain("There is no 2027 season yet");
+  });
+
+  it("isn't created by a run that a check stops", async () => {
+    withoutMascot(world);
+
+    expect(await run()).toBe(1);
+
+    expect(written()).toEqual([]);
+  });
+
+  it("fails the run when it can't be created", async () => {
+    world.registry.ensureSeason.mockRejectedValue(new Error("Failed to create season 2027: boom"));
+
+    expect(await run()).toBe(1);
+
+    expect(world.writes()).toEqual([]);
+    expect(world.output()).toContain("**Failed.** Failed to create season 2027: boom");
+    expect(world.output()).toContain("No earlier write.");
+  });
+
+  it("is named when the team sync after it fails", async () => {
+    world.registry.syncSeasonTeams.mockRejectedValue(new Error("boom"));
+
+    const { outcome, report } = await refreshWithResult(options(), world.deps);
+
+    expect(outcome).toMatchObject({ kind: "failed", done: ["season"] });
+    expect(report).toContain("Went through before that: the season.");
+  });
+
+  it("is created the same way on a local database, whatever the season", async () => {
+    world.deps.target = LOCAL;
+    world.deps.ensureLocalReference = async () => void world.calls.push("ensureLocalReference");
+    world.deps.now = () => new Date("2028-05-01T10:00:00.000Z");
+
+    expect(await run({ local: true, day: DAY })).toBe(0);
+
+    expect(world.registry.ensureSeason).toHaveBeenCalledExactlyOnceWith(2027, RULES);
+    expect(written()[0]).toBe("ensureSeason");
+  });
+});
+
+it("checks on every write that the season is complete, so a half-made one heals", async () => {
+  await run();
+
+  expect(world.registry.ensureSeason).toHaveBeenCalledOnce();
+  expect(world.output()).toContain("**Published.**");
 });
 
 describe("a write that fails", () => {
@@ -631,7 +733,6 @@ describe("the quota lookup at the end", () => {
 });
 
 describe("the local reference rows", () => {
-  const LOCAL: Target = { mode: "local", url: "http://127.0.0.1:54321", serviceKey: "k", projectRef: null };
   let ensure: ReturnType<typeof vi.fn<() => Promise<void>>>;
 
   beforeEach(() => {
@@ -641,7 +742,9 @@ describe("the local reference rows", () => {
   });
 
   it("go in before anything is read, so an empty database can be planned", async () => {
-    world.registry.getYear.mockImplementation(async (year) => (ensure.mock.calls.length ? { id: "y2027", year } : null));
+    world.registry.getConferences.mockImplementation(async () =>
+      ensure.mock.calls.length ? [{ id: "c1", key: "acc", conference: "ACC", cbbd_conference_id: 2 }] : [],
+    );
 
     expect(await run({ local: true })).toBe(0);
 

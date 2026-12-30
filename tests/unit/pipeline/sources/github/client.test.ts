@@ -87,9 +87,63 @@ describe("openIssue", () => {
   });
 });
 
+describe("findTodo", () => {
+  const MARKED = "<!-- admin-todo: start (the job rewrites this part) -->\n...";
+
+  it("reads the to-do issue, open or closed", async () => {
+    fetchMock.mockResolvedValue(answer(200, [{ number: 9, body: MARKED, state: "closed" }]));
+
+    expect(await client.findTodo()).toEqual({ number: 9, body: MARKED, open: false });
+
+    expect(requests()).toEqual([
+      { method: "GET", url: `${API}/issues?state=all&labels=admin-todo&per_page=100`, body: undefined },
+    ]);
+  });
+
+  it("prefers the one with the job's part, and never takes a pull request", async () => {
+    fetchMock.mockResolvedValue(
+      answer(200, [
+        { number: 12, body: MARKED, state: "open", pull_request: {} },
+        { number: 11, body: null, state: "open" },
+        { number: 9, body: MARKED, state: "open" },
+      ]),
+    );
+
+    expect(await client.findTodo()).toEqual({ number: 9, body: MARKED, open: true });
+  });
+
+  it("else takes the first, so that no second one is created", async () => {
+    fetchMock.mockResolvedValue(answer(200, [{ number: 11, body: null, state: "open" }]));
+
+    expect(await client.findTodo()).toEqual({ number: 11, body: "", open: true });
+  });
+
+  it("is null without one", async () => {
+    fetchMock.mockResolvedValue(answer(200, []));
+
+    expect(await client.findTodo()).toBeNull();
+  });
+});
+
+it("createTodo creates the label, which may exist, then the issue, assigned to the owner", async () => {
+  fetchMock.mockResolvedValueOnce(answer(422, { message: "Validation Failed" }));
+
+  await client.createTodo("text");
+
+  expect(requests()).toEqual([
+    { method: "POST", url: `${API}/labels`, body: expect.objectContaining({ name: "admin-todo" }) },
+    {
+      method: "POST",
+      url: `${API}/issues`,
+      body: { title: "Admin to-do", body: "text", labels: ["admin-todo"], assignees: ["owner"] },
+    },
+  ]);
+});
+
 it.each<[string, () => Promise<void>, string, string, unknown]>([
   ["updateIssue", () => client.updateIssue(7, "new"), "PATCH", "/issues/7", { body: "new" }],
   ["closeIssue", () => client.closeIssue(7), "PATCH", "/issues/7", { state: "closed" }],
+  ["reopenIssue", () => client.reopenIssue(7), "PATCH", "/issues/7", { state: "open" }],
   ["comment", () => client.comment(7, "hi"), "POST", "/issues/7/comments", { body: "hi" }],
   ["keepScheduleOn", () => client.keepScheduleOn(), "PUT", "/actions/workflows/team-stats.yml/enable", undefined],
 ])("%s sends one request", async (_name, call, method, path, body) => {

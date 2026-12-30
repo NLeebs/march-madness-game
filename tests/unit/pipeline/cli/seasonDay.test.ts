@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { endOfDay, isFinished, lastFinishedDay, usDay } from "@/pipeline/cli/seasonDay";
+import { currentSeason, endOfDay, isFinished, lastFinishedDay, usDay } from "@/pipeline/cli/seasonDay";
 
 describe("endOfDay", () => {
   it.each([
@@ -23,6 +23,17 @@ describe("lastFinishedDay", () => {
     ["2028-03-01T10:00:00.000Z", "2028-02-29"],
   ])("at %s is %s", (now, day) => {
     expect(lastFinishedDay(new Date(now))).toBe(day);
+  });
+});
+
+describe("currentSeason", () => {
+  it.each([
+    ["2026-12-31T11:17:00.000Z", 2026],
+    ["2027-01-01T09:59:59.000Z", 2026],
+    ["2027-01-01T10:00:00.000Z", 2027],
+    ["2027-07-01T00:00:00.000Z", 2027],
+  ])("at %s is %i", (now, season) => {
+    expect(currentSeason(new Date(now))).toBe(season);
   });
 });
 

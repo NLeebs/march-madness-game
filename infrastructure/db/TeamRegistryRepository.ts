@@ -5,6 +5,8 @@ import {
   type RegistryConference,
   type RegistryProgram,
   type RegistryTeam,
+  type School,
+  type ScoringRules,
   type SyncSeasonTeamsPayload,
   type SyncSeasonTeamsResult,
 } from "@/models/teamRegistry";
@@ -23,6 +25,46 @@ export class TeamRegistryRepository {
     const { data, error } = await this.supabase.from("years").select("id, year").eq("year", year).maybeSingle();
     if (error) throw new Error("Failed to fetch year: " + error.message);
     return data;
+  }
+
+  /**
+   * The season's `years` row, after adding what is missing of it and its scoring rules. Rows that
+   * are there stay as they are, also when stats.add_current_year() adds them at the same moment.
+   */
+  async ensureSeason(year: number, rules: ScoringRules): Promise<{ id: string; created: boolean }> {
+    const failed = (reason: string) => new Error(`Failed to create season ${year}: ${reason}`);
+    const readYear = async () => {
+      const { data, error } = await this.supabase.from("years").select("id").eq("year", year).maybeSingle();
+      if (error) throw failed(error.message);
+      return data;
+    };
+
+    let created = false;
+    let row = await readYear();
+    if (!row) {
+      const { error } = await this.supabase
+        .from("years")
+        .upsert({ year }, { onConflict: "year", ignoreDuplicates: true });
+      if (error) throw failed(error.message);
+      created = true;
+      row = await readYear();
+      if (!row) throw failed("its row isn't there after adding it");
+    }
+
+    const { data: stored, error: readError } = await this.supabase
+      .from("tournament_scoring_rules")
+      .select("year_id")
+      .eq("year_id", row.id)
+      .maybeSingle();
+    if (readError) throw failed(readError.message);
+    if (!stored) {
+      const { error } = await this.supabase
+        .from("tournament_scoring_rules")
+        .upsert({ year_id: row.id, ...rules }, { onConflict: "year_id", ignoreDuplicates: true });
+      if (error) throw failed(error.message);
+      created = true;
+    }
+    return { id: row.id, created };
   }
 
   async hasPublishedSnapshot(yearId: string): Promise<boolean> {
@@ -62,44 +104,51 @@ export class TeamRegistryRepository {
     );
   }
 
-  /**
-   * What earlier seasons say about each program (by id): its latest logo from any of them,
-   * and its conference key in the latest one.
-   */
-  async getPreviousSeason(
-    year: number,
-  ): Promise<{ logos: Map<string, string>; conferences: Map<string, string> }> {
-    const logos = new Map<string, string>();
-    const conferences = new Map<string, string>();
-    const years = await readAllPages((from, to) =>
-      this.supabase.from("years").select("id, year").lt("year", year).order("year").range(from, to),
-    );
-    if (years.length === 0) return { logos, conferences };
+  /** Program id -> its conference key in the latest season before `year`. */
+  async getPreviousConferences(year: number): Promise<Map<string, string>> {
+    const { data: previous, error } = await this.supabase
+      .from("years")
+      .select("id")
+      .lt("year", year)
+      .order("year", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error("Failed to fetch the previous year: " + error.message);
+    if (!previous) return new Map();
 
     const teams = await readAllPages((from, to) =>
       this.supabase
         .from("teams")
-        .select("year_id, program_id, team_logo, conferences(key)")
-        .in(
-          "year_id",
-          years.map(({ id }) => id),
-        )
+        .select("program_id, conferences(key)")
+        .eq("year_id", previous.id)
         .order("id")
         .range(from, to),
     );
-    const yearOf = new Map(years.map(({ id, year: value }) => [id, value]));
-    const latestYear = Math.max(...yearOf.values());
-    const logoYears = new Map<string, number>();
-    for (const { year_id, program_id, team_logo, conferences: conference } of teams) {
-      const teamYear = yearOf.get(year_id);
-      if (program_id === null || teamYear === undefined) continue;
-      if (team_logo !== null && teamYear > (logoYears.get(program_id) ?? -Infinity)) {
-        logos.set(program_id, team_logo);
-        logoYears.set(program_id, teamYear);
-      }
-      if (teamYear === latestYear && conference?.key) conferences.set(program_id, conference.key);
+    return new Map(
+      teams.flatMap(({ program_id, conferences: conference }) =>
+        program_id !== null && conference?.key ? [[program_id, conference.key] as const] : [],
+      ),
+    );
+  }
+
+  /** The schools of the latest season that has teams, by name. */
+  async getLatestSchools(): Promise<School[]> {
+    const failed = (reason: string) => new Error(`Failed to fetch the latest schools: ${reason}`);
+    const { data: years, error } = await this.supabase.from("years").select("id").order("year", { ascending: false });
+    if (error) throw failed(error.message);
+
+    for (const { id } of years) {
+      const teams = await readAllPages((from, to) =>
+        this.supabase.from("teams").select("name, programs(slug)").eq("year_id", id).order("id").range(from, to),
+      ).catch((cause: Error) => {
+        throw failed(cause.message);
+      });
+      if (teams.length === 0) continue;
+      return teams
+        .flatMap(({ name, programs: program }) => (program ? [{ slug: program.slug, name }] : []))
+        .sort((a, b) => a.name.localeCompare(b.name, "en"));
     }
-    return { logos, conferences };
+    return [];
   }
 
   /** Applies one season's changes in one transaction; returns how many rows each part changed. */

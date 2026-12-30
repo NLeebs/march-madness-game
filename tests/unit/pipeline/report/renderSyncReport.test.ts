@@ -147,12 +147,12 @@ describe("renderSyncReport", () => {
     expect(section(report, "Differs from CBBD (not changed: 2026 is frozen)")).toContain("- West Georgia:");
   });
 
-  it("says --write needs the season's years row when there is none", () => {
+  it("says who creates the season when there is none", () => {
     const report = render({ season: 2028, yearExists: false });
 
     expect(report.split("\n")[0]).toBe("# Team sync 2028 (no years row yet, dry run)");
     expect(report).toContain(
-      "`--write` needs the 2028 years row (created January 1 by stats.add_current_year()).",
+      "There is no 2028 season yet: `stats:refresh --write` creates it once it is the current one.",
     );
   });
 
@@ -168,7 +168,7 @@ describe("renderSyncReport", () => {
         moved: [{ school: "Gonzaga", from: "wcc", to: "Pac-12" }],
         renamed: [{ from: "Houston Baptist", to: "Houston Christian" }],
         detailChanges: [{ school: "Gonzaga", field: "team_logo", from: null, to: "gonzaga.png" }],
-        needsAttention: [{ school: "West Georgia", issue: "no logo" }],
+        needsAttention: [{ school: "West Georgia", issue: "no logo file" }],
         colourOverrides: [{ school: "North Texas", primary: "#00853e", secondary: "#ffffff" }],
         conferenceNames: [{ key: "american", ours: "American Athletic", cbbd: "American" }],
       },
@@ -209,7 +209,7 @@ describe("renderSyncReport", () => {
     expect(section(report, "In last season, not in CBBD this season")).toContain("- St. Francis (PA)");
     expect(section(report, "Renamed")).toContain("- Houston Baptist -> Houston Christian");
     expect(section(report, "Detail changes")).toContain("- Gonzaga: team_logo none -> gonzaga.png");
-    expect(section(report, "Needs attention before a snapshot")).toContain("- West Georgia: no logo");
+    expect(section(report, "Needs attention before a snapshot")).toContain("- West Georgia: no logo file");
     expect(section(report, "Colours (ours kept)")).toContain("- North Texas: #00853e, #ffffff");
     expect(section(report, "Conference names (ours kept)")).toContain(
       "- american: ours American Athletic, CBBD American",

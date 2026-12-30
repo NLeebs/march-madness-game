@@ -1,17 +1,20 @@
-// What the team stats job runs every morning: publishes what is due and reports lasting problems
-// in one GitHub issue. Without --write it only shows what it would do.
+// What the team stats job runs every morning: publishes what is due, reports lasting problems in one
+// GitHub issue, and keeps the owner's to-do list in another. Without --write it only shows what it would do.
 // Spec: docs/superpowers/specs/2026-12-29-team-stats-step6-design.md
 // Run: npm run stats:scheduled -- [--release <snapshot id>] [--write] [--confirm-project <ref>]
 import { appendFileSync } from "node:fs";
 import { TeamRegistryRepository } from "@/infrastructure/db/TeamRegistryRepository";
 import { TeamStatSnapshotRepository } from "@/infrastructure/db/TeamStatSnapshotRepository";
-import type { SnapshotInfo } from "@/models/teamRegistry";
-import { loadColourOverrides, loadLinkFile, loadLogoFile, placeholderLogos } from "@/pipeline/registry";
+import type { School, SnapshotInfo } from "@/models/teamRegistry";
+import { loadColourOverrides, loadLinkFile, loadLogoSlugs } from "@/pipeline/registry";
+import { loadScoringRules } from "@/pipeline/load";
 import {
   CBBD_CHECK,
   decideIssue,
+  decideTodo,
   isFirstMorning,
   latestDueDay,
+  missingLogos,
   readIssueKey,
   redact,
   selectionSunday,
@@ -31,13 +34,15 @@ import { parseScheduledArgs, type ScheduledOptions } from "./target";
 
 /** Everything the job does with the database and CBBD. */
 export interface Season {
-  /** Empty without a years row: the refresh then reports it. */
+  /** Empty without a years row: the refresh then creates it. */
   snapshotsOf(season: number): Promise<SnapshotInfo[]>;
   getSnapshot(id: string): Promise<SnapshotInfo | null>;
   refresh(run: { season: number; day: string | null; final: boolean; write: boolean }): Promise<RefreshResult>;
   release(run: { snapshot: string; final: boolean; write: boolean }): Promise<{ code: 0 | 1; report: string }>;
   /** Returns the report; throws on a problem. */
   checkCbbd(season: number, day: string): Promise<string>;
+  /** Those of the latest season that has teams. */
+  schools(): Promise<School[]>;
 }
 
 export interface ScheduledDeps {
@@ -48,6 +53,8 @@ export interface ScheduledDeps {
   github: GithubClient | null;
   /** Null when Sentry took it, otherwise what went wrong. */
   checkIn: () => Promise<string | null>;
+  /** The program slugs that have a logo file. */
+  logoSlugs: () => ReadonlySet<string>;
   secrets: string[];
   runUrl: string | null;
   /** Writes to the log and the job summary. */
@@ -56,7 +63,7 @@ export interface ScheduledDeps {
 
 /**
  * Returns 0 when the job did its work or could report why not, so that GitHub's own failure email
- * comes only when nothing else tells the owner: the issue couldn't be read or written, or the
+ * comes only when nothing else tells the owner: an issue couldn't be read or written, or the
  * draft they asked for wasn't released.
  */
 export async function runScheduled(options: ScheduledOptions, deps: ScheduledDeps): Promise<0 | 1> {
@@ -72,7 +79,16 @@ export async function runScheduled(options: ScheduledOptions, deps: ScheduledDep
 }
 
 async function showWhatIsDue(deps: ScheduledDeps): Promise<0> {
-  printResult(await work(false, null, deps), deps.print);
+  const run = await work(false, null, deps);
+  printResult(run, deps.print);
+  if (run.season) {
+    const missing = missingLogos(await run.season.schools(), deps.logoSlugs());
+    deps.print(
+      missing.length > 0
+        ? `Schools without a logo: ${missing.map(({ name }) => name).join(", ")}`
+        : "Every school has its logo.",
+    );
+  }
   return 0;
 }
 
@@ -106,10 +122,39 @@ async function doWhatIsDue(deps: ScheduledDeps): Promise<0 | 1> {
   } catch (error) {
     print(failureText(error));
   }
+  let todoFailed = false;
+  // Without the database the problem issue tells the owner already.
+  if (run.season) {
+    try {
+      await keepTodo(github, run.season, deps);
+    } catch (error) {
+      print(failureText(error));
+      todoFailed = true;
+    }
+  }
   if (issueFailed) return 1;
   const notSent = await deps.checkIn();
   if (notSent) print(`No check-in sent to Sentry: ${notSent}`);
-  return 0;
+  return todoFailed ? 1 : 0;
+}
+
+/** Keeps the job's part of the "Admin to-do" issue: which schools still need a logo. */
+async function keepTodo(github: GithubClient, season: Season, { logoSlugs, secrets, print }: ScheduledDeps): Promise<void> {
+  // Cleaned before the comparison, or a cleaned name would look like a change every morning.
+  const schools = (await season.schools()).map((school) => ({ ...school, name: redact(school.name, secrets) }));
+  const issue = await github.findTodo();
+  const action = decideTodo(issue, schools, logoSlugs());
+  if (action.kind === "create") {
+    await github.createTodo(redact(action.body, secrets));
+    print("Created the to-do issue.");
+  } else if (issue && action.kind === "update") {
+    if (action.reopen) await github.reopenIssue(issue.number);
+    await github.updateIssue(issue.number, redact(action.body, secrets));
+    if (action.comment) await github.comment(issue.number, redact(action.comment, secrets));
+    print(`Updated the to-do issue ${issue.number}.`);
+  } else if (issue && action.kind === "broken") {
+    print(`Left the to-do issue ${issue.number} alone: ${action.reason}.`);
+  }
 }
 
 async function readOpenIssue(github: GithubClient): Promise<OpenIssue | null> {
@@ -157,6 +202,8 @@ interface Run {
   result: RunResult;
   /** What to show below a fine result; a problem has its own. */
   report?: string;
+  /** The opened season; missing when the database can't be read. */
+  season?: Season;
 }
 
 function printResult({ result, report }: Run, print: (text: string) => void): void {
@@ -191,9 +238,9 @@ async function work(write: boolean, open: OpenIssue | null, deps: ScheduledDeps)
       },
     };
   }
-  if (due) return publishDue(due, season, write, now);
-  if (isCheckDay(now, write, open)) return offSeasonCheck(now, season);
-  return { result: { kind: "fine", message: nothingDue(latestDueDay(now)) } };
+  if (due) return { ...(await publishDue(due, season, write, now)), season };
+  if (isCheckDay(now, write, open)) return { ...(await offSeasonCheck(now, season)), season };
+  return { result: { kind: "fine", message: nothingDue(latestDueDay(now)) }, season };
 }
 
 function nothingDue({ season, day, final }: Due): string {
@@ -232,7 +279,7 @@ async function publishDue(due: Due, season: Season, write: boolean, now: Date): 
     case "stopped":
       return problem(
         `The job can't make ${stats}. Nothing was written, and players keep the last good ones.`,
-        `${retry} If the report names something to fix, such as a missing logo, colour or link, fix that.`,
+        `${retry} If the report names something to fix, such as a missing colour or link, fix that.`,
         report,
       );
     case "failed":
@@ -262,7 +309,7 @@ async function offSeasonCheck(now: Date, season: Season): Promise<Run> {
         summary: "The off-season check of the CBBD data failed. No published stats are affected.",
         advice:
           "The job checks again every morning and closes this issue once it passes. If it lasts, CBBD's API has " +
-          "probably changed, or a new school lacks a logo or colour: fix what the report names before January 1.",
+          "probably changed, or a new school lacks a colour: fix what the report names before January 1.",
         report,
         opensNow: true,
       },
@@ -275,7 +322,7 @@ async function offSeasonCheck(now: Date, season: Season): Promise<Run> {
       return fine(`Nothing is due, and CBBD's data still gives the stats of ${year}.`, report);
     }
     const { outcome, report } = await season.refresh({ season: year + 1, day: null, final: false, write: false });
-    // Holds and the missing years row are expected this early.
+    // Holds are expected this early, and so is a season that can't be created yet.
     if (outcome.kind === "stopped") return problem(report);
     return fine(`Nothing is due, and nothing would stop ${year + 1}.`, report);
   } catch (error) {
@@ -335,6 +382,7 @@ export function createSeason(deps: Omit<RefreshDeps, "print">): Season {
       return { code, report: printed.join("\n") };
     },
     checkCbbd: (season, day) => checkCbbd(client, season, day),
+    schools: () => registry.getLatestSchools(),
   };
 }
 
@@ -355,21 +403,21 @@ export async function main(argv: string[]): Promise<0 | 1> {
       openSeason: () => {
         const client = cbbdClient(false);
         const { target, supabase } = connect(options, print);
-        const logoFile = loadLogoFile();
         return createSeason({
           registry: new TeamRegistryRepository(supabase),
           snapshots: new TeamStatSnapshotRepository(supabase),
           client,
           linkFile: loadLinkFile(),
           colourOverrides: loadColourOverrides(),
-          logoFile,
-          placeholderLogos: placeholderLogos(logoFile),
+          logoSlugs: loadLogoSlugs(),
+          scoringRules: loadScoringRules(),
           target,
           now: () => new Date(),
         });
       },
       github: options.write ? githubClient(env) : null,
       checkIn: () => sendCheckIn(env.SENTRY_DSN),
+      logoSlugs: () => loadLogoSlugs(),
       secrets,
       runUrl: runUrlOf(env),
       print,

@@ -18,10 +18,10 @@ npx tsc --noEmit       # type-check
 npm run db:types         # regenerate types/database.ts (local DB must be running)
 npm run db:types:check   # fail if types/database.ts is stale (runs in CI)
 npm run stats:sync-teams -- --season 2027   # team registry vs CBBD: dry run and report against the hosted project; --local, --write (hosted also needs --confirm-project <ref>)
-npm run stats:refresh -- --season 2027      # sync teams, compute, check and publish a season's stats; same flags, dry run by default; exit 0 done, 2 held as a draft, 1 stopped or failed
+npm run stats:refresh -- --season 2027      # create the season if it is the current one and missing, sync teams, compute, check and publish its stats; same flags, dry run by default; exit 0 done, 2 held as a draft, 1 stopped or failed
 npm run stats:report -- --season 2027       # list snapshots, or read one with --snapshot <id>
 npm run stats:publish -- --snapshot <id>    # publish a held draft; dry run by default
-npm run stats:scheduled                     # what the daily GitHub job (.github/workflows/team-stats.yml) runs: publishes what is due, reports in one issue; hosted only, shows only without --write
+npm run stats:scheduled                     # what the daily GitHub job (.github/workflows/team-stats.yml) runs: publishes what is due, reports problems in one issue, keeps the "Admin to-do" issue; hosted only, shows only without --write
 ```
 
 Always use `npx vitest` / `npx tsc` *after* `npm ci` - if `node_modules` is missing, `npx tsc` silently installs an unrelated package named `tsc`.

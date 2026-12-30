@@ -1,70 +1,33 @@
 // @vitest-environment node
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { loadLogoFile, placeholderLogos, RegistryError } from "@/pipeline/registry";
-import { buildRegistryPrograms } from "@/tests/factories";
+import { loadLogoSlugs, logoPath } from "@/pipeline/registry";
 
-const NEW_PROGRAMS = ["le-moyne", "new-haven", "west-florida"];
-
-describe("the checked-in logo file", () => {
-  const logos = loadLogoFile();
-
-  it("has every program of 2026 and the three new ones, sorted", () => {
-    const expected = [...buildRegistryPrograms().map((program) => program.slug), ...NEW_PROGRAMS];
-
-    expect(expected).toHaveLength(366);
-    expect(Object.keys(logos).sort()).toEqual(expected.sort());
-    expect(Object.keys(logos)).toEqual(Object.keys(logos).sort());
-  });
-
-  it("points at files that exist, in the same letter case", () => {
-    // From a listing, because Windows finds a file whatever the case and the deployed site doesn't.
-    const files = new Set(
-      readdirSync("public/team-logos", { recursive: true }).map(
-        (file) => `/team-logos/${String(file).replaceAll("\\", "/")}`,
-      ),
-    );
-
-    expect(Object.values(logos).filter((path) => !files.has(path))).toEqual([]);
-  });
-
-  it("gives the new programs their own path", () => {
-    for (const slug of NEW_PROGRAMS) expect(logos[slug]).toBe(`/team-logos/${slug}.png`);
-  });
+it("a logo's path is its school's slug", () => {
+  expect(logoPath("san-jos-state")).toBe("/team-logos/san-jos-state.png");
 });
 
-describe("with files of its own", () => {
+describe("loadLogoSlugs", () => {
   let dir: string;
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "logos-"));
-    mkdirSync(join(dir, "team-logos"));
   });
   afterEach(() => rmSync(dir, { recursive: true }));
 
-  it("knows a placeholder by its content, so replacing the file is enough", () => {
-    copyFileSync("pipeline/config/placeholder-logo.png", join(dir, "team-logos/new.png"));
-    copyFileSync("pipeline/config/placeholder-logo.png", join(dir, "team-logos/replaced.png"));
-    const logos = { new: "/team-logos/new.png", replaced: "/team-logos/replaced.png" };
-    expect(placeholderLogos(logos, dir)).toEqual(new Set(Object.values(logos)));
+  it("has the slug of every .png directly in the folder, in its exact letter case", () => {
+    mkdirSync(join(dir, "acc"));
+    // Windows would open Le-Moyne.png as le-moyne.png; the deployed site doesn't.
+    for (const file of ["iowa.png", "Le-Moyne.png", "duke.svg", "acc/DukeLogo.png"]) writeFileSync(join(dir, file), "");
 
-    const changed = readFileSync("pipeline/config/placeholder-logo.png");
-    changed[changed.length - 1] ^= 1;
-    writeFileSync(join(dir, "team-logos/replaced.png"), changed);
+    const slugs = loadLogoSlugs(dir);
 
-    expect(placeholderLogos(logos, dir)).toEqual(new Set(["/team-logos/new.png"]));
+    expect(slugs.has("iowa")).toBe(true);
+    expect(["le-moyne", "duke", "DukeLogo", "acc"].filter((slug) => slugs.has(slug))).toEqual([]);
   });
 
-  it.each([
-    ["a path outside team-logos", '{"iowa": "/logos/iowa.png"}'],
-    ["another file type", '{"iowa": "/team-logos/iowa.svg"}'],
-    ["a list", '["/team-logos/iowa.png"]'],
-  ])("rejects %s, naming the file", (_case, text) => {
-    const file = join(dir, "logos.json");
-    writeFileSync(file, text);
-
-    expect(() => loadLogoFile(file)).toThrow(RegistryError);
-    expect(() => loadLogoFile(file)).toThrow(/logos\.json/);
+  it("reads the site's own folder by default", () => {
+    expect(loadLogoSlugs().has("duke")).toBe(true);
   });
 });

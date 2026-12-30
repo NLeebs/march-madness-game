@@ -24,6 +24,10 @@ describe("the team stats workflow", () => {
     expect(places[0]).toBeGreaterThan(text.indexOf("npm ci"));
   });
 
+  it("leaves no GitHub token behind in the checkout, where npm ci's scripts could read it", () => {
+    expect(text).toMatch(/uses: actions\/checkout@v4\s+with:\s+persist-credentials: false\s/);
+  });
+
   it("never pastes an input into a shell line", () => {
     const lines = text.split(/\r?\n/);
     const indentOf = (line: string) => line.search(/\S/);

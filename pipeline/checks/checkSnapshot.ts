@@ -82,9 +82,9 @@ export function checkSnapshot(input: CheckInput): CheckResult {
   const outOfRange = rangeProblems(input);
   add(stops, "Values in range", `${built.teams.length} teams, ${outOfRange.length} values out of range`, outOfRange);
   const incomplete = plan.changes.needsAttention
-    .filter(({ issue }) => issue === "no logo" || issue === "no mascot" || issue === "no primary colour")
+    .filter(({ issue }) => issue === "no mascot" || issue === "no primary colour")
     .map(({ school, issue }) => `${school}: ${issue}`);
-  add(stops, "Logo, mascot and main colour", `${incomplete.length} missing`, incomplete);
+  add(stops, "Mascot and main colour", `${incomplete.length} missing`, incomplete);
   const strays = teamProblems(input);
   add(stops, "Same teams as CBBD", `${strays.length} teams on one side only`, strays);
 

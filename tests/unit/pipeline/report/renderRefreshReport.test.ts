@@ -72,7 +72,7 @@ describe("renderRefreshReport", () => {
     [{ kind: "draft saved", snapshotId: "s1" }, /^\*\*Draft saved\*\*, not published, as asked\./],
     [{ kind: "held", snapshotId: "s1" }, /^\*\*Held\.\*\* The draft is saved, not published\./],
     [{ kind: "nothing to do" }, /^\*\*Nothing to do\.\*\*/],
-    [{ kind: "stopped", problems: ["Elm: no logo"] }, /^\*\*Stopped\.\*\* Nothing was written\./],
+    [{ kind: "stopped", problems: ["Elm: no primary colour"] }, /^\*\*Stopped\.\*\* Nothing was written\./],
     [{ kind: "dry run", would: "publish" }, /^\*\*Dry run\.\*\*.*publish/],
     [{ kind: "dry run", would: "save a draft" }, /^\*\*Dry run\.\*\*.*save a draft/],
     [{ kind: "dry run", would: "hold" }, /^\*\*Dry run\.\*\*.*hold/],
@@ -109,9 +109,9 @@ describe("renderRefreshReport", () => {
   );
 
   it("lists every problem that stopped the run", () => {
-    const report = render({ kind: "stopped", problems: ["Elm: no logo", "Oak: no mascot"] }, { checks: null, sync: null });
+    const report = render({ kind: "stopped", problems: ["Elm: no primary colour", "Oak: no mascot"] }, { checks: null, sync: null });
 
-    expect(report).toContain("- Elm: no logo\n- Oak: no mascot");
+    expect(report).toContain("- Elm: no primary colour\n- Oak: no mascot");
     expect(headers(report)).toEqual(["# Stats refresh 2027", "## Run", "## API calls"]);
   });
 
@@ -166,16 +166,16 @@ describe("renderRefreshReport", () => {
     expect(report).toContain("- Cedar: rpi_rank 10 -> 89");
   });
 
-  it("includes the team sync's own sections, with teams on the placeholder logo", () => {
+  it("includes the team sync's own sections, with teams without a logo file", () => {
     const changes = buildSeasonChanges({
       newPrograms: [{ school: "Le Moyne", conference: "NEC" }],
-      needsAttention: [{ school: "Le Moyne", issue: "placeholder logo" }],
+      needsAttention: [{ school: "Le Moyne", issue: "no logo file" }],
     });
     const report = render({ kind: "published", snapshotId: "s1" }, { sync: sync({ changes }) });
 
     expect(report).toContain("Planned changes: 1 new program.");
     expect(report).toContain("- Le Moyne (NEC)");
-    expect(report).toContain("- Le Moyne: placeholder logo");
+    expect(report).toContain("- Le Moyne: no logo file");
     expect(report).not.toContain("# Team sync 2027");
   });
 

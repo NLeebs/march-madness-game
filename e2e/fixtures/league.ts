@@ -10,7 +10,7 @@ export const E2E_YEARS: Awaited<ReturnType<typeof getYears>> = [
   { id: "e2e00000-0000-4000-8000-000000002026", year: 2026, statsAsOf: "2026-03-14", isComplete: false },
 ];
 
-const LOGO = "/team-logos/acc/DukeLogo.png";
+const LOGO = "/team-logos/duke.png";
 
 function withLogos(teamStats: ConferenceMap): ConferenceMap {
   const out: ConferenceMap = {};
@@ -52,6 +52,15 @@ export function e2eOneTeamConferenceStats(yearId: string): ConferenceMap {
   if (league.conf01) {
     const [first] = Object.keys(league.conf01);
     league.conf01 = { [first]: league.conf01[first] };
+  }
+  return league;
+}
+
+/** The normal league where no team has a logo file, like a school new to Division I. */
+export function e2eMissingLogoStats(yearId: string): ConferenceMap {
+  const league = e2eTeamStats(yearId);
+  for (const teams of Object.values(league)) {
+    for (const stats of Object.values(teams)) stats.logo = "/team-logos/no-such-school.png";
   }
   return league;
 }

@@ -4,7 +4,7 @@
 //      [--local] [--write] [--confirm-project <ref>]
 import { TeamRegistryRepository } from "@/infrastructure/db/TeamRegistryRepository";
 import { TeamStatSnapshotRepository } from "@/infrastructure/db/TeamStatSnapshotRepository";
-import type { SnapshotInfo, StoredChecks, TeamStatColumns } from "@/models/teamRegistry";
+import type { ScoringRules, SnapshotInfo, StoredChecks, TeamStatColumns } from "@/models/teamRegistry";
 import {
   checkSnapshot,
   readStoredChecks,
@@ -13,26 +13,24 @@ import {
   type CheckResult,
   type SnapshotSummary,
 } from "@/pipeline/checks";
-import { draftPayload, ensureLocalReference, liveSnapshot } from "@/pipeline/load";
+import { draftPayload, ensureLocalReference, liveSnapshot, loadScoringRules } from "@/pipeline/load";
 import {
   loadColourOverrides,
   loadLinkFile,
-  loadLogoFile,
-  placeholderLogos,
+  loadLogoSlugs,
   type ColourOverrides,
   type LinkFile,
-  type LogoFile,
 } from "@/pipeline/registry";
 import { renderRefreshReport, type Outcome, type SyncReport } from "@/pipeline/report";
 import type { CbbdClient } from "@/pipeline/sources/cbbd";
 import { buildTeamSeasonStats, TransformError, type TeamSeasonStatsEntry } from "@/pipeline/transform";
 import { cbbdClient, connect, failureText, loadEnv, runAsScript } from "./runtime";
-import { endOfDay, isFinished, lastFinishedDay } from "./seasonDay";
+import { currentSeason, endOfDay, isFinished, lastFinishedDay } from "./seasonDay";
 import { callsLeft, hasChanges, readAndPlan, type PlannedSeason, type SyncDeps } from "./syncTeams";
 import { parseRefreshArgs, type RefreshOptions, type Target } from "./target";
 
 export interface RefreshDeps {
-  registry: SyncDeps["repository"];
+  registry: SyncDeps["repository"] & Pick<TeamRegistryRepository, "ensureSeason" | "getLatestSchools">;
   snapshots: Pick<TeamStatSnapshotRepository, keyof TeamStatSnapshotRepository>;
   client: Pick<
     CbbdClient,
@@ -40,8 +38,8 @@ export interface RefreshDeps {
   >;
   linkFile: LinkFile;
   colourOverrides: ColourOverrides;
-  logoFile: LogoFile;
-  placeholderLogos: ReadonlySet<string>;
+  logoSlugs: ReadonlySet<string>;
+  scoringRules: ScoringRules;
   target: Target;
   now: () => Date;
   print: (text: string) => void;
@@ -57,7 +55,7 @@ interface Progress {
   asked: boolean;
   /** From here on, an error may leave something written. */
   writing: boolean;
-  done: ("team sync" | "draft")[];
+  done: ("season" | "team sync" | "draft")[];
   snapshotId?: string;
 }
 
@@ -143,9 +141,9 @@ async function refresh(
 
   const year = await registry.getYear(season);
   const snapshots = year === null ? [] : await repository.listSnapshots(year.id);
-  // On a local database `--write` adds the year itself.
-  const willHaveYear = year !== null || target.mode === "local";
-  const refusal = writeRefusal(season, day, draftOnly, willHaveYear, snapshots);
+  const refusal =
+    (year === null ? seasonRefusal(season, target, deps.now()) : null) ??
+    writeRefusal(season, day, draftOnly, snapshots);
   if (write && refusal) throw new Stop([refusal]);
 
   progress.asked = true;
@@ -173,9 +171,13 @@ async function refresh(
   if (unchanged && previous && sameStats(built.teams, previous.stats)) {
     return write ? { kind: "nothing to do" } : { kind: "dry run", would: "do nothing" };
   }
-  if (!write || !year) return { kind: "dry run", would: plannedEnd(result, draftOnly) };
+  if (!write) return { kind: "dry run", would: plannedEnd(result, draftOnly) };
 
   progress.writing = true;
+  // On every write, so that a season left without its scoring rules gets them.
+  const { id: yearId, created } = await registry.ensureSeason(season, deps.scoringRules);
+  progress.sync.yearExists = true;
+  if (created) progress.done.push("season");
   await writeSync(planned, registry, progress);
   const payload = draftPayload({
     season,
@@ -184,7 +186,7 @@ async function refresh(
     entries: built.teams,
     // Read again: the sync may have created some of them.
     programs: await registry.getPrograms(),
-    teams: await registry.getTeams(year.id),
+    teams: await registry.getTeams(yearId),
   });
   const snapshotId = await repository.ingest(payload);
   progress.snapshotId = snapshotId;
@@ -207,15 +209,20 @@ async function prepareLocal(write: boolean, deps: RefreshDeps, progress: Progres
   }
 }
 
+/** Why `--write` can't create the season: on the hosted project a mistyped one would stay. */
+function seasonRefusal(season: number, target: Target, now: Date): string | null {
+  const current = currentSeason(now);
+  if (target.mode === "local" || season === current) return null;
+  return `there is no ${season} season: a run creates only the current one, ${current}. Season N is created from January 1 of N, 10:00 UTC`;
+}
+
 /** Why `--write` can't be done for this season, known before any CBBD call; null when it can. */
 function writeRefusal(
   season: number,
   day: string,
   draftOnly: boolean,
-  yearExists: boolean,
   snapshots: SnapshotInfo[],
 ): string | null {
-  if (!yearExists) return `no years row for ${season} (created January 1 by stats.add_current_year())`;
   if (snapshots.some(({ isFinal }) => isFinal)) {
     return `${season} has a final snapshot: its stats don't change any more`;
   }
@@ -274,19 +281,18 @@ export async function main(argv: string[]): Promise<0 | 1 | 2> {
     const options = parseRefreshArgs(argv);
     const client = cbbdClient(options.refresh);
     const { target, supabase } = connect(options, print);
-    const logoFile = loadLogoFile();
     return await runRefresh(options, {
       registry: new TeamRegistryRepository(supabase),
       snapshots: new TeamStatSnapshotRepository(supabase),
       client,
       linkFile: loadLinkFile(),
       colourOverrides: loadColourOverrides(),
-      logoFile,
-      placeholderLogos: placeholderLogos(logoFile),
+      logoSlugs: loadLogoSlugs(),
+      scoringRules: loadScoringRules(),
       target,
       now: () => new Date(),
       print,
-      ensureLocalReference: () => ensureLocalReference(target, supabase, options.season),
+      ensureLocalReference: () => ensureLocalReference(target, supabase),
     });
   } catch (error) {
     print(failureText(error));

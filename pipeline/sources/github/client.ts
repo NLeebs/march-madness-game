@@ -1,5 +1,9 @@
+import { TODO_START, type TodoIssue } from "@/pipeline/schedule";
+
 export const ISSUE_LABEL = "team-stats-job";
 export const ISSUE_TITLE = "Team stats job needs attention";
+export const TODO_LABEL = "admin-todo";
+export const TODO_TITLE = "Admin to-do";
 export const WORKFLOW_FILE = "team-stats.yml";
 
 const TIMEOUT_MS = 30_000;
@@ -10,6 +14,10 @@ export interface GithubClient {
   updateIssue(number: number, body: string): Promise<void>;
   comment(number: number, body: string): Promise<void>;
   closeIssue(number: number): Promise<void>;
+  reopenIssue(number: number): Promise<void>;
+  /** The owner's to-do issue, open or closed. */
+  findTodo(): Promise<TodoIssue | null>;
+  createTodo(body: string): Promise<void>;
   /** Restarts the 60 days after which GitHub switches an idle schedule off. */
   keepScheduleOn(): Promise<void>;
 }
@@ -25,6 +33,7 @@ interface GithubClientOptions {
 interface IssueRow {
   number: number;
   body: string | null;
+  state: "open" | "closed";
   pull_request?: unknown;
 }
 
@@ -53,25 +62,43 @@ export function createGithubClient({ token, repository, fetch: fetchImpl = fetch
     return response;
   }
 
+  async function list(what: string, query: string): Promise<IssueRow[]> {
+    const response = await send(what, "GET", `/issues?${query}`);
+    // cast: GitHub's documented answer
+    const rows = (await response.json()) as IssueRow[];
+    return rows.filter((row) => !row.pull_request);
+  }
+
+  /** Creates the issue's label too, and assigns the issue to the owner. */
+  async function create(
+    what: string,
+    label: { name: string; color: string; description: string },
+    title: string,
+    body: string,
+  ): Promise<void> {
+    // 422: the label exists.
+    await send("create the label", "POST", "/labels", label, 422);
+    const [owner] = repository.split("/");
+    await send(what, "POST", "/issues", { title, body, labels: [label.name], assignees: [owner] });
+  }
+
   return {
     async findOpenIssue() {
-      const response = await send("read the open issue", "GET", `/issues?state=open&labels=${ISSUE_LABEL}`);
-      // cast: GitHub's documented answer
-      const rows = (await response.json()) as IssueRow[];
-      const issue = rows.find((row) => !row.pull_request);
+      const [issue] = await list("read the open issue", `state=open&labels=${ISSUE_LABEL}`);
       return issue ? { number: issue.number, body: issue.body ?? "" } : null;
     },
     async openIssue(body) {
       const label = { name: ISSUE_LABEL, color: "d93f0b", description: "Opened and closed by the team stats job" };
-      // 422: the label exists.
-      await send("create the label", "POST", "/labels", label, 422);
-      const [owner] = repository.split("/");
-      await send("open an issue", "POST", "/issues", {
-        title: ISSUE_TITLE,
-        body,
-        labels: [ISSUE_LABEL],
-        assignees: [owner],
-      });
+      await create("open an issue", label, ISSUE_TITLE, body);
+    },
+    async findTodo() {
+      const issues = await list("read the to-do issue", `state=all&labels=${TODO_LABEL}&per_page=100`);
+      const issue = issues.find(({ body }) => body?.includes(TODO_START)) ?? issues.at(0);
+      return issue ? { number: issue.number, body: issue.body ?? "", open: issue.state === "open" } : null;
+    },
+    async createTodo(body) {
+      const label = { name: TODO_LABEL, color: "0e8a16", description: "What is left to do by hand" };
+      await create("create the to-do issue", label, TODO_TITLE, body);
     },
     async updateIssue(number, body) {
       await send(`update issue ${number}`, "PATCH", `/issues/${number}`, { body });
@@ -81,6 +108,9 @@ export function createGithubClient({ token, repository, fetch: fetchImpl = fetch
     },
     async closeIssue(number) {
       await send(`close issue ${number}`, "PATCH", `/issues/${number}`, { state: "closed" });
+    },
+    async reopenIssue(number) {
+      await send(`reopen issue ${number}`, "PATCH", `/issues/${number}`, { state: "open" });
     },
     async keepScheduleOn() {
       await send("keep the schedule switched on", "PUT", `/actions/workflows/${WORKFLOW_FILE}/enable`);

@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { SnapshotInfo } from "@/models/teamRegistry";
+import type { School, SnapshotInfo } from "@/models/teamRegistry";
 import type { RefreshResult } from "@/pipeline/cli/refresh";
 import { createSeason, runScheduled, type ScheduledDeps, type Season } from "@/pipeline/cli/scheduled";
 import type { ScheduledOptions } from "@/pipeline/cli/target";
-import { readIssueKey } from "@/pipeline/schedule";
+import { decideTodo, readIssueKey, type TodoIssue } from "@/pipeline/schedule";
 
 const RUN_URL = "https://github.com/owner/repo/actions/runs/1";
 const SECRET = "abc123def";
@@ -54,6 +54,16 @@ const dryRun: RefreshResult = {
   report: "REPORT dry run",
 };
 
+const DUKE = { slug: "duke", name: "Duke" };
+const LE_MOYNE = { slug: "le-moyne", name: "Le Moyne" };
+
+/** The to-do issue as the job left it when these schools were all there were. */
+function todoFor(schools: School[], logoSlugs: ReadonlySet<string>): TodoIssue {
+  const action = decideTodo(null, schools, logoSlugs);
+  if (action.kind !== "create") throw new Error("no text");
+  return { number: 9, body: action.body, open: true };
+}
+
 /** A job on a clock, with one issue tracker. `calls` lists everything it did outside, in order. */
 function setup() {
   const calls: string[] = [];
@@ -62,8 +72,12 @@ function setup() {
     now: "2027-01-05T11:17:00.000Z",
     snapshots: [snapshot()],
     issue: null as { number: number; body: string } | null,
+    schools: [DUKE],
+    logoSlugs: new Set(["duke"]),
+    todo: todoFor([DUKE], new Set(["duke"])) as TodoIssue | null,
   };
   const comments: string[] = [];
+  const todoComments: string[] = [];
   const log = <Args extends unknown[], T>(name: string, value: (...args: Args) => T) =>
     vi.fn(async (...args: Args) => {
       calls.push(name);
@@ -79,16 +93,29 @@ function setup() {
       report: "REPORT released",
     })),
     checkCbbd: log("checkCbbd", (_season: number, _day: string) => "REPORT check"),
+    schools: vi.fn<Season["schools"]>(async () => state.schools),
   };
   const github = {
     findOpenIssue: log("findOpenIssue", () => state.issue),
     openIssue: log("openIssue", (body: string) => {
       state.issue = { number: 7, body };
     }),
-    updateIssue: log("updateIssue", (_number: number, body: string) => {
-      if (state.issue) state.issue.body = body;
+    updateIssue: vi.fn(async (number: number, body: string) => {
+      calls.push(number === 9 ? "updateTodo" : "updateIssue");
+      const issue = number === 9 ? state.todo : state.issue;
+      if (issue) issue.body = body;
     }),
-    comment: log("comment", (_number: number, body: string) => void comments.push(body)),
+    findTodo: log("findTodo", () => state.todo && { ...state.todo }),
+    createTodo: log("createTodo", (body: string) => {
+      state.todo = { number: 9, body, open: true };
+    }),
+    reopenIssue: log("reopenTodo", (_number: number) => {
+      if (state.todo) state.todo.open = true;
+    }),
+    comment: vi.fn(async (number: number, body: string) => {
+      calls.push(number === 9 ? "commentTodo" : "comment");
+      (number === 9 ? todoComments : comments).push(body);
+    }),
     closeIssue: log("closeIssue", (_number: number) => {
       state.issue = null;
     }),
@@ -99,11 +126,12 @@ function setup() {
     openSeason: vi.fn(() => season),
     github,
     checkIn: log("checkIn", (): string | null => null),
+    logoSlugs: () => state.logoSlugs,
     secrets: [SECRET],
     runUrl: RUN_URL,
     print: (text: string) => void printed.push(text),
   } satisfies ScheduledDeps;
-  return { state, calls, comments, season, github, deps, output: () => printed.join("\n") };
+  return { state, calls, comments, todoComments, season, github, deps, output: () => printed.join("\n") };
 }
 
 let world: ReturnType<typeof setup>;
@@ -131,7 +159,7 @@ describe("a day that is due", () => {
       final: false,
       write: true,
     });
-    expect(world.calls).toEqual(["findOpenIssue", "refresh", "keepScheduleOn", "checkIn"]);
+    expect(world.calls).toEqual(["findOpenIssue", "refresh", "keepScheduleOn", "findTodo", "checkIn"]);
     expect(world.output()).toContain("Published the stats of 2027-01-03.");
     expect(world.output().match(/REPORT published/g)).toHaveLength(1);
   });
@@ -149,7 +177,7 @@ describe("a day that is due", () => {
 
     expect(await run()).toBe(0);
 
-    expect(world.calls).toEqual(["findOpenIssue", "refresh", "comment", "closeIssue", "keepScheduleOn", "checkIn"]);
+    expect(world.calls).toEqual(["findOpenIssue", "refresh", "comment", "closeIssue", "keepScheduleOn", "findTodo", "checkIn"]);
     expect(world.comments).toEqual(["Published the stats of 2027-01-03."]);
   });
 
@@ -190,12 +218,12 @@ describe("a day that is due", () => {
   });
 
   it("is reported even when the refresh itself crashes", async () => {
-    world.season.refresh.mockRejectedValueOnce(new Error("no logo file"));
+    world.season.refresh.mockRejectedValueOnce(new Error("no link file"));
 
     expect(await run()).toBe(0);
 
     expect(readIssueKey(world.state.issue?.body ?? "")).toBe("2027-01-03");
-    expect(world.state.issue?.body).toContain("no logo file");
+    expect(world.state.issue?.body).toContain("no link file");
   });
 });
 
@@ -206,7 +234,7 @@ describe("nothing due", () => {
 
     expect(await run()).toBe(0);
 
-    expect(world.calls).toEqual(["findOpenIssue", "keepScheduleOn", "checkIn"]);
+    expect(world.calls).toEqual(["findOpenIssue", "keepScheduleOn", "findTodo", "checkIn"]);
     expect(world.output()).toContain("Nothing is due");
   });
 
@@ -256,7 +284,7 @@ describe("the off-season check", () => {
 
   it("isn't forgotten when an outage takes its issue over", async () => {
     world.state.now = "2027-12-05T11:17:00.000Z";
-    world.season.refresh.mockResolvedValue(stopped("New School: no logo"));
+    world.season.refresh.mockResolvedValue(stopped("New School: no mascot"));
     await run();
     world.state.now = "2027-12-06T11:17:00.000Z";
     world.season.snapshotsOf.mockRejectedValueOnce(new Error("the database is down"));
@@ -267,7 +295,7 @@ describe("the off-season check", () => {
     await run();
 
     expect(readIssueKey(world.state.issue?.body ?? "")).toBe("cbbd-check");
-    expect(world.state.issue?.body).toContain("New School: no logo");
+    expect(world.state.issue?.body).toContain("New School: no mascot");
   });
 
   it("in December tries the coming season instead, without writing", async () => {
@@ -288,12 +316,12 @@ describe("the off-season check", () => {
 
   it("in December reports only what stops a season", async () => {
     world.state.now = "2027-12-05T11:17:00.000Z";
-    world.season.refresh.mockResolvedValueOnce(stopped("New School: no logo"));
+    world.season.refresh.mockResolvedValueOnce(stopped("New School: no mascot"));
 
     expect(await run()).toBe(0);
 
     expect(readIssueKey(world.state.issue?.body ?? "")).toBe("cbbd-check");
-    expect(world.state.issue?.body).toContain("New School: no logo");
+    expect(world.state.issue?.body).toContain("New School: no mascot");
   });
 });
 
@@ -321,7 +349,7 @@ describe("when it can't tell what is due", () => {
 });
 
 describe("without --write", () => {
-  const NOTHING_OUTSIDE = /Issue|issue|keepScheduleOn|checkIn|comment/;
+  const NOTHING_OUTSIDE = /Issue|issue|Todo|keepScheduleOn|checkIn|comment/;
 
   it("dry-runs what is due and touches nothing else", async () => {
     world.season.refresh.mockResolvedValueOnce(dryRun);
@@ -469,6 +497,125 @@ describe("--release", () => {
   });
 });
 
+describe("the admin to-do issue", () => {
+  const newSchool = () => void (world.state.schools = [DUKE, LE_MOYNE]);
+  const todoCalls = () => world.calls.filter((call) => /Todo/.test(call));
+
+  it("is created once, and left alone while nothing changes", async () => {
+    world.state.todo = null;
+    newSchool();
+
+    expect(await run()).toBe(0);
+    expect(todoCalls()).toEqual(["findTodo", "createTodo"]);
+    expect(world.state.todo).toEqual(todoFor([DUKE, LE_MOYNE], new Set(["duke"])));
+
+    world.calls.length = 0;
+    world.state.now = "2027-01-06T11:17:00.000Z";
+    expect(await run()).toBe(0);
+    expect(todoCalls()).toEqual(["findTodo"]);
+  });
+
+  it("gets a new school without a logo, with one comment, before the check-in", async () => {
+    newSchool();
+
+    expect(await run()).toBe(0);
+
+    expect(world.calls.slice(-4)).toEqual(["findTodo", "updateTodo", "commentTodo", "checkIn"]);
+    expect(world.state.todo?.body).toContain("- [ ] Le Moyne: `public/team-logos/le-moyne.png`");
+    expect(world.todoComments).toEqual([expect.stringContaining("Le Moyne")]);
+  });
+
+  it("is reopened for one before it is changed", async () => {
+    newSchool();
+    world.state.todo!.open = false;
+
+    await run();
+
+    expect(todoCalls()).toEqual(["findTodo", "reopenTodo", "updateTodo", "commentTodo"]);
+  });
+
+  it("isn't touched when its markers are broken: the log says so and the run stays green", async () => {
+    newSchool();
+    world.state.todo!.body = "my own text";
+
+    expect(await run()).toBe(0);
+
+    expect(todoCalls()).toEqual(["findTodo"]);
+    expect(world.output()).toMatch(/to-do issue 9.*marker/);
+  });
+
+  it.each<[string, () => void]>([
+    ["read", () => world.github.findTodo.mockRejectedValueOnce(new Error("GitHub is down"))],
+    [
+      "written",
+      () => {
+        newSchool();
+        world.github.updateIssue.mockRejectedValueOnce(new Error("GitHub is down"));
+      },
+    ],
+  ])("ends the run red when it can't be %s, after publishing and checking in", async (_case, change) => {
+    change();
+
+    expect(await run()).toBe(1);
+
+    expect(world.output()).toContain("Published the stats of 2027-01-03.");
+    expect(world.output()).toContain("GitHub is down");
+    expect(world.deps.checkIn).toHaveBeenCalledOnce();
+  });
+
+  it("is kept also when the problem issue can't be read", async () => {
+    world.github.findOpenIssue.mockRejectedValueOnce(new Error("503"));
+
+    expect(await run()).toBe(1);
+
+    expect(todoCalls()).toEqual(["findTodo"]);
+  });
+
+  it("is skipped when the database is down, which the problem issue reports", async () => {
+    world.season.snapshotsOf.mockRejectedValue(new Error("it broke"));
+
+    expect(await run()).toBe(0);
+
+    expect(todoCalls()).toEqual([]);
+    expect(world.season.schools).not.toHaveBeenCalled();
+    expect(readIssueKey(world.state.issue?.body ?? "")).toBe("setup");
+  });
+
+  it("isn't read without --write, which prints the missing logos", async () => {
+    await run({ write: false });
+    expect(world.output()).toContain("Every school has its logo.");
+
+    newSchool();
+    world.state.schools.push({ slug: "yale", name: "Yale" });
+    expect(await run({ write: false })).toBe(0);
+
+    expect(world.output()).toContain("Schools without a logo: Le Moyne, Yale");
+    expect(todoCalls()).toEqual([]);
+  });
+
+  it("isn't part of a release", async () => {
+    world.state.snapshots = [snapshot({ id: HELD_ID, asOf: "2027-01-03", status: "draft", publishedAt: null })];
+
+    await run({ release: HELD_ID });
+
+    expect(todoCalls()).toEqual([]);
+    expect(world.season.schools).not.toHaveBeenCalled();
+  });
+
+  it("never shows a secret, and doesn't change every morning because of one", async () => {
+    world.state.schools = [DUKE, { slug: "leak", name: `Leak ${SECRET}` }];
+
+    await run();
+
+    expect(world.state.todo?.body).toContain("Leak [redacted]");
+    for (const text of [world.state.todo?.body, ...world.todoComments]) expect(text).not.toContain(SECRET);
+
+    world.calls.length = 0;
+    await run();
+    expect(todoCalls()).toEqual(["findTodo"]);
+  });
+});
+
 describe("when GitHub or Sentry fails", () => {
   it("still publishes when the issue can't be read, but ends red without a check-in", async () => {
     world.github.findOpenIssue.mockRejectedValueOnce(new Error("Failed to read the open issue: 503"));
@@ -576,10 +723,14 @@ describe("a season, morning by morning", () => {
 
 describe("createSeason", () => {
   type SeasonDeps = Parameters<typeof createSeason>[0];
+  const SCHOOLS = [{ slug: "yale", name: "Yale" }];
   const open = (snapshots: SnapshotInfo[], yearExists = true) => {
     const publish = vi.fn(async () => {});
     const season = createSeason({
-      registry: { getYear: async (year: number) => (yearExists ? { id: `y${year}`, year } : null) },
+      registry: {
+        getYear: async (year: number) => (yearExists ? { id: `y${year}`, year } : null),
+        getLatestSchools: async () => SCHOOLS,
+      },
       snapshots: {
         listSnapshots: async () => snapshots,
         getSnapshot: async (id: string) => snapshots.find((entry) => entry.id === id) ?? null,
@@ -594,6 +745,10 @@ describe("createSeason", () => {
   it("has no snapshots without a years row", async () => {
     expect(await open([snapshot()], false).season.snapshotsOf(2027)).toEqual([]);
     expect(await open([snapshot()]).season.snapshotsOf(2027)).toHaveLength(1);
+  });
+
+  it("reads the latest season's schools", async () => {
+    expect(await open([]).season.schools()).toEqual(SCHOOLS);
   });
 
   it("releases through stats:publish and returns its report", async () => {

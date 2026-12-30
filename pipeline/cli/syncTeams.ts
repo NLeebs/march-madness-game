@@ -6,12 +6,10 @@ import type { SyncSeasonTeamsPayload, SyncSeasonTeamsResult } from "@/models/tea
 import {
   loadColourOverrides,
   loadLinkFile,
-  loadLogoFile,
-  placeholderLogos,
+  loadLogoSlugs,
   planSeason,
   type ColourOverrides,
   type LinkFile,
-  type LogoFile,
   type SeasonPlan,
 } from "@/pipeline/registry";
 import { renderSyncReport } from "@/pipeline/report";
@@ -29,14 +27,13 @@ export interface SyncDeps {
     | "getPrograms"
     | "getConferences"
     | "getTeams"
-    | "getPreviousSeason"
+    | "getPreviousConferences"
     | "syncSeasonTeams"
   >;
   client: SyncClient;
   linkFile: LinkFile;
   colourOverrides: ColourOverrides;
-  logoFile: LogoFile;
-  placeholderLogos: ReadonlySet<string>;
+  logoSlugs: ReadonlySet<string>;
   print: (text: string) => void;
 }
 
@@ -61,14 +58,14 @@ export interface PlannedSeason {
 
 /** Reads our side, fetches CBBD's teams and conferences, and plans the sync. Writes nothing. */
 export async function readAndPlan(season: number, deps: Omit<SyncDeps, "print">): Promise<PlannedSeason> {
-  const { repository, client, linkFile, colourOverrides, logoFile, placeholderLogos } = deps;
+  const { repository, client, linkFile, colourOverrides, logoSlugs } = deps;
   const year = await repository.getYear(season);
   const yearExists = year !== null;
   const frozen = year !== null && (await repository.hasPublishedSnapshot(year.id));
   const programs = await repository.getPrograms();
   const conferences = await repository.getConferences();
   const teams = year === null ? [] : await repository.getTeams(year.id);
-  const previous = await repository.getPreviousSeason(season);
+  const previousConferences = await repository.getPreviousConferences(season);
 
   await client.reserve([{ endpoint: "teams", season }, { endpoint: "conferences" }]);
   const cbbdTeams = await client.teams(season);
@@ -79,14 +76,12 @@ export async function readAndPlan(season: number, deps: Omit<SyncDeps, "print">)
     programs,
     conferences,
     teams,
-    latestLogos: previous.logos,
-    previousConferences: previous.conferences,
+    previousConferences,
     cbbdTeams,
     cbbdConferences: await client.conferences(),
     linkFile,
     colourOverrides,
-    logoFile,
-    placeholderLogos,
+    logoSlugs,
   });
   return { yearExists, frozen, plan, cbbdTeams };
 }
@@ -138,14 +133,12 @@ export async function main(argv: string[]): Promise<0 | 1> {
     // Before the target: without a key there is nothing to run.
     const client = cbbdClient(options.refresh);
     const { supabase } = connect(options, print);
-    const logoFile = loadLogoFile();
     return await runSync(options, {
       repository: new TeamRegistryRepository(supabase),
       client,
       linkFile: loadLinkFile(),
       colourOverrides: loadColourOverrides(),
-      logoFile,
-      placeholderLogos: placeholderLogos(logoFile),
+      logoSlugs: loadLogoSlugs(),
       print,
     });
   } catch (error) {
