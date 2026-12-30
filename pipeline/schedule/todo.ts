@@ -73,9 +73,9 @@ function jobPart(schools: School[], logoSlugs: ReadonlySet<string>): string {
   return [TODO_START, "## Team logos", ...list, TODO_END].join("\n");
 }
 
-/** Slug -> name of the schools in the job's part. */
+/** Slug -> name of the schools in the job's part, also when the owner typed something around one. */
 function listedSchools(part: string): Map<string, string> {
-  const lines = part.matchAll(/^- \[[ xX]\] (.+): `public\/team-logos\/([a-z0-9-]+)\.png`$/gm);
+  const lines = part.matchAll(/^[ \t]*[-*] \[[ xX]\] (.+?): `public\/team-logos\/([a-z0-9-]+)\.png`/gm);
   return new Map([...lines].map(([, name, slug]) => [slug, name]));
 }
 

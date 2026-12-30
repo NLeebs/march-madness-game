@@ -112,6 +112,8 @@ describe("with an open issue", () => {
     ["ticked a school without a file", line(LE_MOYNE, "x")],
     ["ticked it with a capital", line(LE_MOYNE, "X")],
     ["typed inside the job's part", `${line(LE_MOYNE)}\nask the designer`],
+    ["typed behind a school", `${line(LE_MOYNE)} asked the designer`],
+    ["indented a school", `  ${line(LE_MOYNE)}`],
   ])("puts its own part right, silently, when the owner %s", (_case, edited) => {
     const body = LISTED.replace(line(LE_MOYNE), edited).replaceAll("\n", "\r\n");
 
@@ -119,6 +121,17 @@ describe("with an open issue", () => {
 
     expect(action).toMatchObject({ kind: "update", comment: null, reopen: false });
     expect(bodyOf(action).replaceAll("\r\n", "\n")).toBe(LISTED);
+  });
+
+  it("keeps a ticked school the owner typed a note behind", () => {
+    const ticked = LISTED.replace(line(LE_MOYNE), line(LE_MOYNE, "x"));
+    const body = ticked.replace(line(LE_MOYNE, "x"), `${line(LE_MOYNE, "x")} thanks!`);
+
+    expect(decideTodo(issue(body), SCHOOLS, slugs("duke", "le-moyne"))).toMatchObject({
+      kind: "update",
+      body: ticked,
+      comment: null,
+    });
   });
 
   it("leaves everything outside its part exactly as the owner wrote it", () => {
@@ -149,6 +162,7 @@ describe("with an issue the owner closed", () => {
   it.each([
     ["nothing changed", LISTED, slugs("duke")],
     ["a logo was added", LISTED, slugs("duke", "le-moyne")],
+    ["a note was typed behind a school", LISTED.replace(line(LE_MOYNE), `${line(LE_MOYNE)} later`), slugs("duke")],
     ["a school was ticked by hand", LISTED.replace(line(LE_MOYNE), line(LE_MOYNE, "x")), slugs("duke")],
   ])("leaves it closed when %s", (_case, body, present) => {
     expect(decideTodo(issue(body, false), SCHOOLS, present)).toEqual({ kind: "none" });
