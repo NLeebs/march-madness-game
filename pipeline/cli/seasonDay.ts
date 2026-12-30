@@ -23,6 +23,11 @@ export function lastFinishedDay(now: Date): string {
   return dayOf(now.getTime() - DAY_ENDS_MS - DAY_MS);
 }
 
+/** The season to work on: it turns to N on January 1 of N at 10:00 UTC, when December's last games are over. */
+export function currentSeason(now: Date): number {
+  return new Date(now.getTime() - DAY_ENDS_MS).getUTCFullYear();
+}
+
 /** The US day a game belongs to: the day whose `endOfDay` is the first at or after its start. */
 export function usDay(startDate: string): string {
   return dayOf(Date.parse(startDate) - DAY_ENDS_MS - 1);

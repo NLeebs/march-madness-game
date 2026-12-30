@@ -1,5 +1,5 @@
 import type { SnapshotInfo } from "@/models/teamRegistry";
-import { endOfDay, lastFinishedDay } from "@/pipeline/cli/seasonDay";
+import { currentSeason, endOfDay, lastFinishedDay } from "@/pipeline/cli/seasonDay";
 import { liveSnapshot } from "@/pipeline/load";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -34,7 +34,7 @@ export function selectionSunday(season: number): string {
 /** The latest day whose stats should be out: December 31, then every Sunday, then Selection Sunday for good. */
 export function latestDueDay(now: Date): Due {
   const finished = lastFinishedDay(now);
-  const season = utc(addDays(finished, 1)).getUTCFullYear();
+  const season = currentSeason(now);
   const last = selectionSunday(season);
   if (finished >= last) return { season, day: last, final: true };
   const newYearsEve = `${season - 1}-12-31`;

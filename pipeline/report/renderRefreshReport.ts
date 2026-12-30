@@ -14,7 +14,7 @@ export type Outcome =
       kind: "failed";
       message: string;
       /** The writes that went through before it. */
-      done: ("team sync" | "draft")[];
+      done: ("season" | "team sync" | "draft")[];
       snapshotId?: string;
     };
 

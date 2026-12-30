@@ -42,7 +42,7 @@ describe("ensureLocalReference refuses", () => {
   ])("%s, before any query", async (_case, target) => {
     const { supabase, from } = fakeDatabase();
 
-    await expect(ensureLocalReference(target, supabase, 2026)).rejects.toThrow(/only.*local/);
+    await expect(ensureLocalReference(target, supabase)).rejects.toThrow(/only.*local/);
     expect(from).not.toHaveBeenCalled();
   });
 });
@@ -51,7 +51,7 @@ describe("ensureLocalReference", () => {
   it("fills an empty database", async () => {
     const { supabase, tables } = fakeDatabase();
 
-    await ensureLocalReference(LOCAL, supabase, 2026);
+    await ensureLocalReference(LOCAL, supabase);
 
     expect(tables.conferences).toHaveLength(32);
     // The conference dashboards filter on is_power_conference = false, which null never matches.
@@ -64,10 +64,6 @@ describe("ensureLocalReference", () => {
     );
     expect(tables.programs).toHaveLength(363);
     expect(tables.programs).toContainEqual(expect.objectContaining({ slug: "duke", name: "Duke", cbbd_team_id: 72 }));
-    expect(tables.years).toEqual([{ id: "years-0", year: 2026 }]);
-    expect(tables.tournament_scoring_rules).toEqual([
-      expect.objectContaining({ year_id: "years-0", version: "1.0.0" }),
-    ]);
     const nameOf = new Map(tables.rounds.map((round) => [round.id, round.round_name]));
     expect(tables.tournament_round_scoring.map((row) => [nameOf.get(row.round_id), row.score])).toEqual([
       ["1", 10],
@@ -77,27 +73,19 @@ describe("ensureLocalReference", () => {
       ["final four", 160],
       ["finals", 320],
     ]);
+    // The season is the refresh's to create, on a local database as on the hosted one.
+    expect(Object.keys(tables)).not.toContain("years");
+    expect(Object.keys(tables)).not.toContain("tournament_scoring_rules");
   });
 
   it("inserts nothing into a full database", async () => {
     const { supabase, inserted } = fakeDatabase();
-    await ensureLocalReference(LOCAL, supabase, 2026);
+    await ensureLocalReference(LOCAL, supabase);
     inserted.length = 0;
 
-    await ensureLocalReference(LOCAL, supabase, 2026);
+    await ensureLocalReference(LOCAL, supabase);
 
     expect(inserted).toEqual([]);
-  });
-
-  it("adds only a missing season", async () => {
-    const { supabase, inserted, tables } = fakeDatabase();
-    await ensureLocalReference(LOCAL, supabase, 2026);
-    inserted.length = 0;
-
-    await ensureLocalReference(LOCAL, supabase, 2027);
-
-    expect(inserted).toEqual(["years", "tournament_scoring_rules"]);
-    expect(tables.years.map((row) => row.year)).toEqual([2026, 2027]);
   });
 
   it("adds only the rows that are absent, and leaves the others as they are", async () => {
@@ -114,7 +102,7 @@ describe("ensureLocalReference", () => {
     const iowa = loadLocalReference().programs.find((program) => program.slug === "iowa");
     tables.programs[1].cbbd_team_id = iowa?.cbbd_team_id;
 
-    await ensureLocalReference(LOCAL, supabase, 2026);
+    await ensureLocalReference(LOCAL, supabase);
 
     expect(tables.conferences).toHaveLength(32);
     expect(tables.conferences[0].conference).toBe("My ACC");
@@ -133,7 +121,7 @@ describe("ensureLocalReference", () => {
     // cast: only from() and its query chain are faked
     const supabase = { from: failing } as unknown as SupabaseClient<Database>;
 
-    await expect(ensureLocalReference(LOCAL, supabase, 2026)).rejects.toThrow("Failed to add local conferences: boom");
+    await expect(ensureLocalReference(LOCAL, supabase)).rejects.toThrow("Failed to add local conferences: boom");
   });
 });
 

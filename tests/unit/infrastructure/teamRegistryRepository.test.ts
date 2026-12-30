@@ -17,7 +17,7 @@ function query(results: Result[]) {
     return result;
   };
   const q: Record<string, ReturnType<typeof vi.fn>> = {};
-  for (const method of ["select", "eq", "lt", "in", "order", "limit"]) q[method] = vi.fn(() => q);
+  for (const method of ["select", "eq", "lt", "in", "order", "limit", "upsert"]) q[method] = vi.fn(() => q);
   q.maybeSingle = vi.fn(next);
   q.range = vi.fn(next);
   return Object.assign(q, {
@@ -154,6 +154,69 @@ describe("TeamRegistryRepository.getPreviousConferences", () => {
     await expect(
       setup({ years: [rows({ id: "y2026" })], teams: [BOOM] }).repository.getPreviousConferences(2027),
     ).rejects.toThrow("Failed to read rows: boom");
+  });
+});
+
+describe("TeamRegistryRepository.ensureSeason", () => {
+  const RULES = { description: "Points per round", version: "1.0.0" };
+  const YEAR = rows({ id: "y1", year: 2027 });
+  const NONE = rows(null);
+  const DONE = rows(null);
+  const ensure = (years: Result[], tournament_scoring_rules: Result[]) => {
+    const { repository, queries } = setup({ years, tournament_scoring_rules });
+    return { result: repository.ensureSeason(2027, RULES), queries };
+  };
+
+  it("adds the year and its rules when neither is there", async () => {
+    const { result, queries } = ensure([NONE, DONE, YEAR], [NONE, DONE]);
+
+    expect(await result).toEqual({ id: "y1", created: true });
+    expect(queries.years.upsert).toHaveBeenCalledExactlyOnceWith(
+      { year: 2027 },
+      { onConflict: "year", ignoreDuplicates: true },
+    );
+    expect(queries.tournament_scoring_rules.eq).toHaveBeenCalledWith("year_id", "y1");
+    expect(queries.tournament_scoring_rules.upsert).toHaveBeenCalledExactlyOnceWith(
+      { year_id: "y1", ...RULES },
+      { onConflict: "year_id", ignoreDuplicates: true },
+    );
+  });
+
+  it("adds nothing when both are there", async () => {
+    const { result, queries } = ensure([YEAR], [rows({ year_id: "y1" })]);
+
+    expect(await result).toEqual({ id: "y1", created: false });
+    expect(queries.years.upsert).not.toHaveBeenCalled();
+    expect(queries.tournament_scoring_rules.upsert).not.toHaveBeenCalled();
+  });
+
+  it("adds only the rules after a run that died between the two", async () => {
+    const { result, queries } = ensure([YEAR], [NONE, DONE]);
+
+    expect(await result).toEqual({ id: "y1", created: true });
+    expect(queries.years.upsert).not.toHaveBeenCalled();
+    expect(queries.tournament_scoring_rules.upsert).toHaveBeenCalledOnce();
+  });
+
+  it("uses a year and rules that the cron job adds at the same moment", async () => {
+    // The insert is ignored, and the read after it finds the other one's row.
+    const { result } = ensure([NONE, DONE, rows({ id: "cron", year: 2027 })], [rows({ year_id: "cron" })]);
+
+    expect(await result).toEqual({ id: "cron", created: true });
+  });
+
+  it.each<[string, Result[], Result[]]>([
+    ["reading the year", [BOOM], []],
+    ["adding the year", [NONE, BOOM], []],
+    ["reading the new year", [NONE, DONE, BOOM], []],
+    ["reading the rules", [YEAR], [BOOM]],
+    ["adding the rules", [YEAR], [NONE, BOOM]],
+  ])("throws when %s fails", async (_case, years, rules) => {
+    await expect(ensure(years, rules).result).rejects.toThrow(/^Failed to create season 2027: .*boom$/);
+  });
+
+  it("throws when the year isn't there after adding it", async () => {
+    await expect(ensure([NONE, DONE, NONE], []).result).rejects.toThrow(/^Failed to create season 2027: /);
   });
 });
 

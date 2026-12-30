@@ -7,6 +7,7 @@ import { TeamRegistryRepository } from "@/infrastructure/db/TeamRegistryReposito
 import { TeamStatSnapshotRepository } from "@/infrastructure/db/TeamStatSnapshotRepository";
 import type { SnapshotInfo } from "@/models/teamRegistry";
 import { loadColourOverrides, loadLinkFile, loadLogoSlugs } from "@/pipeline/registry";
+import { loadScoringRules } from "@/pipeline/load";
 import {
   CBBD_CHECK,
   decideIssue,
@@ -31,7 +32,7 @@ import { parseScheduledArgs, type ScheduledOptions } from "./target";
 
 /** Everything the job does with the database and CBBD. */
 export interface Season {
-  /** Empty without a years row: the refresh then reports it. */
+  /** Empty without a years row: the refresh then creates it. */
   snapshotsOf(season: number): Promise<SnapshotInfo[]>;
   getSnapshot(id: string): Promise<SnapshotInfo | null>;
   refresh(run: { season: number; day: string | null; final: boolean; write: boolean }): Promise<RefreshResult>;
@@ -275,7 +276,7 @@ async function offSeasonCheck(now: Date, season: Season): Promise<Run> {
       return fine(`Nothing is due, and CBBD's data still gives the stats of ${year}.`, report);
     }
     const { outcome, report } = await season.refresh({ season: year + 1, day: null, final: false, write: false });
-    // Holds and the missing years row are expected this early.
+    // Holds are expected this early, and so is a season that can't be created yet.
     if (outcome.kind === "stopped") return problem(report);
     return fine(`Nothing is due, and nothing would stop ${year + 1}.`, report);
   } catch (error) {
@@ -362,6 +363,7 @@ export async function main(argv: string[]): Promise<0 | 1> {
           linkFile: loadLinkFile(),
           colourOverrides: loadColourOverrides(),
           logoSlugs: loadLogoSlugs(),
+          scoringRules: loadScoringRules(),
           target,
           now: () => new Date(),
         });

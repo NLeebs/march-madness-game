@@ -5,6 +5,7 @@ import {
   type RegistryConference,
   type RegistryProgram,
   type RegistryTeam,
+  type ScoringRules,
   type SyncSeasonTeamsPayload,
   type SyncSeasonTeamsResult,
 } from "@/models/teamRegistry";
@@ -23,6 +24,46 @@ export class TeamRegistryRepository {
     const { data, error } = await this.supabase.from("years").select("id, year").eq("year", year).maybeSingle();
     if (error) throw new Error("Failed to fetch year: " + error.message);
     return data;
+  }
+
+  /**
+   * The season's `years` row, after adding what is missing of it and its scoring rules. Rows that
+   * are there stay as they are, also when stats.add_current_year() adds them at the same moment.
+   */
+  async ensureSeason(year: number, rules: ScoringRules): Promise<{ id: string; created: boolean }> {
+    const failed = (reason: string) => new Error(`Failed to create season ${year}: ${reason}`);
+    const readYear = async () => {
+      const { data, error } = await this.supabase.from("years").select("id").eq("year", year).maybeSingle();
+      if (error) throw failed(error.message);
+      return data;
+    };
+
+    let created = false;
+    let row = await readYear();
+    if (!row) {
+      const { error } = await this.supabase
+        .from("years")
+        .upsert({ year }, { onConflict: "year", ignoreDuplicates: true });
+      if (error) throw failed(error.message);
+      created = true;
+      row = await readYear();
+      if (!row) throw failed("its row isn't there after adding it");
+    }
+
+    const { data: stored, error: readError } = await this.supabase
+      .from("tournament_scoring_rules")
+      .select("year_id")
+      .eq("year_id", row.id)
+      .maybeSingle();
+    if (readError) throw failed(readError.message);
+    if (!stored) {
+      const { error } = await this.supabase
+        .from("tournament_scoring_rules")
+        .upsert({ year_id: row.id, ...rules }, { onConflict: "year_id", ignoreDuplicates: true });
+      if (error) throw failed(error.message);
+      created = true;
+    }
+    return { id: row.id, created };
   }
 
   async hasPublishedSnapshot(yearId: string): Promise<boolean> {

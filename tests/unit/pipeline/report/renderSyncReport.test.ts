@@ -147,12 +147,12 @@ describe("renderSyncReport", () => {
     expect(section(report, "Differs from CBBD (not changed: 2026 is frozen)")).toContain("- West Georgia:");
   });
 
-  it("says --write needs the season's years row when there is none", () => {
+  it("says who creates the season when there is none", () => {
     const report = render({ season: 2028, yearExists: false });
 
     expect(report.split("\n")[0]).toBe("# Team sync 2028 (no years row yet, dry run)");
     expect(report).toContain(
-      "`--write` needs the 2028 years row (created January 1 by stats.add_current_year()).",
+      "There is no 2028 season yet: `stats:refresh --write` creates it once it is the current one.",
     );
   });
 
